@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import queue
+import threading
+from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
@@ -23,7 +24,8 @@ class NavMapPictures:
         self._make = make
         self._start = start
         self._made: dict[Path, str] = {}
-        self._asked: queue.SimpleQueue[Path] = queue.SimpleQueue()
+        self._asked: deque[Path] = deque()
+        self._lock = threading.Lock()
         self._reading = False
         _keep_the_newest(folder)
 
@@ -32,23 +34,20 @@ class NavMapPictures:
         if made is not None:
             return made
         self._made[video] = _NOT_MADE
-        self._asked.put(video)
-        if not self._reading:
-            self._reading = True
-            self._start(target=self._read_forever, name="nav-map-pictures")
+        with self._lock:
+            self._asked.append(video)
+            starting, self._reading = not self._reading, True
+        if starting:
+            self._start(target=self._read_what_was_asked_for, name="nav-map-pictures")
         return _NOT_MADE
 
-    def make_what_was_asked_for(self) -> None:
+    def _read_what_was_asked_for(self) -> None:
         while True:
-            try:
-                video = self._asked.get_nowait()
-            except queue.Empty:
-                return
-            self._made[video] = self._picture_made_of(video)
-
-    def _read_forever(self) -> None:
-        while True:
-            video = self._asked.get()
+            with self._lock:
+                if not self._asked:
+                    self._reading = False
+                    return
+                video = self._asked.popleft()
             self._made[video] = self._picture_made_of(video)
 
     def _picture_made_of(self, video: Path) -> str:

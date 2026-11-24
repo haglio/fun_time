@@ -16,13 +16,13 @@ from .funestra_handover import published_hud
 from .funestra_status import GenauStatus, MainFunestraStatus
 from .hud_transport import HudPublisher, hosted_model
 from .main_funestra_hud import MainFunestraInputs, holders_osr2, main_hud_model
-from .nav_map_pictures import NavMapPictures
 from .main_list_commands import (
     genau_flick_shapes,
     main_video_shapes,
     the_main_huds_reset_has_nothing_to_do,
 )
 from .mode_plan import kino_shows
+from .nav_map_pictures import NavMapPictures
 from .osr2_section import (
     DASHBOARD_OSR2_PART,
     Osr2PartFacts,
