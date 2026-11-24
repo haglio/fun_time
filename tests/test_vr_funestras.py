@@ -538,7 +538,7 @@ class TestGenauOnTheMainFunestra:
             _A_SESSION, flat_flicks_folders=(flat_flicks_in(flicks_folder),),
             vr_flicks_folders=(vr_flicks_in(flicks_folder),))
         stop = threading.Event()
-        with patch.multiple("fun_time_vr.funestras", GenauInTheHeadset=DEFAULT,
+        with patch.multiple("fun_time_vr.funestras", Genau=DEFAULT,
                             LibraryFlicks=DEFAULT,
                             GenauNotifier=DEFAULT, Osr2Sender=DEFAULT, MessageWriter=DEFAULT,
                             the_librarys_gallery=DEFAULT) as fakes, \
@@ -558,10 +558,10 @@ class TestGenauOnTheMainFunestra:
         built = self._users(tmp_path, flicks_folder=tmp_path)
 
         assert set(built.users) == {MainMode.KINO, MainMode.GENAU}
-        handed = built.fakes["GenauInTheHeadset"].call_args.kwargs
+        handed = built.fakes["Genau"].call_args.kwargs
         flicks = built.fakes["LibraryFlicks"].call_args
         commands = built.manifest.commands
-        assert built.fakes["GenauInTheHeadset"].call_args.args == (
+        assert built.fakes["Genau"].call_args.args == (
             built.fakes["LibraryFlicks"].return_value,)
         assert flicks.args == ((flat_flicks_in(tmp_path),),)
         assert flicks.kwargs["vr_folders"] == (vr_flicks_in(tmp_path),)
@@ -578,14 +578,14 @@ class TestGenauOnTheMainFunestra:
             built = self._users(tmp_path, flicks_folder=tmp_path, zoom=zoom)
 
         assert zoomed.call_args == call(zoom, replace(STANDARD_SEAMS, stop_event=built.stop))
-        assert built.fakes["GenauInTheHeadset"].call_args.kwargs["seams"] is zoomed.return_value
+        assert built.fakes["Genau"].call_args.kwargs["seams"] is zoomed.return_value
 
     def test_the_order_left_browsing_is_handed_in_with_the_flick_never_sent_after(self, tmp_path):
         built = self._users(tmp_path, flicks_folder=tmp_path, resumed=BridgeState(genau_latest=True))
 
         assert built.read_state.call_args.args == (
             shared_state_path(Path(built.manifest.commands.state_dir)),)
-        assert built.fakes["GenauInTheHeadset"].call_args.kwargs["latest"] is True
+        assert built.fakes["Genau"].call_args.kwargs["latest"] is True
         assert not Path(built.manifest.commands.genau_cmd_file).exists()
 
     def test_it_opens_with_the_favorites_it_was_left_with(self, tmp_path):
@@ -597,7 +597,7 @@ class TestGenauOnTheMainFunestra:
     def test_its_drive_file_is_written_behind_the_loop_as_the_main_funestras_is(self, tmp_path):
         built = self._users(tmp_path, flicks_folder=tmp_path)
 
-        assert built.fakes["GenauInTheHeadset"].call_args.kwargs["seams"].off_the_loop is BehindTheLoop
+        assert built.fakes["Genau"].call_args.kwargs["seams"].off_the_loop is BehindTheLoop
 
     def test_its_robot_hand_reaches_the_osr2_through_the_brokers_slot(self, tmp_path):
         built = self._users(tmp_path, flicks_folder=tmp_path)
@@ -609,7 +609,7 @@ class TestGenauOnTheMainFunestra:
 
         assert built.fakes["MessageWriter"].call_args.args == (
             Path(built.manifest.commands.main_funestra_notice_file),)
-        assert (built.fakes["GenauInTheHeadset"].call_args.kwargs["outputs"].messages
+        assert (built.fakes["Genau"].call_args.kwargs["outputs"].messages
                 is built.fakes["MessageWriter"].return_value)
 
 

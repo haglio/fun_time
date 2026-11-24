@@ -17,7 +17,7 @@ from funestra.funestra_controls import apply_command as apply_satellite_command
 from funestra.funestra_setup import FunestraSetup
 from funestra.funestra_verbs import SHOW
 from funestra.funscript_jumps import FunscriptJumps
-from funestra.genau import GenauOutputs
+from funestra.genau import Genau, GenauOutputs
 from funestra.genau_controls import VERBS as GENAU_VERBS
 from funestra.genau_engine import EngineSeams, GenauChannels
 from funestra.genau_settings import GenauSettings
@@ -40,7 +40,6 @@ from fun_time.dashboard_actions import HELP_REFERENCE_COMMANDS
 from fun_time.mode_plan import MAIN_KINO_MODE
 from fun_time.shared_state import BridgeState
 from fun_time_vr import headset_verbs
-from fun_time_vr.genau_in_the_headset import GenauInTheHeadset
 from fun_time_vr.headset_verbs import HeadsetVerbs
 from main_funestra import controls as main_funestra_controls
 from main_funestra import genau_verbs as genaus_verbs_on_the_main_funestra
@@ -155,13 +154,13 @@ class _TheHeadsetsMainFunestra:
         return not refused
 
 
-def _genau_in_the_headset(tmp_path: Path) -> GenauInTheHeadset:
+def _genau_in_the_headset(tmp_path: Path) -> Genau:
     flicks = tmp_path / "flicks"
     flat = flat_flicks_in(flicks)
     flat.mkdir(parents=True, exist_ok=True)
     (flat / "made up flick.mp4").write_bytes(b"flick")
     state = tmp_path / "genau"
-    return GenauInTheHeadset(
+    return Genau(
         LibraryFlicks((flat,), vr_folders=(vr_flicks_in(flicks),)), settings=GenauSettings(shuffle_on_load=False),
         channels=GenauChannels(command=state / "genau_cmd.txt", paused=state / "genau_paused.txt",
                                status=state / "genau_status.txt", drive=state / "genau_drive.txt"),

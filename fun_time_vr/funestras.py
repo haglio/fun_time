@@ -24,7 +24,7 @@ from funestra.cloud_playback import LookAhead, the_library
 from funestra.file_channel import append_command
 from funestra.funestra import Funestra
 from funestra.funestra_setup import FunestraSetup
-from funestra.genau import ROBOT_HAND, STANDARD_SEAMS, GenauOutputs, seams_that_zoom
+from funestra.genau import ROBOT_HAND, STANDARD_SEAMS, Genau, GenauOutputs, seams_that_zoom
 from funestra.genau_engine import GenauChannels
 from funestra.genau_notifier import GenauNotifier
 from funestra.genau_settings import GenauSettings
@@ -84,7 +84,6 @@ from .frame_look import FrameLook
 from .gallery_panel import GalleryPanel
 from .gallery_panel import hover_line as gallery_hover_line
 from .gallery_panel import scroll_line as gallery_scroll_line
-from .genau_in_the_headset import GenauInTheHeadset
 from .headset_engine import HeadsetEngine
 from .headset_verbs import HeadsetVerbs
 from .headset_wear import HeadsetWear
@@ -618,7 +617,7 @@ def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, k
         return users
     commands = manifest.commands
     resumed = read_shared_state(shared_state_path(Path(commands.state_dir))) or BridgeState()
-    users[MainMode.GENAU] = lambda _playback: GenauInTheHeadset(
+    users[MainMode.GENAU] = lambda _playback: Genau(
         LibraryFlicks(
             vr.flat_flicks_folders, vr_folders=vr.vr_flicks_folders,
             favorites=resumed.genau_favorites_filter,
