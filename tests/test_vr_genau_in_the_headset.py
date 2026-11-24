@@ -12,7 +12,7 @@ import pytest
 from app_support.file_channel import append_command
 from app_support.flick_folder import trash_folder_in
 from funestra.flick_folder import no_other_flicks
-from funestra.genau import GenauOutputs
+from funestra.genau import Genau, GenauOutputs
 from funestra.genau_engine import EngineSeams, GenauChannels
 from funestra.genau_refresh import SEND_THREAD
 from funestra.genau_settings import GenauSettings
@@ -29,7 +29,6 @@ from funestra.testing import (
 
 from fun_time.gallery import Gallery
 from fun_time.media_metadata import mark_favorite
-from fun_time_vr.genau_in_the_headset import GenauInTheHeadset
 from main_funestra.genau_verbs import genau_favorites
 from main_funestra.library_flicks import LibraryFlicks
 from tests.looks_fakes import HandToldLooks
@@ -87,7 +86,7 @@ class World:
         self.now = 100.0
         self.notice_file = state / "notice.txt"
         self.looks = HandToldLooks()
-        self.genau = GenauInTheHeadset(
+        self.genau = Genau(
             LibraryFlicks(
                 (self.flicks_folder / "2D",), vr_folders=(self.vr_dir,),
                 metadata_root=self.metadata_root,
@@ -277,7 +276,7 @@ class TestWhatTheHudCallsTheFlick:
     def test_the_flick_on_screen_by_its_name(self, tmp_path):
         assert World(tmp_path).genau.top_block() == ModeHud(video="alpha_180")
 
-    def test_the_one_still_decoding_while_the_last_stays_up(self, tmp_path):
+    def test_the_flick_on_screen_while_the_next_one_decodes_for_the_nav_map_to_show(self, tmp_path):
         decodes = HeldDecodes()
         world = World(tmp_path, WorldSetup(start_thread=decodes))
         decodes.holding = True
@@ -286,7 +285,7 @@ class TestWhatTheHudCallsTheFlick:
         world.send("NEXT")
 
         assert world.on_screen() == world.vr_dir / "beta_180.mp4"
-        assert world.genau.top_block() == ModeHud(video="Loading gamma.mp4")
+        assert world.genau.top_block() == ModeHud(video="beta_180")
 
 
 class TestAFolderWithNothingToShow:
