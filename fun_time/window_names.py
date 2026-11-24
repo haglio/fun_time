@@ -31,8 +31,12 @@ WHAT_THE_RECORD_CALLS_EACH_WINDOW: dict[str, str] = {
 }
 
 
+def what_the_record_calls(window_name: str) -> str:
+    return WHAT_THE_RECORD_CALLS_EACH_WINDOW[window_name]
+
+
 def name_in_the_record(window_name: str, hwnd: int) -> None:
-    name_the_window(hwnd, WHAT_THE_RECORD_CALLS_EACH_WINDOW[window_name])
+    name_the_window(hwnd, what_the_record_calls(window_name))
 
 
 def window_is_topmost(window_name: str, rfb_mode: RfbMode = RfbMode.RFB) -> bool:
