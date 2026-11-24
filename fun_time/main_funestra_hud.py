@@ -8,6 +8,7 @@ from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from funestra.hud_controls import longer_than_a_step
 from funestra.hud_kinds import HudFacts, HudKind
 from funestra.hud_place import WORN, HudPlace
+from funestra.hud_title import compilation_label
 from funestra.main_hud import OSR2_CONTROL_UNANSWERED
 from funestra.modes import LengthMode, MainMode, Osr2State
 from funestra.satellite_hud import HudCell, HudModel
@@ -134,7 +135,11 @@ def _kinos_nav_map(main_funestra: MainFunestraStatus, picture_of: Callable[[Path
     shown = main_funestra.nav_map
     if not shown.row:
         return {}
+    for video in sorted((*shown.row, *shown.column),
+                        key=lambda video: abs(_place_of(shown, video) - shown.at)):
+        picture_of(video)
     return {
+        "current_action": compilation_label(shown.compilation) if shown.compilation else "",
         "corner": _cell(shown.row[0], picture_of),
         "seeds": tuple(_cell(video, picture_of) for video in shown.row[1:]),
         "actions": tuple(_cell(video, picture_of) for video in shown.column),
@@ -143,6 +148,10 @@ def _kinos_nav_map(main_funestra: MainFunestraStatus, picture_of: Callable[[Path
         "next_up": _next_up(main_funestra.coming, picture_of),
         "next_up_waits": main_funestra.locked or bool(main_funestra.loop),
     }
+
+
+def _place_of(shown, video: Path) -> int:
+    return shown.row.index(video) if video in shown.row else shown.at
 
 
 def _genaus_nav_map(genau: GenauStatus, picture_of: Callable[[Path], str]) -> dict:

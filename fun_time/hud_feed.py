@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from functools import partial
+
 from app_support import broker_state
 from app_support.broker_state import BrokerState
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from app_support.state_files import BROKER_STATE
+from funestra.first_frames import first_frame_thumbnail, middle_frame_of
 from funestra.main_hud import main_hud_text
 from funestra.modes import MainMode, Osr2State
 from funestra.satellite_hud import HudModel, hud_text
@@ -46,7 +49,10 @@ class HudFeed:
                  pictures: NavMapPictures | None = None) -> None:
         self.config = config
         self.publisher = publisher
-        self._pictures = pictures or NavMapPictures(config.state_dir / NAV_MAP_PICTURES)
+        folder = config.state_dir / NAV_MAP_PICTURES
+        self._pictures = pictures or NavMapPictures(
+            folder, make=partial(first_frame_thumbnail, grab=middle_frame_of))
+        self._stroke_pictures = NavMapPictures(folder)
         self._last_publish = 0.0
         self._hosted_huds: dict[FunTimeFunestra, HudModel | None] = {}
         self._last_worn_hosted: dict[FunTimeFunestra, HudModel | None] = {}
@@ -115,7 +121,8 @@ class HudFeed:
             osr2_control=state.osr2_control,
             paused=state.omni_paused,
             is_favorite=self._main_funestra_shows_a_favorite(state.main_mode, main_funestra, genau),
-            picture_of=self._pictures.picture_of,
+            picture_of=(self._pictures if kino_shows(state.main_mode)
+                        else self._stroke_pictures).picture_of,
         ))))
         self.publisher.publish_text(DASHBOARD_OSR2_PART, main_hud_text(osr2_part(
             with_the_osr2, Osr2PartFacts(

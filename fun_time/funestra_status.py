@@ -110,7 +110,8 @@ def kinos_nav_map_from(text: str) -> KinoNavMap:
         return KinoNavMap()
     return KinoNavMap(row=tuple(Path(video) for video in raw.get("row") or ()),
                       at=int(raw.get("at") or 0),
-                      column=tuple(Path(video) for video in raw.get("column") or ()))
+                      column=tuple(Path(video) for video in raw.get("column") or ()),
+                      compilation=str(raw.get("compilation") or ""))
 
 
 def _status_count(values: dict, key: str) -> int:

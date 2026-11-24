@@ -341,3 +341,19 @@ class TestGenausNavMap:
 
     def test_genau_with_nothing_coming_has_no_nav_map(self):
         assert _payload(main_mode=MainMode.GENAU, genau=GenauStatus()).next_up is None
+
+
+def test_kinos_row_is_labeled_with_its_compilation():
+    model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO), compilation="Example Set - Volume 6 (v1)"))
+
+    assert model.current_action == "Volume 6"
+
+
+def test_the_pictures_nearest_the_video_on_screen_are_asked_for_first():
+    asked: list[Path] = []
+    clips = tuple(Path(f"C:/made/up/clip {index}.mp4") for index in range(6))
+
+    _payload(main_funestra=MainFunestraStatus(nav_map=KinoNavMap(row=clips, at=4)),
+             picture_of=lambda video: asked.append(video) or "")
+
+    assert asked[:3] == [clips[4], clips[3], clips[5]]
