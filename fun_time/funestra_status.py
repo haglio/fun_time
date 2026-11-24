@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -82,7 +83,7 @@ def _main_funestra_status_from(values: dict) -> MainFunestraStatus:
         compilation=values.get("compilation", "").strip(),
         other_versions=_status_count(values, "other_versions"),
         portrait=_status_flag_or_none(values, "portrait"),
-        nav_map=KinoNavMap.from_text(values.get("nav_map", "")),
+        nav_map=kinos_nav_map_from(values.get("nav_map", "")),
         loop=values.get("loop", "").strip(),
         coming=values.get("coming", "").strip(),
     )
@@ -98,6 +99,18 @@ def published_main_funestra_status(path: Path) -> MainFunestraStatus | None:
 
 def _status_flag_or_none(values: dict, key: str) -> bool | None:
     return {"1": True, "0": False}.get(values.get(key, "").strip())
+
+
+def kinos_nav_map_from(text: str) -> KinoNavMap:
+    try:
+        raw = json.loads(text)
+    except ValueError:
+        return KinoNavMap()
+    if not isinstance(raw, dict):
+        return KinoNavMap()
+    return KinoNavMap(row=tuple(Path(video) for video in raw.get("row") or ()),
+                      at=int(raw.get("at") or 0),
+                      column=tuple(Path(video) for video in raw.get("column") or ()))
 
 
 def _status_count(values: dict, key: str) -> int:

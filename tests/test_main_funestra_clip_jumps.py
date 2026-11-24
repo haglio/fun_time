@@ -91,38 +91,6 @@ class CountingNav:
         return self._walk_the_library("clips_of", video)
 
 
-class TestWhatTheButtonsCanDoFromHere:
-    def test_a_clip_says_it_belongs_to_a_compilation(self, tmp_path):
-        nav, first, _second, scene = _world(tmp_path)
-
-        assert _jumps(nav, first)[0].has_compilation is True
-        assert _jumps(nav, scene)[0].has_compilation is False
-
-    def test_a_clip_says_its_scene_is_reachable_and_a_scene_says_its_clip_is(self, tmp_path):
-        nav, _first, second, scene = _world(tmp_path)
-
-        assert _jumps(nav, second)[0].jump_to == "scene"
-        assert _jumps(nav, scene)[0].jump_to == "clip"
-
-    def test_the_usual_clip_whose_scene_was_never_kept_offers_no_jump(self, tmp_path):
-        nav, first, _second, _scene = _world(tmp_path)
-
-        assert _jumps(nav, first)[0].jump_to == ""
-
-    def test_the_library_is_walked_once_per_video_however_often_the_hud_asks(self, tmp_path):
-        nav, _first, second, scene = _world(tmp_path)
-        counting = CountingNav(nav)
-
-        jumps, session, _messages = _jumps(counting, second)
-        for _ in range(5):
-            assert jumps.jump_to == "scene"
-        assert [video for name, video in counting.walks if name == "full_vid_of"] == [second]
-
-        session.current_video = scene
-        assert jumps.jump_to == "clip"
-        assert [video for name, video in counting.walks if name == "full_vid_of"] == [second, scene]
-
-
 class TestResume:
     def test_the_remembered_volume_is_rebuilt_around_the_remembered_clip(self, tmp_path):
         nav, first, second, scene = _world(tmp_path)
@@ -294,7 +262,7 @@ class TestWhatTheVideoIsCalled:
         jumps, _session, _messages = _jumps(counting, second)
         for _ in range(5):
             assert jumps.title == "Ann Bly - Alpha Scene 2"
-            assert jumps.jump_to == "scene"
+            assert jumps.nav_map.column
         assert [name for name, _video in counting.walks].count("title_of") == 1
 
 

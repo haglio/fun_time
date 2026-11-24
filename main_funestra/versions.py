@@ -11,10 +11,6 @@ class Versions:
         self._index = version_index or {}
 
     @property
-    def has_other_versions(self) -> bool:
-        return self.other_versions > 0
-
-    @property
     def other_versions(self) -> int:
         family = self._family()
         return 0 if family is None else len(family) - 1

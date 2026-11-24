@@ -50,10 +50,7 @@ class Modes:
     def library_status(self) -> LibraryStatus:
         return LibraryStatus(
             compilation=self._jumps.compilation,
-            has_compilation=self._jumps.has_compilation,
-            has_other_versions=self.versions.has_other_versions,
             other_versions=self.versions.other_versions,
-            jump_to=self._jumps.jump_to,
             nav_map=self._jumps.nav_map,
             loop=self._jumps.loop,
             coming=self._playback.coming,

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app_support import video_ids
 
+from fun_time.funestra_status import kinos_nav_map_from
 from fun_time.media_metadata import recorded_for
 from main_funestra.clip_nav import ClipNav
 from main_funestra.nav_map import KinoNavMap, kino_nav_map
@@ -76,9 +77,9 @@ def test_the_map_crosses_the_status_file_whole(tmp_path):
     library = _Library(tmp_path)
     shown = kino_nav_map(library.nav, library.hers, full=library.nav.full_vid_of(library.hers))
 
-    assert KinoNavMap.from_text(shown.text()) == shown
+    assert kinos_nav_map_from(shown.text()) == shown
 
 
 def test_a_status_without_a_map_reads_as_none():
-    assert KinoNavMap.from_text("") == KinoNavMap()
-    assert KinoNavMap.from_text("not json") == KinoNavMap()
+    assert kinos_nav_map_from("") == KinoNavMap()
+    assert kinos_nav_map_from("not json") == KinoNavMap()

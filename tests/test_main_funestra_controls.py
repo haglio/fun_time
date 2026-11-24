@@ -119,13 +119,14 @@ class TestTheLibrary:
 
         assert spies["modes"].calls == [("end_compilation",)]
 
-    def test_the_three_ways_into_another_slice_of_the_library(self):
+    def test_the_four_ways_into_another_slice_of_the_library(self):
         controls, spies = _controls()
 
-        for verb in ("PLAY_COMPILATION", "PLAY_FULL_VID", "PLAY_CLIP_JUMP"):
+        for verb in ("PLAY_COMPILATION", "PLAY_FAMILY", "PLAY_FULL_VID", "PLAY_CLIP_JUMP"):
             assert apply_command(verb, controls) is True
 
-        assert spies["jumps"].calls == [("play_compilation",), ("play_full_vid",), ("play_clip_jump",)]
+        assert spies["jumps"].calls == [("play_compilation",), ("play_family",), ("play_full_vid",),
+                                        ("play_clip_jump",)]
 
     def test_the_funscript_moves_are_the_funestras_own_so_kino_leaves_them_to_it(self):
         controls, _spies = _controls()
@@ -145,7 +146,7 @@ ACCEPTED_COMMANDS = [
     "RECORD_DOWN", "RECORD_UP", "RECORD_TAP", "SNIPPET_CANCEL", "SET_SNIPPET 1000 2000",
     "CYCLE_VERSION", "CYCLE_VERSION_BACK",
     "RELOAD_PLAYLIST", "END_COMPILATION",
-    "PLAY_COMPILATION", "PLAY_FULL_VID", "PLAY_CLIP_JUMP",
+    "PLAY_COMPILATION", "PLAY_FAMILY", "PLAY_FULL_VID", "PLAY_CLIP_JUMP",
 ]
 
 

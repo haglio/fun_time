@@ -28,19 +28,15 @@ class FakePlayback(PlaylistMovesWithRestartsCounted):
 
 
 class FakeVersions:
-    def __init__(self, *, has_other_versions: bool = False, on_default: bool = True) -> None:
-        self.has_other_versions = has_other_versions
-        self.other_versions = int(has_other_versions)
+    def __init__(self, *, other_versions: int = 0, on_default: bool = True) -> None:
+        self.other_versions = other_versions
         self.on_default = on_default
 
 
 class FakeJumps:
-    def __init__(self, compilation: str = "", *, has_compilation: bool = False,
-                 jump_to: str = "", title: str = "") -> None:
+    def __init__(self, compilation: str = "", *, title: str = "") -> None:
         self.compilation = compilation
         self.title = title
-        self.has_compilation = has_compilation or bool(compilation)
-        self.jump_to = jump_to
         self.nav_map = KinoNavMap()
         self.loop = "seed" if compilation else ""
         self.family = None
@@ -163,14 +159,13 @@ class TestTheFileNamedBesideAVideoWithVersions:
 
 
 class TestWhatIsPublishedAboutThePlaceInTheLibrary:
-    def test_the_versions_say_whether_the_version_button_has_anything_to_do(self):
-        modes = Modes(FakePlayback(), FakeJumps("Vol6", jump_to="scene"),
-                      FakeVersions(has_other_versions=True), the_main_list=list)
+    def test_the_versions_say_how_many_others_the_video_has(self):
+        modes = Modes(FakePlayback(), FakeJumps("Vol6"), FakeVersions(other_versions=2),
+                      the_main_list=list)
 
         library = modes.library_status
 
-        assert library.compilation == "Vol6"
-        assert (library.has_compilation, library.has_other_versions, library.jump_to) == (True, True, "scene")
+        assert (library.compilation, library.other_versions, library.loop) == ("Vol6", 2, "seed")
 
 
 class TestWhatIsWrittenDownForTheNextSession:
