@@ -14,7 +14,7 @@ class TestTheRecord:
         ModeMemory(path).write(RememberedMode(compilation="Volume Six", video="C:/x/y.mp4"))
 
         written = path.read_text(encoding="utf-8")
-        assert written.splitlines() == ["compilation=Volume Six", "video=C:/x/y.mp4"]
+        assert written.splitlines() == ["compilation=Volume Six", "video=C:/x/y.mp4", "family="]
         assert written.endswith("\n"), "the last record is terminated like the others"
 
     def test_a_record_from_before_fun_time_kept_the_length_reads_its_compilation(self, tmp_path):
@@ -113,3 +113,12 @@ class TestWhenTheFileCannotBeRead:
         monkeypatch.setattr(Path, "read_text", refuse)
 
         assert ModeMemory(path).read() == RememberedMode()
+
+
+def test_a_remembered_column_loop_comes_back_with_its_full_video(tmp_path):
+    path = tmp_path / "main_player_mode.txt"
+    remembered = RememberedMode(video="C:/x/clip.mp4", family="C:/x/full.mp4")
+
+    ModeMemory(path).write(remembered)
+
+    assert ModeMemory(path).read() == remembered

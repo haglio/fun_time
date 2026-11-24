@@ -9,6 +9,7 @@ from funestra.testing import FakeEngine
 
 from main_funestra.mode_memory import RememberedMode
 from main_funestra.modes import Modes, reload_playlist
+from main_funestra.nav_map import KinoNavMap
 from main_funestra.versions import Versions
 from tests.main_funestra_fakes import PlaylistMovesWithRestartsCounted
 
@@ -23,11 +24,13 @@ class FakePlayback(PlaylistMovesWithRestartsCounted):
         self.showing = current
         self.switching_versions = False
         self.index = 0
+        self.coming = None
 
 
 class FakeVersions:
     def __init__(self, *, has_other_versions: bool = False, on_default: bool = True) -> None:
         self.has_other_versions = has_other_versions
+        self.other_versions = int(has_other_versions)
         self.on_default = on_default
 
 
@@ -38,6 +41,9 @@ class FakeJumps:
         self.title = title
         self.has_compilation = has_compilation or bool(compilation)
         self.jump_to = jump_to
+        self.nav_map = KinoNavMap()
+        self.loop = "seed" if compilation else ""
+        self.family = None
         self.left = 0
         self.ended_with: list[list[tuple[Path, Path | None]]] = []
 

@@ -108,27 +108,29 @@ class ClipNav:
         return self._family(scene) if scene is not None else None
 
     def clip_of(self, video: Path) -> Path | None:
+        return _largest(self.clips_of(video))
+
+    def clips_of(self, video: Path) -> list[Path]:
         if video in self._clips:
-            return None
+            return []
         family = self._family(video)
-        matched_by_frames = _largest([
+        matched_by_frames = [
             v for v, m in self._clips.items() if self._family_evolver_matched_frames_to(m) == family
-        ])
-        if matched_by_frames is not None:
-            return matched_by_frames
+        ]
+        if matched_by_frames:
+            return _one_per_title(matched_by_frames)
         text = _tokens(video.stem)
-        named = _largest([v for v, m in self._clips.items() if v != video and _matches(m, text)])
-        if named is not None:
-            return named
+        named = [v for v, m in self._clips.items() if v != video and _matches(m, text)]
+        if named:
+            return _one_per_title(named)
         candidates = [
             v for v, m in self._clips.items()
             if v != video and could_be_cut_from(m, video)
         ]
         only_clip = _only_candidate(candidates)
-        if only_clip is None:
-            return None
-        hers = _her_only_scene(self._clips[only_clip], self._non_clips)
-        return only_clip if hers is not None else None
+        if only_clip is None or _her_only_scene(self._clips[only_clip], self._non_clips) is None:
+            return []
+        return [only_clip]
 
 
 def could_be_cut_from(meta: dict, scene: Path) -> bool:
@@ -148,12 +150,22 @@ def _the_one_the_playlist_would_show(versions_of_one_video: list[Path]) -> Path 
     return _largest(versions_of_one_video)
 
 
-def _only_candidate(candidates: list[Path]) -> Path | None:
-    if not candidates:
-        return None
+def _by_title(candidates: list[Path]) -> dict[str, list[Path]]:
     by_title: dict[str, list[Path]] = {}
     for candidate in candidates:
         by_title.setdefault(stable_title(candidate.stem), []).append(candidate)
+    return by_title
+
+
+def _one_per_title(candidates: list[Path]) -> list[Path]:
+    return [_the_one_the_playlist_would_show(versions)
+            for versions in _by_title(candidates).values()]
+
+
+def _only_candidate(candidates: list[Path]) -> Path | None:
+    if not candidates:
+        return None
+    by_title = _by_title(candidates)
     if len(by_title) != 1:
         return None
     return _the_one_the_playlist_would_show(next(iter(by_title.values())))

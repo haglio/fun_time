@@ -10,6 +10,7 @@ from funestra.file_channel import publish_whole
 class RememberedMode:
     compilation: str = ""
     video: str = ""
+    family: str = ""
 
 
 class ModeMemory:
@@ -22,6 +23,7 @@ class ModeMemory:
         self._written = RememberedMode(
             compilation=fields.get("compilation", ""),
             video=fields.get("video", ""),
+            family=fields.get("family", ""),
         )
         return self._written
 
@@ -33,7 +35,8 @@ class ModeMemory:
         self._written = mode
         if self._path is None:
             return
-        publish_whole(self._path, f"compilation={mode.compilation}\nvideo={mode.video}\n")
+        publish_whole(self._path, f"compilation={mode.compilation}\nvideo={mode.video}\n"
+                                  f"family={mode.family}\n")
 
     def _fields(self) -> dict[str, str]:
         if self._path is None:

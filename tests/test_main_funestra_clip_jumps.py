@@ -84,6 +84,12 @@ class CountingNav:
     def title_of(self, video):
         return self._walk_the_library("title_of", video)
 
+    def compilation_playlist(self, video):
+        return self._walk_the_library("compilation_playlist", video)
+
+    def clips_of(self, video):
+        return self._walk_the_library("clips_of", video)
+
 
 class TestWhatTheButtonsCanDoFromHere:
     def test_a_clip_says_it_belongs_to_a_compilation(self, tmp_path):
@@ -290,3 +296,73 @@ class TestWhatTheVideoIsCalled:
             assert jumps.title == "Ann Bly - Alpha Scene 2"
             assert jumps.jump_to == "scene"
         assert [name for name, _video in counting.walks].count("title_of") == 1
+
+
+class TestTheNavMap:
+    def test_the_map_of_the_video_on_screen_is_walked_once_however_often_it_is_asked(self, tmp_path):
+        nav, first, second, scene = _world(tmp_path)
+        counting = CountingNav(nav)
+        jumps, _session, _messages = _jumps(counting, second)
+
+        for _ in range(5):
+            shown = jumps.nav_map
+
+        assert (shown.row, shown.at, shown.column) == ((first, second), 1, (scene,))
+        assert [video for name, video in counting.walks if name == "compilation_playlist"] == [second]
+
+
+class TestTheLoops:
+    def test_the_compilation_is_the_rows_loop(self, tmp_path):
+        nav, _first, second, _scene = _world(tmp_path)
+        jumps, _session, _messages = _jumps(nav, second)
+
+        jumps.play_compilation()
+
+        assert jumps.loop == "seed"
+
+    def test_the_full_video_and_its_clips_are_the_columns_loop(self, tmp_path):
+        nav, _first, second, scene = _world(tmp_path)
+        jumps, session, _messages = _jumps(nav, second)
+
+        jumps.play_family()
+
+        assert [video for video, _fs in session.replaced[-1]] == [scene, second]
+        assert (jumps.loop, jumps.compilation) == ("action", "")
+
+    def test_a_video_with_no_clips_and_no_full_video_has_no_column_to_loop(self, tmp_path):
+        nav, first, _second, _scene = _world(tmp_path)
+        jumps, session, messages = _jumps(nav, first)
+
+        jumps.play_family()
+
+        assert (session.replaced, jumps.loop) == ([], "")
+        assert messages.said == [("no full video or clips from it", MessageLevel.WARNING)]
+
+    def test_ending_the_loop_ends_the_columns_loop_too(self, tmp_path):
+        nav, _first, second, scene = _world(tmp_path)
+        jumps, session, _messages = _jumps(nav, second)
+        jumps.play_family()
+
+        jumps.end_compilation([PlaylistItem(scene)])
+
+        assert jumps.loop == ""
+        assert [video for video, _fs in session.replaced[-1]] == [second, scene]
+
+    def test_the_rows_loop_takes_over_from_the_columns(self, tmp_path):
+        nav, _first, second, _scene = _world(tmp_path)
+        jumps, _session, _messages = _jumps(nav, second)
+        jumps.play_family()
+
+        jumps.play_compilation()
+
+        assert jumps.loop == "seed"
+
+    def test_a_remembered_column_loop_is_rebuilt_around_the_remembered_video(self, tmp_path):
+        nav, _first, second, scene = _world(tmp_path)
+        jumps, session, _messages = _jumps(nav, scene, playlist=[PlaylistItem(scene)])
+
+        jumps.resume_family(str(scene), second)
+
+        assert jumps.loop == "action"
+        assert session.played == [(second, None)]
+        assert [video for video, _fs in session.replaced[-1]] == [scene, second]
