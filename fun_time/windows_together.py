@@ -13,6 +13,8 @@ class ForegroundPicks(Protocol):
 
     def take(self) -> int: ...
 
+    def now_in_front(self) -> int: ...
+
     def stop(self) -> None: ...
 
 
@@ -20,6 +22,7 @@ class WindowsTogether:
     def __init__(self, picks: ForegroundPicks | None) -> None:
         self._picks = picks
         self._next_keep = 0.0
+        self._raised = 0
 
     def start(self) -> None:
         if self._picks is not None:
@@ -39,3 +42,8 @@ class WindowsTogether:
         picked = self._picks.take()
         if picked:
             windows.bring_forward_with(picked, answering.state.rfb_mode)
+            return
+        raised = windows.raised_above(self._picks.now_in_front(), answering.state.rfb_mode)
+        if raised and raised != self._raised:
+            windows.bring_forward_with(raised, answering.state.rfb_mode)
+        self._raised = raised

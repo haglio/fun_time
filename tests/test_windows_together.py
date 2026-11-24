@@ -66,13 +66,15 @@ def test_the_log_says_which_window_was_picked_and_how_many_others_still_sit_amon
         fun_time.bring_forward_with(DASHBOARD, RfbMode.RFB)
     assert ("You picked the Dashboard, and 1 other program's window still sits among "
             "Fun Time's 5 windows") in caplog.text
+    assert "the Main Funestra was brought forward" in caplog.text
 
 
 def test_the_log_says_when_a_window_of_another_program_is_picked(caplog):
     windows = StandInWindows()
     with caplog.at_level("INFO", logger="fun_time.fun_time_windows"):
         _fun_times_windows(windows).bring_forward_with(STRANGER, RfbMode.RFB)
-    assert "Another program's window came to the front" in caplog.text
+    assert (f"Another program's window came to the front: window {STRANGER}; "
+            f"the Dashboard is window {DASHBOARD}") in caplog.text
 
 
 def test_picking_a_window_of_another_program_brings_nothing_forward():
@@ -123,9 +125,13 @@ def test_a_window_fun_time_shows_again_comes_back_with_the_dashboard_once_more()
 
 
 class _Picks:
-    def __init__(self, *picked: int) -> None:
+    def __init__(self, *picked: int, in_front: int = 0) -> None:
         self.picked = list(picked)
+        self.in_front = in_front
         self.started = self.stopped = False
+
+    def now_in_front(self) -> int:
+        return self.in_front
 
     def start(self):
         self.started = True
@@ -148,6 +154,43 @@ def test_the_loop_brings_the_windows_forward_when_one_of_them_is_picked():
     together = WindowsTogether(_Picks(DASHBOARD))
     together.tick(0.0, _Answering(_fun_times_windows(windows)))
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
+
+
+def test_a_window_alt_tab_raises_without_the_keyboard_brings_the_others_forward():
+    windows = StandInWindows(stacked=[DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together.tick(0.0, _Answering(_fun_times_windows(windows)))
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
+
+
+def test_a_window_raised_that_way_brings_the_others_forward_once():
+    windows = StandInWindows(stacked=[DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    answering = _Answering(_fun_times_windows(windows))
+    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together.tick(0.0, answering)
+    moves = len(windows.stacking())
+    together.tick(0.05, answering)
+    assert len(windows.stacking()) == moves
+
+
+def test_alt_tab_keeping_the_keyboard_on_its_own_window_still_counts_as_a_pick():
+    switcher = 77
+    windows = StandInWindows(on_top={switcher}, stacked=[switcher, STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    answering = _Answering(_fun_times_windows(windows))
+    picks = _Picks(in_front=STRANGER)
+    together = WindowsTogether(picks)
+    together.tick(0.0, answering)
+    picks.in_front = switcher
+    windows.stacked = [switcher, DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE, BROWSER]
+    together.tick(0.05, answering)
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
+
+
+def test_nothing_comes_forward_while_the_window_in_front_is_above_every_fun_time_window():
+    windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together.tick(0.0, _Answering(_fun_times_windows(windows)))
+    assert windows.stacking() == []
 
 
 def test_the_loop_puts_windows_back_out_of_alt_tab_once_a_second():
