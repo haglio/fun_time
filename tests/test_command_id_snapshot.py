@@ -17,8 +17,11 @@ POSTED_OFF_ONE_SURFACE_ALONE = {
     ),
     "the Main Funestra's HUD": (
         "genau_reset",
+        "main_action_loop",
         "main_lock",
         "main_minimize",
+        "main_no_loop",
+        "main_seed_loop",
         "main_take_osr2",
         "main_trash",
     ),
@@ -45,6 +48,8 @@ PREFIXED_COMMAND_FORMS = (
     "audio_set_volume|",
     "landscape_lock_video|",
     "landscape_play_video|",
+    "main_lock_video|",
+    "main_play_video|",
     "portrait_lock_video|",
     "portrait_play_video|",
 )
@@ -404,6 +409,8 @@ def test_the_prefixed_forms_keep_their_spellings():
         "audio_set_volume|",
         "landscape_lock_video|",
         "landscape_play_video|",
+        "main_lock_video|",
+        "main_play_video|",
         "portrait_lock_video|",
         "portrait_play_video|",
     )

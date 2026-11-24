@@ -13,6 +13,8 @@ from funestra.hud_kinds import HudFacts, HudKind, hud_rows, osr2_button, window_
 from funestra.inclusion_pair import LENGTH, ORIENTATION, PROJECTION
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, aim_row, osr2_controls
 from funestra.modes import LengthMode, MainMode
+from funestra.satellite_hud import HudTargets
+from funestra.satellite_hud_clicks import HudClicks
 
 from fun_time import (
     command_answering,
@@ -128,6 +130,23 @@ def _satellite_verbs() -> frozenset[str]:
     )
 
 
+def _the_main_nav_maps_presses() -> frozenset[str]:
+    clicks = HudClicks("main")
+    targets = HudTargets(click=[((0, 0, 10, 10), "made up.mp4")],
+                         loop=[((20, 0, 10, 10), "seed"), ((40, 0, 10, 10), "action")],
+                         filter=[], expand=None)
+    presses = ((25, 0.0), (25, 0.0), (45, 0.0), (5, 10.0), (5, 10.1))
+    return frozenset(clicks.press(targets, x, 5, now=now).split("|")[0] for x, now in presses)
+
+
+def test_every_press_on_the_main_huds_nav_map_lands_on_a_handler():
+    posted = _the_main_nav_maps_presses()
+
+    assert posted == {"main_seed_loop", "main_no_loop", "main_action_loop", "main_play_video",
+                      "main_lock_video"}
+    assert not {command for command in posted if not _answered(command)}
+
+
 def test_every_verb_the_main_hud_posts_lands_on_a_handler():
     posted = _console_verbs_in_every_state()
     assert posted, "no console button posts anything"
@@ -175,6 +194,7 @@ def test_every_route_is_reachable_from_some_surface():
         | _HUD_POSTED_WITH_A_VALUE
         | _A_DRAGGED_OSR2_BAR_POSTS
         | _satellite_verbs()
+        | _the_main_nav_maps_presses()
         | {"portrait_lock", "landscape_lock"}
         | _TOLD_BY_THE_HOSTED_APP
     )
