@@ -12,10 +12,12 @@ class KinoNavMap:
     row: tuple[Path, ...] = ()
     at: int = 0
     column: tuple[Path, ...] = ()
+    compilation: str = ""
 
     def text(self) -> str:
         return json.dumps({"row": [str(video) for video in self.row], "at": self.at,
-                           "column": [str(video) for video in self.column]})
+                           "column": [str(video) for video in self.column],
+                           "compilation": self.compilation})
 
 
 def _same_clip(one: Path, other: Path) -> bool:
@@ -27,7 +29,8 @@ def kino_nav_map(nav, video: Path, *, full: Path | None) -> KinoNavMap:
     at = next((index for index, clip in enumerate(row) if _same_clip(clip, video)), None)
     if at is None:
         row, at = (video,), 0
+    compilation = nav.compilation_of(video) if len(row) > 1 else ""
     if full is None:
-        return KinoNavMap(row=row, at=at, column=tuple(nav.clips_of(video)))
+        return KinoNavMap(row=row, at=at, column=tuple(nav.clips_of(video)), compilation=compilation)
     others = tuple(clip for clip in nav.clips_of(full) if not _same_clip(clip, video))
-    return KinoNavMap(row=row, at=at, column=(full, *others))
+    return KinoNavMap(row=row, at=at, column=(full, *others), compilation=compilation)
