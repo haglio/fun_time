@@ -56,6 +56,25 @@ def test_core_comes_forward_only_while_it_has_the_browsers_place():
     assert CORE in _brought_forward(windows)
 
 
+def test_the_log_says_which_window_was_picked_and_how_many_others_still_sit_among_them(caplog):
+    windows = StandInWindows()
+    fun_time = FunTimeWindows(
+        pids=ChildPids(), rfb_hwnd=BROWSER, hwnds_seen_while_visible=SEEN, calls=AtOnce(),
+        windows=windows,
+        stack=lambda: [STRANGER, DASHBOARD, MAIN, STRANGER + 1, PORTRAIT, LANDSCAPE, BROWSER])
+    with caplog.at_level("INFO", logger="fun_time.fun_time_windows"):
+        fun_time.bring_forward_with(DASHBOARD, RfbMode.RFB)
+    assert ("You picked the Dashboard, and 1 other program's window still sits among "
+            "Fun Time's 5 windows") in caplog.text
+
+
+def test_the_log_says_when_a_window_of_another_program_is_picked(caplog):
+    windows = StandInWindows()
+    with caplog.at_level("INFO", logger="fun_time.fun_time_windows"):
+        _fun_times_windows(windows).bring_forward_with(STRANGER, RfbMode.RFB)
+    assert "Another program's window came to the front" in caplog.text
+
+
 def test_picking_a_window_of_another_program_brings_nothing_forward():
     windows = StandInWindows()
     assert _fun_times_windows(windows).bring_forward_with(STRANGER, RfbMode.RFB) is None
@@ -68,11 +87,24 @@ def test_a_window_he_minimized_comes_back_with_the_dashboard():
     assert ("restore", MAIN) in windows.done
 
 
-def test_a_window_fun_time_minimized_for_its_mode_stays_minimized():
+def test_a_window_minimized_with_its_own_minimize_button_comes_back_with_the_dashboard():
     windows = StandInWindows()
     fun_time = _fun_times_windows(windows)
     with patch("fun_time.fun_time_windows.minimize_window"):
         fun_time.park("main_funestra")
+    windows.minimized.add(MAIN)
+    fun_time.bring_forward_with(DASHBOARD, RfbMode.RFB)
+    assert ("restore", MAIN) in windows.done
+
+
+def test_a_window_fun_time_minimized_for_its_mode_stays_minimized():
+    windows = StandInWindows()
+    fun_time = _fun_times_windows(windows)
+    fun_time.clock = lambda: 0.0
+    fun_time.hide_after_settle("main_funestra")
+    fun_time.clock = lambda: 60.0
+    with patch("fun_time.fun_time_windows.minimize_window"):
+        fun_time.flush_pending_hides()
     windows.minimized.add(MAIN)
     fun_time.bring_forward_with(DASHBOARD, RfbMode.RFB)
     assert ("restore", MAIN) not in windows.done

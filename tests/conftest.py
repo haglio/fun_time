@@ -98,6 +98,7 @@ def _never_listen_to_his_desktop(monkeypatch):
 @pytest.fixture(autouse=True)
 def _never_restyle_his_windows(monkeypatch):
     monkeypatch.setattr(fun_time_windows, "Win32Windows", StandInWindows)
+    monkeypatch.setattr(fun_time_windows, "windows_in_order", list)
 
 
 @pytest.fixture(autouse=True)

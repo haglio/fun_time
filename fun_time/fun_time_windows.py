@@ -26,6 +26,7 @@ from .win32 import (
     find_window_for_process,
     is_window_minimized,
     is_window_topmost,
+    iter_zorder,
     minimize_window,
     place_window,
     raise_above_every_window_not_on_top,
@@ -43,6 +44,7 @@ from .window_names import (
     is_origenerators_caption,
     name_in_the_record,
     visible_windows,
+    what_the_record_calls,
     window_is_topmost,
 )
 from .windows_bridge_startup import (
@@ -85,6 +87,10 @@ WINDOW_WORK_THREAD = "fun-time-window-work"
 _THE_WINDOW_WORK = "the window work"
 
 
+def windows_in_order() -> list[int]:
+    return [window.hwnd for window in iter_zorder()]
+
+
 class FunTimeWindows:
     def __init__(
         self,
@@ -95,6 +101,7 @@ class FunTimeWindows:
         clock: Callable[[], float] = time.monotonic,
         calls: CallsInTurn | AtOnce | None = None,
         windows: Windows | None = None,
+        stack: Callable[[], list[int]] | None = None,
     ) -> None:
         self.pids = pids
         self.rfb_hwnd = rfb_hwnd
@@ -105,6 +112,7 @@ class FunTimeWindows:
         self._parked_hwnds: list[int] = []
         self._minimized_hwnds: list[int] = []
         self._windows = windows
+        self._stack = stack
         self._minimized_for_the_mode: set[int] = set()
 
     def in_turn(self, what: str, work: Callable[[], object]) -> threading.Event:
@@ -174,11 +182,27 @@ class FunTimeWindows:
             self._family(MANAGED_WINDOWS), self._the_windows()))
 
     def bring_forward_with(self, foreground: int, rfb_mode: RfbMode) -> threading.Event | None:
-        family = self._family(visible_windows(rfb_mode))
-        if self._the_windows().root_of(foreground) not in family.present():
+        names = visible_windows(rfb_mode)
+        family = self._family(names)
+        picked = self._the_windows().root_of(foreground)
+        if picked not in family.present():
+            logger.info("Another program's window came to the front")
             return None
-        return self.in_turn("bring_forward_with", lambda: bring_forward_with(
-            family, self._the_windows(), foreground))
+        picked_name = next(name for name in names if self.hwnd(name) == picked)
+
+        def bring_them() -> None:
+            bring_forward_with(family, self._the_windows(), foreground)
+            self._log_what_sits_among(family.present(), picked_name)
+
+        return self.in_turn("bring_forward_with", bring_them)
+
+    def _log_what_sits_among(self, fun_times: list[int], picked_name: str) -> None:
+        stack = [hwnd for hwnd in (self._stack or windows_in_order)() if hwnd]
+        places = [stack.index(hwnd) for hwnd in fun_times if hwnd in stack]
+        between = stack[min(places):max(places) + 1] if places else []
+        others = sum(1 for hwnd in between if hwnd not in fun_times)
+        logger.info("You picked %s, and %d other program's window still sits among Fun Time's %d "
+                    "windows", what_the_record_calls(picked_name), others, len(places))
 
     def _minimize_for_the_mode(self, hwnd: int) -> None:
         self._minimized_for_the_mode.add(hwnd)
@@ -234,7 +258,7 @@ class FunTimeWindows:
         hwnd = self.hwnd(window_name)
         if not hwnd:
             return
-        self._minimize_for_the_mode(hwnd)
+        _minimize_to_its_taskbar_button(hwnd)
         if hwnd not in self._parked_hwnds:
             self._parked_hwnds.append(hwnd)
 
