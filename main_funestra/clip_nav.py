@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from app_support import video_ids
@@ -83,14 +84,27 @@ class ClipNav:
         return str(meta.get("compilation", "") or "") if meta is not None else ""
 
     def compilation_playlist(self, video: Path) -> list[Path]:
-        comp = self.compilation_of(video)
-        if not comp:
+        by_index = self._clips_by_compilation.get(self.compilation_of(video))
+        if not by_index:
             return []
-        by_index: dict[int, list[Path]] = {}
-        for sibling, m in self._clips.items():
-            if self.compilation_of(sibling) == comp:
-                by_index.setdefault(m.get("index", 0), []).append(sibling)
         return [_the_one_the_playlist_would_show(by_index[i]) for i in sorted(by_index)]
+
+    @cached_property
+    def _clips_by_compilation(self) -> dict[str, dict[int, list[Path]]]:
+        by_compilation: dict[str, dict[int, list[Path]]] = {}
+        for clip, meta in self._clips.items():
+            compilation = str(meta.get("compilation", "") or "")
+            if compilation:
+                by_compilation.setdefault(compilation, {}).setdefault(
+                    meta.get("index", 0), []).append(clip)
+        return by_compilation
+
+    @cached_property
+    def _clips_by_the_family_evolver_matched(self) -> dict[str | None, list[Path]]:
+        by_family: dict[str | None, list[Path]] = {}
+        for clip, meta in self._clips.items():
+            by_family.setdefault(self._family_evolver_matched_frames_to(meta), []).append(clip)
+        return by_family
 
     def full_vid_of(self, video: Path) -> Path | None:
         meta = self._clips.get(video)
@@ -113,10 +127,7 @@ class ClipNav:
     def clips_of(self, video: Path) -> list[Path]:
         if video in self._clips:
             return []
-        family = self._family(video)
-        matched_by_frames = [
-            v for v, m in self._clips.items() if self._family_evolver_matched_frames_to(m) == family
-        ]
+        matched_by_frames = self._clips_by_the_family_evolver_matched.get(self._family(video), [])
         if matched_by_frames:
             return _one_per_title(matched_by_frames)
         text = _tokens(video.stem)
