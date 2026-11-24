@@ -308,3 +308,21 @@ class TestTitles:
         assert nav.title_of(performer_only) == "Jane Doe"
         assert nav.title_of(source_only) == "Alpha Study 4"
         assert nav.title_of(neither) == "hQ2vLm8t"
+
+
+class TestEveryClipOfAFullVideo:
+    def test_every_clip_cut_from_a_full_video_is_found_one_per_clip(self, tmp_path):
+        lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
+        scene = _sidecar(lib, meta, "other/Nora-Quill-2_1080-jx3sHGzf.mp4", {})
+        scene_id = _scene_id(lib, meta, scene)
+        first = _clip(lib, meta, "w/Nora Quill - Nora Quill To the Brink.mp4", ClipRecord("Vol1", 11, "Nora Quill To the Brink", "Nora Quill", full_video_id=scene_id, scene_offset=808.2))
+        second = _clip(lib, meta, "w/Nora Quill - Crooked Lane.mp4", ClipRecord("Vol2", 3, "Crooked Lane", "Nora Quill", full_video_id=scene_id, scene_offset=12.0))
+        nav = _built([first, second, scene], meta)
+
+        assert sorted(nav.clips_of(scene)) == sorted([first, second])
+        assert nav.clip_of(scene) in (first, second)
+
+    def test_a_clip_has_no_clips_cut_from_it(self, tmp_path):
+        nav, clips, _full = TestClipNav()._nav(tmp_path)
+
+        assert nav.clips_of(clips[0]) == []

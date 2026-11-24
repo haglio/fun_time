@@ -101,6 +101,11 @@ def _play_compilation(controls: KinoControls, _value: str) -> bool:
     return True
 
 
+def _play_family(controls: KinoControls, _value: str) -> bool:
+    controls.jumps.play_family()
+    return True
+
+
 def _play_full_vid(controls: KinoControls, _value: str) -> bool:
     controls.jumps.play_full_vid()
     return True
@@ -135,6 +140,7 @@ CONTROLS: tuple[Control, ...] = (
         verbs=(
             Verb("PLAY_COMPILATION", _play_compilation),
             Verb("END_COMPILATION", _end_compilation),
+            Verb("PLAY_FAMILY", _play_family),
             Verb("PLAY_FULL_VID", _play_full_vid),
             Verb("PLAY_CLIP_JUMP", _play_clip_jump),
         ),

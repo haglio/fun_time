@@ -17,6 +17,7 @@ from main_funestra.clip_nav import ClipNav
 from main_funestra.kino import Kino, KinoLibrary
 from main_funestra.library import LibraryEntry
 from main_funestra.mode_memory import ModeMemory, RememberedMode
+from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
 
 
@@ -245,6 +246,41 @@ class TestWhatItSays:
 
         assert world.kino.status_fields()["compilation"] == "Vol6"
         assert world.playback.current_video == world.second
+
+
+class TestWhatItsNavMapShows:
+    def test_the_status_names_the_video_coming_next(self, tmp_path):
+        world = World(tmp_path)
+
+        assert world.kino.status_fields()["coming"] == str(world.second)
+
+    def test_the_status_carries_the_videos_compilation_as_the_maps_row(self, tmp_path):
+        world = World(tmp_path)
+
+        shown = KinoNavMap.from_text(world.kino.status_fields()["nav_map"])
+
+        assert (shown.row, shown.at) == ((world.first, world.second), 0)
+
+    def test_the_status_says_which_of_the_maps_loops_holds_the_list(self, tmp_path):
+        world = World(tmp_path)
+        before = world.kino.status_fields()["loop"]
+
+        world.kino.apply_command("PLAY_COMPILATION")
+
+        assert (before, world.kino.status_fields()["loop"]) == ("", "seed")
+
+    def test_the_status_counts_the_other_versions_of_the_video(self, tmp_path):
+        world = World(tmp_path)
+        upscale = world.first.with_name("Jane Doe - Scene One_topaz.mp4")
+        upscale.write_bytes(b"x")
+        family = [PlaylistItem(world.first), PlaylistItem(upscale)]
+        world.source.version_index = {world.first: family, upscale: family}
+        library = KinoLibrary(source=world.source, clip_nav=ClipNav.of({world.first: {}}),
+                              resolve_playlist=list)
+        kino = Kino(world.playback, library=library, messages=world.messages,
+                    memory=world.memory, remembered=RememberedMode())
+
+        assert kino.status_fields()["other_versions"] == "1"
 
 
 class TestKinoOnTheLibrary:

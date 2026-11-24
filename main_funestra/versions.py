@@ -12,7 +12,12 @@ class Versions:
 
     @property
     def has_other_versions(self) -> bool:
-        return self._family() is not None
+        return self.other_versions > 0
+
+    @property
+    def other_versions(self) -> int:
+        family = self._family()
+        return 0 if family is None else len(family) - 1
 
     @property
     def on_default(self) -> bool:

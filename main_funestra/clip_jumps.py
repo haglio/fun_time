@@ -2,12 +2,25 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import NamedTuple
 
 from funestra.modes import MessageLevel
 from funestra.playback import funscripts_of
 from funestra.playlist import PlaylistItem
 
+from .nav_map import KinoNavMap, kino_nav_map
+
 logger = logging.getLogger(__name__)
+
+ROW_LOOP = "seed"
+COLUMN_LOOP = "action"
+
+
+class _Answers(NamedTuple):
+    has_compilation: bool = False
+    jump_to: str = ""
+    title: str = ""
+    nav_map: KinoNavMap = KinoNavMap()
 
 
 class ClipJumps:
@@ -17,38 +30,55 @@ class ClipJumps:
         self._funscripts = funscripts
         self._messages = messages
         self._compilation = ""
+        self._family: Path | None = None
         self._video_the_answers_are_for: Path | None = None
-        self._answers: tuple[bool, str, str] = (False, "", "")
+        self._answers = _Answers()
 
     @property
     def compilation(self) -> str:
         return self._compilation
 
     @property
+    def family(self) -> Path | None:
+        return self._family
+
+    @property
+    def loop(self) -> str:
+        if self._compilation:
+            return ROW_LOOP
+        return COLUMN_LOOP if self._family is not None else ""
+
+    @property
     def has_compilation(self) -> bool:
-        return self._answers_for_the_video_on_screen()[0]
+        return self._answers_for_the_video_on_screen().has_compilation
 
     @property
     def jump_to(self) -> str:
-        return self._answers_for_the_video_on_screen()[1]
+        return self._answers_for_the_video_on_screen().jump_to
 
     @property
     def title(self) -> str:
-        return self._answers_for_the_video_on_screen()[2]
+        return self._answers_for_the_video_on_screen().title
 
-    def _answers_for_the_video_on_screen(self) -> tuple[bool, str, str]:
+    @property
+    def nav_map(self) -> KinoNavMap:
+        return self._answers_for_the_video_on_screen().nav_map
+
+    def _answers_for_the_video_on_screen(self) -> _Answers:
         current = self._playback.current_video
         if current != self._video_the_answers_are_for:
             self._video_the_answers_are_for = current
             self._answers = self._walk_the_library_for(current)
         return self._answers
 
-    def _walk_the_library_for(self, video: Path) -> tuple[bool, str, str]:
-        return (
+    def _walk_the_library_for(self, video: Path) -> _Answers:
+        full = self._nav.full_vid_of(video)
+        return _Answers(
             bool(self._nav.compilation_of(video)),
-            "scene" if self._nav.full_vid_of(video) is not None
+            "scene" if full is not None
             else "clip" if self._nav.clip_of(video) is not None else "",
             self._nav.title_of(video),
+            kino_nav_map(self._nav, video, full=full),
         )
 
     def _item(self, video: Path) -> PlaylistItem:
@@ -65,13 +95,23 @@ class ClipJumps:
         self._playback.play_file(video, self._funscripts.get(video))
         self._enter(video)
 
+    def resume_family(self, family: str, video: Path | None) -> None:
+        if not family or video is None:
+            return
+        in_turn = self._family_of(video)
+        if not in_turn or str(in_turn[0]) != family:
+            return
+        self._playback.play_file(video, self._funscripts.get(video))
+        self._enter_the_family(in_turn)
+
     def leave_compilation(self) -> None:
         self._compilation = ""
+        self._family = None
 
     def end_compilation(self, playlist: list[PlaylistItem]) -> None:
-        if not self._compilation:
+        if not self.loop:
             return
-        self._compilation = ""
+        self.leave_compilation()
         current = self._playback.current_video
         if current not in {item.path for item in playlist}:
             playlist = [self._item(current), *playlist]
@@ -85,12 +125,30 @@ class ClipJumps:
         self._messages.say(
             f"compilation: {len(self._playback.playlist)} clips", level=MessageLevel.NORMAL)
 
+    def play_family(self) -> None:
+        in_turn = self._family_of(self._playback.current_video)
+        if not in_turn:
+            self._messages.say("no full video or clips from it", level=MessageLevel.WARNING)
+            return
+        self._enter_the_family(in_turn)
+
+    def _family_of(self, video: Path) -> list[Path]:
+        full = self._nav.full_vid_of(video) or video
+        clips = self._nav.clips_of(full)
+        return [full, *clips] if clips else []
+
+    def _enter_the_family(self, in_turn: list[Path]) -> None:
+        self._swap_the_list_in_memory([self._item(video) for video in in_turn])
+        self._compilation = ""
+        self._family = in_turn[0]
+
     def _enter(self, current: Path) -> bool:
         siblings = self._nav.compilation_playlist(current)
         if not siblings:
             return False
         self._swap_the_list_in_memory([self._item(video) for video in siblings])
         self._compilation = self._nav.compilation_of(current)
+        self._family = None
         return True
 
     def play_full_vid(self) -> None:
