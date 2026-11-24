@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from app_support.file_channel import read_key_values
@@ -8,6 +8,7 @@ from funestra.genau_status import GenauStatus, genau_status_from
 from funestra.modes import read_mode
 from funestra.status import FunestraStatus, parse_status
 
+from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
 
 from .status_values import read_status_values
@@ -42,10 +43,11 @@ class MainFunestraStatus(ScriptedStatus):
     snippet_in_ms: int = 0
     snippet_out_ms: int = 0
     compilation: str = ""
-    has_compilation: bool = False
-    has_other_versions: bool = False
-    jump_to: str = ""
+    other_versions: int = 0
     portrait: bool | None = None
+    nav_map: KinoNavMap = field(default_factory=KinoNavMap)
+    loop: str = ""
+    coming: str = ""
 
     @property
     def snippet_bounds(self) -> tuple[int, int] | None:
@@ -78,10 +80,11 @@ def _main_funestra_status_from(values: dict) -> MainFunestraStatus:
         snippet_in_ms=int(values.get("snippet_in_ms", "0").strip() or 0),
         snippet_out_ms=int(values.get("snippet_out_ms", "0").strip() or 0),
         compilation=values.get("compilation", "").strip(),
-        has_compilation=_status_bool(values, "has_compilation"),
-        has_other_versions=_status_bool(values, "has_other_versions"),
-        jump_to=values.get("jump_to", "").strip(),
+        other_versions=_status_count(values, "other_versions"),
         portrait=_status_flag_or_none(values, "portrait"),
+        nav_map=KinoNavMap.from_text(values.get("nav_map", "")),
+        loop=values.get("loop", "").strip(),
+        coming=values.get("coming", "").strip(),
     )
 
 
@@ -95,6 +98,11 @@ def published_main_funestra_status(path: Path) -> MainFunestraStatus | None:
 
 def _status_flag_or_none(values: dict, key: str) -> bool | None:
     return {"1": True, "0": False}.get(values.get(key, "").strip())
+
+
+def _status_count(values: dict, key: str) -> int:
+    raw = values.get(key, "").strip()
+    return int(raw) if raw.isdigit() else 0
 
 
 def _status_touch(values: dict) -> int | None:

@@ -16,6 +16,7 @@ from .funestra_handover import published_hud
 from .funestra_status import GenauStatus, MainFunestraStatus
 from .hud_transport import HudPublisher, hosted_model
 from .main_funestra_hud import MainFunestraInputs, holders_osr2, main_hud_model
+from .nav_map_pictures import NavMapPictures
 from .main_list_commands import (
     genau_flick_shapes,
     main_video_shapes,
@@ -33,6 +34,7 @@ from .shared_state import BridgeState
 from .shown_favorite import ShownFavorite
 
 PUBLISH_INTERVAL_S = 3 * LOOP_TICK_S
+NAV_MAP_PICTURES = "nav_map_pictures"
 
 
 def _bare_words_reach(funestra: FunTimeFunestra, state: BridgeState) -> bool:
@@ -40,9 +42,11 @@ def _bare_words_reach(funestra: FunTimeFunestra, state: BridgeState) -> bool:
 
 
 class HudFeed:
-    def __init__(self, *, config: BridgeConfig, publisher: HudPublisher | None) -> None:
+    def __init__(self, *, config: BridgeConfig, publisher: HudPublisher | None,
+                 pictures: NavMapPictures | None = None) -> None:
         self.config = config
         self.publisher = publisher
+        self._pictures = pictures or NavMapPictures(config.state_dir / NAV_MAP_PICTURES)
         self._last_publish = 0.0
         self._hosted_huds: dict[FunTimeFunestra, HudModel | None] = {}
         self._last_worn_hosted: dict[FunTimeFunestra, HudModel | None] = {}
@@ -111,6 +115,7 @@ class HudFeed:
             osr2_control=state.osr2_control,
             paused=state.omni_paused,
             is_favorite=self._main_funestra_shows_a_favorite(state.main_mode, main_funestra, genau),
+            picture_of=self._pictures.picture_of,
         ))))
         self.publisher.publish_text(DASHBOARD_OSR2_PART, main_hud_text(osr2_part(
             with_the_osr2, Osr2PartFacts(
