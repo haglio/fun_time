@@ -5,20 +5,12 @@ from pathlib import Path
 from fun_time.nav_map_pictures import MOST_PICTURES_KEPT, NavMapPictures
 
 
-class _ByHand:
+class _Maker:
     def __init__(self) -> None:
-        self.jobs: list = []
+        self.made: list[Path] = []
 
-    def __call__(self, *, target, name=None) -> None:
-        self.jobs.append(target)
-
-    def run_one_pass(self, pictures: NavMapPictures) -> None:
-        pictures.make_what_was_asked_for()
-
-
-def _pictures(tmp_path: Path, made: list[Path]) -> tuple[NavMapPictures, _ByHand]:
-    def make(video: Path, folder: Path, *, height: int) -> Path | None:
-        made.append(video)
+    def __call__(self, video: Path, folder: Path, *, height: int) -> Path | None:
+        self.made.append(video)
         if video.stem == "unplayable":
             return None
         picture = folder / f"{video.stem}.png"
@@ -26,55 +18,79 @@ def _pictures(tmp_path: Path, made: list[Path]) -> tuple[NavMapPictures, _ByHand
         picture.write_bytes(b"png")
         return picture
 
-    worker = _ByHand()
-    return NavMapPictures(tmp_path / "pictures", make=make, start=worker), worker
+
+class OnThisThread:
+    def __init__(self) -> None:
+        self.started = 0
+        self.held: list = []
+
+    def __call__(self, *, target, name=None) -> None:
+        self.started += 1
+        self.held.append(target)
+
+    def run(self) -> None:
+        while self.held:
+            self.held.pop(0)()
+
+
+def _pictures(tmp_path: Path) -> tuple[NavMapPictures, _Maker, OnThisThread]:
+    maker, reader = _Maker(), OnThisThread()
+    return NavMapPictures(tmp_path / "pictures", make=maker, start=reader), maker, reader
 
 
 def test_a_video_has_no_picture_until_its_first_frame_has_been_read_off_the_loop(tmp_path):
-    made: list[Path] = []
-    pictures, worker = _pictures(tmp_path, made)
+    pictures, _maker, reader = _pictures(tmp_path)
     video = tmp_path / "made up.mp4"
 
     before = pictures.picture_of(video)
-    worker.run_one_pass(pictures)
+    reader.run()
 
-    assert (before, made) == ("", [video])
+    assert before == ""
     assert pictures.picture_of(video) == str(tmp_path / "pictures" / "made up.png")
 
 
 def test_a_video_asked_for_on_every_pass_is_read_once(tmp_path):
-    made: list[Path] = []
-    pictures, worker = _pictures(tmp_path, made)
+    pictures, maker, reader = _pictures(tmp_path)
     video = tmp_path / "made up.mp4"
 
     for _pass in range(5):
         pictures.picture_of(video)
-    worker.run_one_pass(pictures)
+    reader.run()
     pictures.picture_of(video)
 
-    assert made == [video]
+    assert maker.made == [video]
 
 
 def test_a_video_with_no_first_frame_stays_without_a_picture_and_is_not_read_again(tmp_path):
-    made: list[Path] = []
-    pictures, worker = _pictures(tmp_path, made)
+    pictures, maker, reader = _pictures(tmp_path)
     video = tmp_path / "unplayable.mp4"
 
     pictures.picture_of(video)
-    worker.run_one_pass(pictures)
+    reader.run()
     pictures.picture_of(video)
-    worker.run_one_pass(pictures)
+    reader.run()
 
-    assert (pictures.picture_of(video), made) == ("", [video])
+    assert (pictures.picture_of(video), maker.made) == ("", [video])
 
 
-def test_one_reader_works_through_every_video_asked_for(tmp_path):
-    pictures, worker = _pictures(tmp_path, [])
+def test_one_reader_works_through_every_video_asked_for_while_it_reads(tmp_path):
+    pictures, maker, reader = _pictures(tmp_path)
 
     pictures.picture_of(tmp_path / "one.mp4")
     pictures.picture_of(tmp_path / "two.mp4")
+    reader.run()
 
-    assert len(worker.jobs) == 1
+    assert (reader.started, len(maker.made)) == (1, 2)
+
+
+def test_a_reader_that_has_finished_is_started_again_for_the_next_video(tmp_path):
+    pictures, _maker, reader = _pictures(tmp_path)
+    pictures.picture_of(tmp_path / "one.mp4")
+    reader.run()
+
+    pictures.picture_of(tmp_path / "two.mp4")
+
+    assert reader.started == 2
 
 
 def test_the_folder_keeps_only_the_newest_pictures(tmp_path):
@@ -83,6 +99,6 @@ def test_the_folder_keeps_only_the_newest_pictures(tmp_path):
     for index in range(MOST_PICTURES_KEPT + 3):
         (folder / f"{index:05}.png").write_bytes(b"png")
 
-    NavMapPictures(folder, make=lambda *_a, **_k: None, start=_ByHand())
+    NavMapPictures(folder, make=_Maker(), start=OnThisThread())
 
     assert len(list(folder.iterdir())) == MOST_PICTURES_KEPT

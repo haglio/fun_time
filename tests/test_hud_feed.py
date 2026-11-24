@@ -34,10 +34,11 @@ from fun_time.media_metadata import mark_favorite
 from fun_time.nav_map_pictures import NavMapPictures
 from fun_time.osr2_section import DASHBOARD_OSR2_PART, osr2_part_path
 from fun_time.shared_state import BridgeState, SatelliteState
+from main_funestra.nav_map import KinoNavMap
 from tests.bridge_configs import made_up_bridge_config
 from tests.made_up_gallery import a_row
-from main_funestra.nav_map import KinoNavMap
 from tests.standing_files import left_to_stand
+from tests.test_nav_map_pictures import OnThisThread
 
 
 def make_config(tmp_path, **overrides) -> BridgeConfig:
@@ -786,7 +787,8 @@ class TestTheMainHudsNavMap:
     def test_kinos_map_wears_the_pictures_made_of_its_videos(self, tmp_path):
         config = make_config(tmp_path)
         clip = tmp_path / "made up clip.mp4"
-        pictures = NavMapPictures(tmp_path / "pictures", start=lambda **_kw: None,
+        reader = OnThisThread()
+        pictures = NavMapPictures(tmp_path / "pictures", start=reader,
                                   make=lambda video, folder, *, height: folder / f"{video.stem}.png")
         feed = HudFeed(config=config, publisher=make_feed(tmp_path).publisher, pictures=pictures)
         config.main_funestra.status_file.write_text(
@@ -794,7 +796,7 @@ class TestTheMainHudsNavMap:
             encoding="utf-8")
 
         feed.publish(BridgeState())
-        pictures.make_what_was_asked_for()
+        reader.run()
         feed.publish(BridgeState())
 
         published = parse_hud((tmp_path / "main_player_console.json").read_text(encoding="utf-8"))
