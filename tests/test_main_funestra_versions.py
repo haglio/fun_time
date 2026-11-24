@@ -49,15 +49,15 @@ class TestWhetherThereIsAnythingToCycleTo:
         alone, _playback, _engine = _playing([solo], _families([solo]))
         stranger, _playback, _engine = _playing([solo], {solo: [PlaylistItem(big), PlaylistItem(small)]})
 
-        assert paired.has_other_versions is True
-        assert alone.has_other_versions is False
-        assert stranger.has_other_versions is False
+        assert paired.other_versions == 1
+        assert alone.other_versions == 0
+        assert stranger.other_versions == 0
 
     def test_with_no_index_there_is_nothing_to_cycle_to(self, tmp_path):
         (solo,) = _videos(tmp_path, "solo.mp4")
         versions, _playback, _engine = _playing([solo], None)
 
-        assert versions.has_other_versions is False
+        assert versions.other_versions == 0
 
 
 class TestCycling:

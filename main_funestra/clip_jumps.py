@@ -17,8 +17,6 @@ COLUMN_LOOP = "action"
 
 
 class _Answers(NamedTuple):
-    has_compilation: bool = False
-    jump_to: str = ""
     title: str = ""
     nav_map: KinoNavMap = KinoNavMap()
 
@@ -49,14 +47,6 @@ class ClipJumps:
         return COLUMN_LOOP if self._family is not None else ""
 
     @property
-    def has_compilation(self) -> bool:
-        return self._answers_for_the_video_on_screen().has_compilation
-
-    @property
-    def jump_to(self) -> str:
-        return self._answers_for_the_video_on_screen().jump_to
-
-    @property
     def title(self) -> str:
         return self._answers_for_the_video_on_screen().title
 
@@ -72,13 +62,9 @@ class ClipJumps:
         return self._answers
 
     def _walk_the_library_for(self, video: Path) -> _Answers:
-        full = self._nav.full_vid_of(video)
         return _Answers(
-            bool(self._nav.compilation_of(video)),
-            "scene" if full is not None
-            else "clip" if self._nav.clip_of(video) is not None else "",
             self._nav.title_of(video),
-            kino_nav_map(self._nav, video, full=full),
+            kino_nav_map(self._nav, video, full=self._nav.full_vid_of(video)),
         )
 
     def _item(self, video: Path) -> PlaylistItem:

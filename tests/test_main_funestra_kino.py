@@ -11,13 +11,13 @@ from funestra.playback_setup import PlaybackSetup
 from funestra.playlist import PlaylistItem
 from funestra.testing import FakeEngine
 
+from fun_time.funestra_status import kinos_nav_map_from
 from fun_time.media_metadata import recorded_for
 from main_funestra.cli import build_parser, kino_on
 from main_funestra.clip_nav import ClipNav
 from main_funestra.kino import Kino, KinoLibrary
 from main_funestra.library import LibraryEntry
 from main_funestra.mode_memory import ModeMemory, RememberedMode
-from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
 
 
@@ -133,7 +133,7 @@ class TestItsVerbs:
         assert kino.apply_command("CYCLE_VERSION") is True
 
         assert world.playback.showing == upscale
-        assert kino.status_fields()["has_other_versions"] == "1"
+        assert kino.status_fields()["other_versions"] == "1"
 
     def test_reload_playlist_reads_the_list_through_the_library(self, tmp_path):
         world = World(tmp_path)
@@ -230,7 +230,7 @@ class TestWhatItSays:
 
         fields = world.kino.status_fields()
 
-        assert fields["has_compilation"] == "1"
+        assert kinos_nav_map_from(fields["nav_map"]).row == (world.first, world.second)
         assert fields["compilation"] == ""
 
     def test_a_remembered_compilation_is_re_entered_around_its_video(self, tmp_path):
@@ -257,7 +257,7 @@ class TestWhatItsNavMapShows:
     def test_the_status_carries_the_videos_compilation_as_the_maps_row(self, tmp_path):
         world = World(tmp_path)
 
-        shown = KinoNavMap.from_text(world.kino.status_fields()["nav_map"])
+        shown = kinos_nav_map_from(world.kino.status_fields()["nav_map"])
 
         assert (shown.row, shown.at) == ((world.first, world.second), 0)
 
