@@ -114,6 +114,7 @@ class FunTimeWindows:
         self._windows = windows
         self._stack = stack
         self._minimized_for_the_mode: set[int] = set()
+        self._last_used_elsewhere = 0
 
     def in_turn(self, what: str, work: Callable[[], object]) -> threading.Event:
         return self._calls.make(_THE_WINDOW_WORK, work, what=what)
@@ -186,15 +187,33 @@ class FunTimeWindows:
         family = self._family(names)
         picked = self._the_windows().root_of(foreground)
         if picked not in family.present():
-            logger.info("Another program's window came to the front")
+            logger.info("Another program's window came to the front: window %d; the Dashboard is "
+                        "window %d", picked, self.hwnd("dashboard"))
             return None
         picked_name = next(name for name in names if self.hwnd(name) == picked)
 
         def bring_them() -> None:
-            bring_forward_with(family, self._the_windows(), foreground)
+            what_became = bring_forward_with(family, self._the_windows(), foreground) or []
             self._log_what_sits_among(family.present(), picked_name)
+            named = {self.hwnd(name): what_the_record_calls(name) for name in names}
+            logger.info("Of the rest, %s", "; ".join(
+                f"{named.get(hwnd, f'window {hwnd}')} was {what}" for hwnd, what in what_became))
 
         return self.in_turn("bring_forward_with", bring_them)
+
+    def raised_above(self, in_front: int, rfb_mode: RfbMode) -> int:
+        windows = self._the_windows()
+        in_front = windows.root_of(in_front) if in_front else 0
+        ours = [hwnd for hwnd in self._family(visible_windows(rfb_mode)).present()
+                if windows.is_shown(hwnd) and not windows.is_minimized(hwnd)
+                and not windows.is_on_top(hwnd)]
+        if in_front and in_front not in ours and not windows.is_on_top(in_front):
+            self._last_used_elsewhere = in_front
+        used = self._last_used_elsewhere
+        if not used or not ours or in_front in ours:
+            return 0
+        highest = windows.top_to_bottom([used, *ours])[0]
+        return highest if highest != used else 0
 
     def _log_what_sits_among(self, fun_times: list[int], picked_name: str) -> None:
         stack = [hwnd for hwnd in (self._stack or windows_in_order)() if hwnd]

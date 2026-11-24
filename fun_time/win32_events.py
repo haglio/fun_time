@@ -102,3 +102,6 @@ class ForegroundPicks:
             return self._picked.pop()
         except IndexError:
             return 0
+
+    def now_in_front(self) -> int:
+        return int(_user32.GetForegroundWindow() or 0)
