@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from funestra.hud_controls import longer_than_a_step
@@ -8,7 +10,7 @@ from funestra.hud_kinds import HudFacts, HudKind
 from funestra.hud_place import WORN, HudPlace
 from funestra.main_hud import OSR2_CONTROL_UNANSWERED
 from funestra.modes import LengthMode, MainMode, Osr2State
-from funestra.satellite_hud import HudModel
+from funestra.satellite_hud import HudCell, HudModel
 
 from .content import fill_height_name, genau_flick_noun
 from .fun_time_funestras import FunTimeFunestra
@@ -65,6 +67,7 @@ class MainFunestraInputs:
     is_favorite: bool = False
     osr2_control: str = OSR2_CONTROL_UNANSWERED
     paused: bool = False
+    picture_of: Callable[[Path], str] = lambda _video: ""
 
 
 def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
@@ -89,11 +92,10 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
             pace_s=inputs.genau_pace_s,
             length_mode=inputs.length_mode,
             compilation=main_funestra.compilation,
-            has_compilation=main_funestra.has_compilation,
-            has_other_versions=main_funestra.has_other_versions,
+            other_versions=main_funestra.other_versions,
+            kino_nav_map=True,
             longer_than_a_step=longer_than_a_step(main_funestra.duration_ms),
             image=main_funestra.image,
-            jump_to=main_funestra.jump_to,
             nothing_to_reset=inputs.nothing_to_reset,
             flipped=genau.flipped,
             favorite=inputs.is_favorite,
@@ -115,4 +117,33 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
                         trouble=inputs.osr2_trouble),
         osr2_control=inputs.osr2_control,
         paused=inputs.paused,
+        **(_kinos_nav_map(main_funestra, inputs.picture_of) if video
+           else _genaus_nav_map(genau, inputs.picture_of)),
     )
+
+
+def _cell(video: Path, picture_of: Callable[[Path], str]) -> HudCell:
+    return HudCell(path=str(video), thumb=picture_of(video))
+
+
+def _next_up(coming: str, picture_of: Callable[[Path], str]) -> HudCell | None:
+    return _cell(Path(coming), picture_of) if coming else None
+
+
+def _kinos_nav_map(main_funestra: MainFunestraStatus, picture_of: Callable[[Path], str]) -> dict:
+    shown = main_funestra.nav_map
+    if not shown.row:
+        return {}
+    return {
+        "corner": _cell(shown.row[0], picture_of),
+        "seeds": tuple(_cell(video, picture_of) for video in shown.row[1:]),
+        "actions": tuple(_cell(video, picture_of) for video in shown.column),
+        "playing": ("corner", 0) if shown.at == 0 else ("seed", shown.at - 1),
+        "active_loop": main_funestra.loop,
+        "next_up": _next_up(main_funestra.coming, picture_of),
+        "next_up_waits": main_funestra.locked or bool(main_funestra.loop),
+    }
+
+
+def _genaus_nav_map(genau: GenauStatus, picture_of: Callable[[Path], str]) -> dict:
+    return {"next_up": _next_up(genau.coming, picture_of), "next_up_waits": genau.locked}

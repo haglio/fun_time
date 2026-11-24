@@ -1,18 +1,21 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from funestra.hud_button import Button
 from funestra.hud_kinds import HudKind, title_filters
 from funestra.main_hud import OSR2_PARKED
 from funestra.modes import LengthMode, MainMode, Osr2State
-from funestra.satellite_hud import HudModel, hud_text, parse_hud
+from funestra.satellite_hud import HudCell, HudModel, hud_text, parse_hud
 from funestra.satellite_hud_paint import HudRenderer
 
 from fun_time import main_funestra_hud
 from fun_time.content import Noun
 from fun_time.funestra_status import GenauStatus, MainFunestraStatus
 from fun_time.main_funestra_hud import MainFunestraInputs, main_hud_model, osr2_state
+from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
 
 
@@ -118,17 +121,13 @@ class TestPayload:
 
         assert "every 7s" in _button(payload, "main_lock").tooltip
 
-    def test_declares_what_the_main_funestra_published_about_its_video(self):
-        known = _payload(main_funestra=MainFunestraStatus(
-            compilation="Vol 3", has_compilation=True, has_other_versions=True, jump_to="scene"))
+    def test_declares_what_the_main_funestra_published_about_its_videos_versions(self):
+        known = _payload(main_funestra=MainFunestraStatus(other_versions=2))
         unknown = _payload()
 
-        assert _button(known, "main_funestra_end_compilation").lit is True
-        assert _button(unknown, "main_funestra_compilation").dim is True
         assert _button(known, "main_funestra_cycle_version").dim is False
         assert _button(unknown, "main_funestra_cycle_version").dim is True
-        assert _button(known, "main_funestra_full_vid").dim is False
-        assert _button(unknown, "main_funestra_clip_jump").dim is True
+        assert known.facts.other_versions == 2
 
 
 def test_the_hud_alone_tells_the_main_funestra_its_browse_order():
@@ -280,3 +279,65 @@ def test_it_tells_the_funestra_what_the_main_funestra_said_of_its_video():
 
     assert (facts.image, facts.longer_than_a_step, facts.has_funscript, facts.snippet) == (
         True, True, True, "repeating")
+
+
+_CLIP_ONE, _CLIP_TWO, _FULL = Path("C:/made/up/clip one.mp4"), Path("C:/made/up/clip two.mp4"), Path("C:/made/up/full.mp4")
+
+
+def _pictured(video: Path) -> str:
+    return f"{video.stem}.png"
+
+
+def _kino(**status) -> HudModel:
+    return _payload(main_funestra=MainFunestraStatus(**status), picture_of=_pictured)
+
+
+class TestKinosNavMap:
+    def test_the_maps_row_is_the_compilation_with_the_video_on_screen_lit(self):
+        model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO), at=1, column=(_FULL,)))
+
+        assert model.corner == HudCell(path=str(_CLIP_ONE), thumb="clip one.png")
+        assert model.seeds == (HudCell(path=str(_CLIP_TWO), thumb="clip two.png"),)
+        assert model.actions == (HudCell(path=str(_FULL), thumb="full.png"),)
+        assert model.playing == ("seed", 0)
+
+    def test_the_map_takes_over_from_the_compilation_and_full_scene_buttons(self):
+        model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)))
+
+        assert model.facts.kino_nav_map is True
+        commands = {button.command for row in model.rows for button in row}
+        assert "main_funestra_compilation" not in commands
+
+    def test_the_loop_holding_kinos_list_lights_on_the_map(self):
+        assert _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)), loop="seed").active_loop == "seed"
+
+    def test_next_up_is_the_video_coming_and_waits_while_locked_or_looping(self):
+        coming = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)), coming=str(_CLIP_TWO), locked=False)
+        locked = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)), coming=str(_CLIP_TWO), locked=True)
+        looping = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)), coming=str(_CLIP_TWO), locked=False,
+                        loop="seed")
+
+        assert coming.next_up == HudCell(path=str(_CLIP_TWO), thumb="clip two.png")
+        assert (coming.next_up_waits, locked.next_up_waits, looping.next_up_waits) == (False, True, True)
+
+    def test_nothing_coming_draws_no_next_up(self):
+        assert _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,))).next_up is None
+
+
+class TestGenausNavMap:
+    def test_genau_shows_only_the_flick_coming(self):
+        model = _payload(main_mode=MainMode.GENAU, picture_of=_pictured,
+                         genau=GenauStatus(coming=str(_CLIP_TWO), locked=False),
+                         main_funestra=MainFunestraStatus(nav_map=KinoNavMap(row=(_CLIP_ONE,))))
+
+        assert model.corner is None
+        assert model.next_up == HudCell(path=str(_CLIP_TWO), thumb="clip two.png")
+        assert model.next_up_waits is False
+
+    def test_genaus_next_flick_waits_while_genau_is_locked(self):
+        model = _payload(main_mode=MainMode.GENAU, genau=GenauStatus(coming=str(_CLIP_TWO), locked=True))
+
+        assert model.next_up_waits is True
+
+    def test_genau_with_nothing_coming_has_no_nav_map(self):
+        assert _payload(main_mode=MainMode.GENAU, genau=GenauStatus()).next_up is None
