@@ -7,7 +7,14 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import partial
 
-from app_support.win32 import window_exists
+from app_support.win32 import Win32Windows, window_exists
+from app_support.window_family import (
+    WindowFamily,
+    Windows,
+    bring_forward_with,
+    keep_out_of_alt_tab,
+    let_back_into_alt_tab,
+)
 
 from . import preview_marker
 from .calls_in_turn import AtOnce, CallsInTurn
@@ -35,6 +42,7 @@ from .window_names import (
     RFB_MODE_WINDOWS,
     is_origenerators_caption,
     name_in_the_record,
+    visible_windows,
     window_is_topmost,
 )
 from .windows_bridge_startup import (
@@ -86,6 +94,7 @@ class FunTimeWindows:
         hwnds_seen_while_visible: dict[str, int] | None = None,
         clock: Callable[[], float] = time.monotonic,
         calls: CallsInTurn | AtOnce | None = None,
+        windows: Windows | None = None,
     ) -> None:
         self.pids = pids
         self.rfb_hwnd = rfb_hwnd
@@ -95,6 +104,8 @@ class FunTimeWindows:
         self._pending_hides: dict[str, float] = {}
         self._parked_hwnds: list[int] = []
         self._minimized_hwnds: list[int] = []
+        self._windows = windows
+        self._minimized_for_the_mode: set[int] = set()
 
     def in_turn(self, what: str, work: Callable[[], object]) -> threading.Event:
         return self._calls.make(_THE_WINDOW_WORK, work, what=what)
@@ -142,6 +153,41 @@ class FunTimeWindows:
                 )
         return hwnd
 
+    def _the_windows(self) -> Windows:
+        if self._windows is None:
+            self._windows = Win32Windows()
+        return self._windows
+
+    def _family(self, window_names: Iterable[str]) -> WindowFamily:
+        window_names = tuple(window_names)
+        return WindowFamily(
+            everyone=lambda: [self.hwnd(window_name) for window_name in window_names],
+            entry=lambda: self.hwnd("dashboard"),
+            may_bring_back=lambda hwnd: hwnd not in self._minimized_for_the_mode)
+
+    def keep_out_of_alt_tab(self) -> threading.Event:
+        return self.in_turn("keep_out_of_alt_tab", lambda: keep_out_of_alt_tab(
+            self._family(MANAGED_WINDOWS), self._the_windows()))
+
+    def let_back_into_alt_tab(self) -> threading.Event:
+        return self.in_turn("let_back_into_alt_tab", lambda: let_back_into_alt_tab(
+            self._family(MANAGED_WINDOWS), self._the_windows()))
+
+    def bring_forward_with(self, foreground: int, rfb_mode: RfbMode) -> threading.Event | None:
+        family = self._family(visible_windows(rfb_mode))
+        if self._the_windows().root_of(foreground) not in family.present():
+            return None
+        return self.in_turn("bring_forward_with", lambda: bring_forward_with(
+            family, self._the_windows(), foreground))
+
+    def _minimize_for_the_mode(self, hwnd: int) -> None:
+        self._minimized_for_the_mode.add(hwnd)
+        _minimize_to_its_taskbar_button(hwnd)
+
+    def _restore(self, hwnd: int) -> None:
+        self._minimized_for_the_mode.discard(hwnd)
+        _restore_where_windows_kept_it(hwnd)
+
     def show(self, window_name: str) -> threading.Event:
         return self.in_turn(f"show({window_name})", lambda: self._show(window_name))
 
@@ -149,7 +195,7 @@ class FunTimeWindows:
         self._pending_hides.pop(window_name, None)
         hwnd = self.hwnd(window_name)
         if hwnd:
-            _restore_where_windows_kept_it(hwnd)
+            self._restore(hwnd)
 
     def activate(self, window_name: str) -> threading.Event:
         return self.in_turn(f"activate({window_name})", lambda: self._activate(window_name))
@@ -179,7 +225,7 @@ class FunTimeWindows:
     def _minimize(self, window_name: str) -> None:
         hwnd = self.hwnd(window_name)
         if hwnd:
-            _minimize_to_its_taskbar_button(hwnd)
+            self._minimize_for_the_mode(hwnd)
 
     def park(self, window_name: str) -> threading.Event:
         return self.in_turn(f"park({window_name})", lambda: self._park(window_name))
@@ -188,7 +234,7 @@ class FunTimeWindows:
         hwnd = self.hwnd(window_name)
         if not hwnd:
             return
-        _minimize_to_its_taskbar_button(hwnd)
+        self._minimize_for_the_mode(hwnd)
         if hwnd not in self._parked_hwnds:
             self._parked_hwnds.append(hwnd)
 
@@ -197,7 +243,7 @@ class FunTimeWindows:
 
     def _restore_parked(self) -> None:
         for hwnd in self._parked_hwnds:
-            _restore_where_windows_kept_it(hwnd)
+            self._restore(hwnd)
         self._parked_hwnds = []
 
     def minimize_all(self, window_names: Iterable[str]) -> threading.Event:
@@ -217,7 +263,7 @@ class FunTimeWindows:
 
     def _restore_minimized(self) -> None:
         for hwnd in self._minimized_hwnds:
-            _restore_where_windows_kept_it(hwnd)
+            self._restore(hwnd)
         self._minimized_hwnds = []
         self._parked_hwnds = []
 
@@ -309,10 +355,10 @@ class FunTimeWindows:
             return []
         minimized = is_window_minimized(hwnd)
         if rfb_mode is not RfbMode.ORIGENERATOR:
-            return [] if minimized else [partial(_minimize_to_its_taskbar_button, hwnd)]
+            return [] if minimized else [partial(self._minimize_for_the_mode, hwnd)]
         steps: list[Callable[[], None]] = []
         if minimized:
-            steps.append(partial(_restore_where_windows_kept_it, hwnd))
+            steps.append(partial(self._restore, hwnd))
         if minimized or self._an_rfb_mode_window_out_of_its_band(rfb_mode):
             steps.append(partial(self._restack_rfb_mode, rfb_mode))
         return steps

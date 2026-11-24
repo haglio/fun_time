@@ -10,13 +10,14 @@ import winsound
 from pathlib import Path
 
 import pytest
-from app_support.testing import no_session_live
+from app_support.testing import StandInWindows, no_session_live
 
 import tests.example_content_only  # noqa: F401
 from fun_time import (
     chrome_accessibility,
     closing_screen,
     ending_with_fun_time,
+    fun_time_windows,
     loading_screen,
     orchestrator,
     raising_the_loading_screen,
@@ -91,6 +92,12 @@ def alert_sounds(monkeypatch):
 @pytest.fixture(autouse=True)
 def _never_listen_to_his_desktop(monkeypatch):
     monkeypatch.setattr(win32_events.PressAndCaretWatch, "start", lambda _watch: None)
+    monkeypatch.setattr(win32_events.ForegroundPicks, "start", lambda _watch: None)
+
+
+@pytest.fixture(autouse=True)
+def _never_restyle_his_windows(monkeypatch):
+    monkeypatch.setattr(fun_time_windows, "Win32Windows", StandInWindows)
 
 
 @pytest.fixture(autouse=True)

@@ -42,11 +42,13 @@ from .session_environment import ORDINARY_SESSION, SessionEnvironment
 from .shared_state import BridgeState, read_shared_state
 from .text_field_clicks import TypingWatch
 from .window_work import WindowWork
+from .windows_together import WindowsTogether
 
 logger = logging.getLogger(__name__)
 
 
 LONGER_THAN_A_STALLED_DISK_HOLDS_A_TICK_S = 90.0
+_LETTING_GO_WAIT_S = 2.0
 
 
 def detect_sleep_gap(prev_wall: float, now_wall: float, *,
@@ -87,10 +89,11 @@ class DispatchLoopRunner:
             start.press_and_caret_watch,
             typed_into=lambda seen: self.window_work.windows.takes_typing(
                 seen.window, seen.process))
+        self._together = WindowsTogether(start.foreground_picks)
         self.followers = tuple(followers(LoopParts(
             config=config, files=files, publishing=publishing, opening=self.opening,
             typing=self._typing, latest_arrivals=self.latest_arrivals, hud=self.hud,
-            rfb_slideshow=start.rfb_slideshow)))
+            rfb_slideshow=start.rfb_slideshow, together=self._together)))
         self._clock = clock
         self._stop = threading.Event()
         self._dashboard_cmd = files.dashboard_cmd
@@ -130,6 +133,7 @@ class DispatchLoopRunner:
     def run(self) -> None:
         self.window_work.log_topmost_state("startup", self.answering.state)
         self._typing.start()
+        self._together.start()
         start_daemon_thread(target=keep_looking, args=(self.latest_arrivals.look, self._stop),
                             name="latest-arrivals")
         kept_gallery = self.answering.config.kept_gallery
@@ -176,6 +180,8 @@ class DispatchLoopRunner:
     def close(self) -> None:
         self.window_work.close()
         self._typing.stop()
+        self._together.stop()
+        self.window_work.windows.let_back_into_alt_tab().wait(_LETTING_GO_WAIT_S)
 
 
 def build_bridge_config_from_manifest(

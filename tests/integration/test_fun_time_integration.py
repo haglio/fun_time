@@ -11,6 +11,7 @@ import pytest
 from app_support.file_channel import read_key_values, write_flag
 from app_support.flick_folder import flat_flicks_in, flicks_folder_in
 from app_support.funscript import document, write
+from app_support.win32 import Win32Windows
 from funestra.file_channel import append_command
 from funestra.funestra_controls import SEEK_STEP_MS
 from funestra.funestra_verbs import LOCK_OFF, RELOAD_PLAYLIST, SET_SPEED, play_file
@@ -264,6 +265,20 @@ def test_fun_time_mode_switch_keeps_the_one_main_funestra_window_up_and_topmost(
         assert _stays_up_and_topmost(main_funestra_hwnd, seconds=1.0), (
             f"the Main Funestra window left the screen switching to {mode} mode")
         assert find_window_by_title("Genau") == 0, "a second window took the main slot"
+
+
+def test_fun_time_the_funestras_leave_alt_tab(
+        shared_integration_session: FunTimeIntegrationSession):
+    s = shared_integration_session
+    windows = Win32Windows()
+    s.wait_until(lambda: find_window_by_title("Main Funestra", exact=True) != 0,
+                 description="the Main Funestra window to exist")
+    main_funestra_hwnd = find_window_by_title("Main Funestra", exact=True)
+    portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds()
+    for hwnd, name in ((main_funestra_hwnd, "the Main Funestra"), (portrait_hwnd, "the Portrait Satellite"),
+                       (landscape_hwnd, "the Landscape Satellite")):
+        s.wait_until(lambda hwnd=hwnd: windows.kept_out_of_alt_tab(hwnd),
+                     description=f"{name} to leave Alt+Tab")
 
 
 def _stays_up_and_topmost(hwnd: int, *, seconds: float) -> bool:

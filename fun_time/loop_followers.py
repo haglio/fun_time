@@ -30,6 +30,7 @@ from .satellite_speeds import SatelliteSpeeds
 from .shared_state import BridgeState, read_shared_state, write_shared_state
 from .text_field_clicks import TypingWatch
 from .voice_commands import parse_command_line
+from .windows_together import WindowsTogether
 
 logger = logging.getLogger(__name__)
 
@@ -162,6 +163,7 @@ class LoopParts:
     latest_arrivals: LatestArrivals
     hud: HudFeed
     rfb_slideshow: RfbSlideshow | None
+    together: WindowsTogether | None = None
 
 
 def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
@@ -197,4 +199,5 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
             genau_on_screen=not kino_shows(answering.state.main_mode))),
         EachTick(lambda now, answering: parts.hud.publish_due(answering.state, now=now)),
         *((TheBrowsersSlideshow(parts.rfb_slideshow),) if parts.rfb_slideshow is not None else ()),
+        *((parts.together,) if parts.together is not None else ()),
     )
