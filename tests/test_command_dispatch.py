@@ -3166,3 +3166,32 @@ def test_the_flick_genau_names_is_the_one_asked_for_however_its_path_is_spelled(
         asked, config, GenauStatus(flick=str(flick), whole=True))
 
     assert state.main_mode is MainMode.GENAU
+
+
+def test_a_press_on_the_main_huds_nav_map_plays_that_video_in_kino(tmp_path):
+    config = _make_config(tmp_path)
+    video = tmp_path / "made up.mp4"
+
+    dispatch_command(f"main_play_video|{video}", _make_state(main_mode=MainMode.KINO), config)
+
+    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == [play_file(scripted_item(str(video), config.regen_metadata_root))]
+
+
+def test_a_press_on_genaus_next_up_plays_that_flick_in_genau(tmp_path):
+    config = _make_config(tmp_path)
+    flick = tmp_path / "made up.mp4"
+
+    dispatch_command(f"main_play_video|{flick}", _make_state(main_mode=MainMode.GENAU), config)
+
+    assert config.genau.cmd_file.read_text(encoding="utf-8").split() == play_file(
+        scripted_item(str(flick), config.regen_metadata_root)).split()
+
+
+def test_the_nav_maps_loops_hold_kinos_list_to_the_compilation_or_the_full_video(tmp_path):
+    config = _make_config(tmp_path)
+    kino = _make_state(main_mode=MainMode.KINO)
+
+    for command in ("main_seed_loop", "main_action_loop", "main_no_loop"):
+        dispatch_command(command, kino, config)
+
+    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == ["PLAY_COMPILATION", "PLAY_FAMILY", "END_COMPILATION"]

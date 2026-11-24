@@ -70,6 +70,13 @@ MAIN_FUNESTRA_CMD_MAP = {
 }
 
 
+NAV_MAP_LOOPS = {
+    "main_seed_loop": "PLAY_COMPILATION",
+    "main_action_loop": "PLAY_FAMILY",
+    "main_no_loop": "END_COMPILATION",
+}
+
+
 MAIN_LOCK_COMMANDS = {
     "main_lock": TOGGLE_LOCK,
     "main_lock_on": LOCK_ON,
@@ -173,6 +180,21 @@ def _main_lock(verb: str, state: BridgeState, config: BridgeConfig,
     return state, []
 
 
+def _play_from_the_nav_map(command: Command, state: BridgeState, config: BridgeConfig,
+                           _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    if not command.argument:
+        return state, []
+    tell_a_funestra(_cmd_file_of_whatever_is_on_the_main_screen(state, config),
+                    play_file(scripted_item(command.argument, config.regen_metadata_root)))
+    return state, []
+
+
+def _hold_from_the_nav_map(command: Command, state: BridgeState, config: BridgeConfig,
+                           target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    state, _played = _play_from_the_nav_map(command, state, config, target_path)
+    return _main_lock(LOCK_ON, state, config, "")
+
+
 def _gone_from_kinos_screen(target_path: str, config: BridgeConfig) -> bool:
     on_screen = read_main_funestra_status(config.main_funestra.status_file).video
     return bool(target_path) and bool(on_screen) and not same_file_to_windows(target_path, on_screen)
@@ -220,10 +242,15 @@ HANDLERS: dict[str, Handler] = {
        for cmd, verb in MAIN_FUNESTRA_CMD_MAP.items()
        if cmd != SKIP_AHEAD and verb not in _MARKED_WHERE_THE_PLAYHEAD_WAS},
     SKIP_AHEAD: _skip_ahead_on_the_main_funestra,
+    **{cmd: partial(_forward_to_main_funestra_on_screen, verb)
+       for cmd, verb in NAV_MAP_LOOPS.items()},
     "genaumacher_save": _save_video,
     "main_trash": _trash_kinos_video,
 }
 
 VALUED: dict[str, Route] = {
     cmd: partial(_mark_where_the_playhead_was, verb)
-    for cmd, verb in MAIN_FUNESTRA_CMD_MAP.items() if verb in _MARKED_WHERE_THE_PLAYHEAD_WAS}
+    for cmd, verb in MAIN_FUNESTRA_CMD_MAP.items() if verb in _MARKED_WHERE_THE_PLAYHEAD_WAS} | {
+    "main_play_video": _play_from_the_nav_map,
+    "main_lock_video": _hold_from_the_nav_map,
+}
