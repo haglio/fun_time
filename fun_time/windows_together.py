@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from .command_answering import CommandAnswering
+
+KEEP_OUT_OF_ALT_TAB_EVERY_S = 1.0
+
+
+class ForegroundPicks(Protocol):
+    def start(self) -> None: ...
+
+    def take(self) -> int: ...
+
+    def stop(self) -> None: ...
+
+
+class WindowsTogether:
+    def __init__(self, picks: ForegroundPicks | None) -> None:
+        self._picks = picks
+        self._next_keep = 0.0
+
+    def start(self) -> None:
+        if self._picks is not None:
+            self._picks.start()
+
+    def stop(self) -> None:
+        if self._picks is not None:
+            self._picks.stop()
+
+    def tick(self, now: float, answering: CommandAnswering) -> None:
+        if self._picks is None:
+            return
+        windows = answering.window_work.windows
+        if now >= self._next_keep:
+            self._next_keep = now + KEEP_OUT_OF_ALT_TAB_EVERY_S
+            windows.keep_out_of_alt_tab()
+        picked = self._picks.take()
+        if picked:
+            windows.bring_forward_with(picked, answering.state.rfb_mode)

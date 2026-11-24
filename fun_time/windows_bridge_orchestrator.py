@@ -140,7 +140,7 @@ from .win32 import (
     wait_for_window_by_title,
     windows_obscuring,
 )
-from .win32_events import PressAndCaretWatch
+from .win32_events import ForegroundPicks, PressAndCaretWatch
 from .win32_process import is_process_alive
 from .window_layout import SecondaryMonitorRects, screen_layout, secondary_monitor_rects
 from .window_names import window_is_topmost
@@ -896,6 +896,7 @@ def _build_the_dispatch_loop(
             rfb_shortcut=rfb_shortcut,
             rfb_slideshow=rfb_slideshow_on(result.rfb_hwnd) if result.rfb_hwnd else None,
             press_and_caret_watch=PressAndCaretWatch(),
+            foreground_picks=ForegroundPicks(),
             origenerator_already_open=result.origenerator_already_open,
             origenerator_showing_a_slideshow=result.origenerator_showing_a_slideshow),
         Publishing(

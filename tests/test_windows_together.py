@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+from unittest.mock import patch
+
+import pytest
+from app_support.testing import StandInWindows
+
+from fun_time.calls_in_turn import AtOnce
+from fun_time.fun_time_windows import ChildPids, FunTimeWindows
+from fun_time.rfb_modes import RfbMode
+from fun_time.windows_together import KEEP_OUT_OF_ALT_TAB_EVERY_S, WindowsTogether
+
+DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, BROWSER, CORE, STRANGER = 1, 2, 3, 4, 5, 6, 99
+SEEN = {"dashboard": DASHBOARD, "main_funestra": MAIN, "portrait": PORTRAIT,
+        "landscape": LANDSCAPE, "origenerator": CORE}
+
+
+@pytest.fixture(autouse=True)
+def _every_window_named_is_open():
+    with patch("fun_time.fun_time_windows.window_exists", return_value=True):
+        yield
+
+
+def _fun_times_windows(windows: StandInWindows) -> FunTimeWindows:
+    return FunTimeWindows(pids=ChildPids(), rfb_hwnd=BROWSER, hwnds_seen_while_visible=SEEN,
+                          calls=AtOnce(), windows=windows)
+
+
+def _brought_forward(windows: StandInWindows) -> set[int]:
+    return {step[1] for step in windows.done if step[0] in ("under", "raise")}
+
+
+def test_every_fun_time_window_but_the_dashboard_leaves_alt_tab():
+    windows = StandInWindows()
+    _fun_times_windows(windows).keep_out_of_alt_tab()
+    assert windows.out_of_alt_tab == {MAIN, PORTRAIT, LANDSCAPE, BROWSER, CORE}
+
+
+def test_the_end_of_fun_time_lets_every_window_back_into_alt_tab():
+    windows = StandInWindows()
+    fun_time = _fun_times_windows(windows)
+    fun_time.keep_out_of_alt_tab()
+    fun_time.let_back_into_alt_tab()
+    assert windows.out_of_alt_tab == set()
+
+
+def test_picking_the_dashboard_brings_every_window_showing_with_it():
+    windows = StandInWindows()
+    _fun_times_windows(windows).bring_forward_with(DASHBOARD, RfbMode.RFB)
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
+
+
+def test_core_comes_forward_only_while_it_has_the_browsers_place():
+    windows = StandInWindows()
+    _fun_times_windows(windows).bring_forward_with(DASHBOARD, RfbMode.ORIGENERATOR)
+    assert CORE in _brought_forward(windows)
+
+
+def test_picking_a_window_of_another_program_brings_nothing_forward():
+    windows = StandInWindows()
+    assert _fun_times_windows(windows).bring_forward_with(STRANGER, RfbMode.RFB) is None
+    assert windows.done == []
+
+
+def test_a_window_he_minimized_comes_back_with_the_dashboard():
+    windows = StandInWindows(minimized={MAIN})
+    _fun_times_windows(windows).bring_forward_with(DASHBOARD, RfbMode.RFB)
+    assert ("restore", MAIN) in windows.done
+
+
+def test_a_window_fun_time_minimized_for_its_mode_stays_minimized():
+    windows = StandInWindows()
+    fun_time = _fun_times_windows(windows)
+    with patch("fun_time.fun_time_windows.minimize_window"):
+        fun_time.park("main_funestra")
+    windows.minimized.add(MAIN)
+    fun_time.bring_forward_with(DASHBOARD, RfbMode.RFB)
+    assert ("restore", MAIN) not in windows.done
+
+
+def test_a_window_fun_time_shows_again_comes_back_with_the_dashboard_once_more():
+    windows = StandInWindows()
+    fun_time = _fun_times_windows(windows)
+    with patch("fun_time.fun_time_windows.minimize_window"), \
+         patch("fun_time.fun_time_windows.restore_window"):
+        fun_time.park("main_funestra")
+        fun_time.restore_parked()
+    windows.minimized.add(MAIN)
+    fun_time.bring_forward_with(DASHBOARD, RfbMode.RFB)
+    assert ("restore", MAIN) in windows.done
+
+
+class _Picks:
+    def __init__(self, *picked: int) -> None:
+        self.picked = list(picked)
+        self.started = self.stopped = False
+
+    def start(self):
+        self.started = True
+
+    def stop(self):
+        self.stopped = True
+
+    def take(self) -> int:
+        return self.picked.pop(0) if self.picked else 0
+
+
+class _Answering:
+    def __init__(self, windows: FunTimeWindows) -> None:
+        self.window_work = type("WindowWork", (), {"windows": windows})()
+        self.state = type("State", (), {"rfb_mode": RfbMode.RFB})()
+
+
+def test_the_loop_brings_the_windows_forward_when_one_of_them_is_picked():
+    windows = StandInWindows()
+    together = WindowsTogether(_Picks(DASHBOARD))
+    together.tick(0.0, _Answering(_fun_times_windows(windows)))
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
+
+
+def test_the_loop_puts_windows_back_out_of_alt_tab_once_a_second():
+    windows = StandInWindows()
+    answering = _Answering(_fun_times_windows(windows))
+    together = WindowsTogether(_Picks())
+    together.tick(0.0, answering)
+    windows.out_of_alt_tab.clear()
+    together.tick(KEEP_OUT_OF_ALT_TAB_EVERY_S / 2, answering)
+    assert windows.out_of_alt_tab == set()
+    together.tick(KEEP_OUT_OF_ALT_TAB_EVERY_S, answering)
+    assert MAIN in windows.out_of_alt_tab
+
+
+def test_the_watch_starts_and_stops_with_the_loop():
+    picks = _Picks()
+    together = WindowsTogether(picks)
+    together.start()
+    together.stop()
+    assert picks.started
+    assert picks.stopped
+
+
+def test_with_no_watch_the_loop_does_nothing():
+    together = WindowsTogether(None)
+    together.start()
+    together.tick(0.0, None)
+    together.stop()
