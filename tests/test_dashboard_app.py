@@ -27,6 +27,7 @@ from shared_ui.colors import (
     TEXT_PRIMARY,
     hovered,
 )
+from shared_ui.hard_to_miss import FadedBackground
 from shared_ui.icon_geometry import tooltip_for
 from shared_ui.icons import icon_pixmap
 from shared_ui.palette import LOADING_ACCENT, PREVIEW_INK, as_hex
@@ -922,6 +923,28 @@ def test_closing_the_window_from_windows_asks_first(
     assert asked == [("Quit Fun Time", "Are you sure you want to quit Fun Time?")]
     assert not closing.isAccepted()
     assert not (dashboard_app_config.state_dir / "ahk_cmd.txt").exists()
+
+
+def test_the_quit_question_darkens_every_window_of_fun_time_not_only_the_dashboard(
+        dashboard_app_config, monkeypatch):
+    monkeypatch.setattr("fun_time.window_layout.enumerate_monitors", _monitors)
+    window = build_dashboard_window(dashboard_app_config)
+    darkened = []
+    _answer_the_quit_question(
+        monkeypatch, QMessageBox.StandardButton.No,
+        lambda _box: darkened.extend(faded.geometry() for faded in window.findChildren(FadedBackground)))
+    try:
+        window._apply_presses([QUIT_BUTTON])
+    finally:
+        window.close()
+
+    primary, secondary = get_logical_monitor_rects(
+        _monitors(), configured_primary_number=dashboard_app_config.layout.primary_monitor,
+        configured_secondary_number=dashboard_app_config.layout.secondary_monitor)
+    plan = compute_window_layout(primary_monitor=primary, secondary_monitor=secondary,
+                                 layout_config=dashboard_app_config.layout)
+    beside = [QRect(*place) for place in (plan.random_faves_browser, plan.landscape, secondary)]
+    assert all(place in darkened for place in beside)
 
 
 def test_a_second_quit_while_the_question_is_up_asks_nothing_more(

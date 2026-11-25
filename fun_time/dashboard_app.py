@@ -13,7 +13,7 @@ from pathlib import Path
 
 from app_support.win32 import set_app_user_model_id
 from funestra.file_channel import append_command
-from PySide6.QtCore import QEvent, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -100,6 +100,7 @@ from fun_time.reference_dialog import ReferenceDialog
 from fun_time.rfb_mode_selector import RfbModeSelector
 from fun_time.session_end import mark_session_end
 from fun_time.win32 import keep_in_topmost_band, set_taskbar_window_styles
+from fun_time.window_layout import where_the_windows_beside_the_dashboard_are
 
 logger = logging.getLogger(__name__)
 
@@ -601,9 +602,15 @@ class DashboardWindow(QMainWindow):
             return False
         self._asking_to_quit = True
         try:
-            return sure(self, QUIT_TITLE, QUIT_QUESTION)
+            return sure(self, QUIT_TITLE, QUIT_QUESTION, also=self._the_windows_beside_it())
         finally:
             self._asking_to_quit = False
+
+    def _the_windows_beside_it(self) -> list[QRect]:
+        screens = screens_if_known(self._app_config.layout)
+        if screens is None:
+            return []
+        return [QRect(*place) for place in where_the_windows_beside_the_dashboard_are(screens)]
 
     def _quit_if_sure(self) -> None:
         if self._sure_to_quit():
