@@ -48,6 +48,10 @@ def screen_layout(layout_config: LayoutConfig) -> ScreenLayout:
     )
 
 
+def where_the_windows_beside_the_dashboard_are(screens: ScreenLayout) -> list[WindowRect]:
+    return [screens.plan.random_faves_browser, screens.plan.landscape, screens.secondary_monitor]
+
+
 def compute_window_layout(
     *,
     primary_monitor: MonitorRect,

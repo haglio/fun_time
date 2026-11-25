@@ -13,6 +13,7 @@ from fun_time.window_layout import (
     compute_window_layout,
     screen_layout,
     secondary_monitor_rects,
+    where_the_windows_beside_the_dashboard_are,
 )
 from fun_time.window_names import FIXED_TOPMOST_WINDOWS
 
@@ -229,3 +230,13 @@ def test_every_window_is_fully_visible_at_once(cfg_path: Path):
         "main_funestra": compute_main_media_rect(
             secondary_monitor=secondary, layout_config=layout_config),
     }) == []
+
+
+def test_the_windows_beside_the_dashboard_fill_the_rest_of_both_monitors(cfg_path: Path):
+    config = load_config(cfg_path)
+    monitors = [MonitorInfo(0, 0, 2560, 1392), MonitorInfo(2560, 0, 1440, 3440)]
+    with patch("fun_time.window_layout.enumerate_monitors", return_value=monitors):
+        layout = screen_layout(config.layout)
+
+    assert where_the_windows_beside_the_dashboard_are(layout) == [
+        layout.plan.random_faves_browser, layout.plan.landscape, MonitorRect(2560, 0, 1440, 3440)]
