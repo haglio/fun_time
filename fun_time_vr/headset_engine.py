@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from funestra.render_engine import MpvRenderEngine
 from funestra.zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
@@ -11,9 +12,10 @@ from funestra.zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
 class HeadsetEngine(MpvRenderEngine):
     def __init__(self, get_proc_address: Callable[[str], int | None], *,
                  loop_file: bool, prefetch: bool,
-                 zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING) -> None:
+                 zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING,
+                 playable: Callable[[Path], str] = str) -> None:
         super().__init__(get_proc_address, muted=True, loop_file=loop_file, prefetch=prefetch,
-                         zoom=zoom)
+                         zoom=zoom, playable=playable)
         self._sound_live = False
         self._muted_asked = True
 
