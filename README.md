@@ -304,7 +304,7 @@ The alternative was worse than it sounds: a Funestra that closed itself left the
 
 Favorites (the green star) and Enhanceds are **per Funestra** — the Main Funestra, portrait and landscape each have their own — and work the same way as each other: on, a Funestra plays only what is in that collection; off, it plays everything. They stand together on every HUD, Enhanceds first, after the inclusion pairs and apart from the lock and the trash. Setting the Main Funestra's rebuilds its playlist immediately, rather than waiting for the next advance, then sends it `RELOAD_PLAYLIST`; a Satellite's is passed to the hosted Origenerator as its own button's press (`portrait_favorites_on`, `landscape_enhanced_off`). What each keeps:
 
-- Favorites on the Main Funestra in Kino mode keeps only the videos marked a favorite — a lock marks the video it holds (see "Favorites" below), and an AI video's mark is its star in Origenerator's gallery
+- Favorites on the Main Funestra in Kino mode keeps only the videos marked a favorite — a lock marks the video it holds (see "Favorites" below), and an AI video is a favorite when Origenerator's gallery holds it as one
 - Enhanceds on the Main Funestra in Kino mode keeps only the videos that have an upscaled version beside them, which leaves out the videos Evolver has yet to upscale
 - Favorites on Genau, which has the Main Funestra in Genau mode, keeps only the flicks marked a favorite on their sidecar, and is told over `SET_GENAU_FAVORITES`, since Genau rescans its own folder rather than playing a list; Genau's Favorites are its own, apart from Kino's, the way its browse order is
 - Enhanceds on Genau keeps only the upscaled flicks, which leaves out the ones Genaumacher cut from non-AI videos, and is told over `SET_GENAU_ENHANCED`; like its Favorites, it is Genau's own, apart from Kino's
@@ -459,7 +459,7 @@ sends it on as it was asked, `portrait_lock` for a press and `portrait_lock_on`
 for a spoken lock, while a spoken unlock goes on as `portrait_lock_off` alone.
 The app's own padlock says whether a press locks or lets go, since its Funestra
 is also locked while a spoken request or a run holds the image; a lock gets the
-star, the better version and the gallery there. Then there are
+favorite, the better version and the gallery there. Then there are
 `portrait_open_slideshow` / `landscape_open_slideshow` (sent for both
 Satellites as the session opens, which fills each with its base state),
 `CLOSE_SLIDESHOWS` (a crossing

@@ -30,6 +30,25 @@
       ]
     },
     {
+      "id": "favorite",
+      "thing": "a video or Genau item he has made a favorite, drawn as a star, and the Favorites each Funestra can play alone",
+      "screen": [
+        "Favorites on every Funestra"
+      ],
+      "his_word": "favorite (2026-11-30: 'a star is how they are represented, but they should be known as favorites')",
+      "code_today": [
+        "favorite"
+      ],
+      "code_word": "favorite",
+      "status": "ruled",
+      "ruled": "2026-11-30, his words",
+      "retired": [
+        "starred",
+        "unstarred",
+        "unstar"
+      ]
+    },
+    {
       "id": "hud",
       "thing": "the controls a Funestra draws over what it plays",
       "screen": null,
