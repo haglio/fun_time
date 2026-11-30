@@ -267,7 +267,7 @@ def test_listing_many_ai_videos_looks_at_each_folder_and_at_no_video_by_itself(
     assert (len(found), set(looks.made)) == (5, {"scandir", "isdir"})
 
 
-def test_an_origenerator_that_cannot_be_started_leaves_the_star_unasked(tmp_path, caplog):
+def test_an_origenerator_that_cannot_be_started_leaves_the_favorite_unasked(tmp_path, caplog):
     def refuses(*_args, **_kwargs):
         raise FileNotFoundError("no interpreter there")
 
