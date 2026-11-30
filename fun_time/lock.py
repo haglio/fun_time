@@ -4,7 +4,7 @@ from app_support.kino_folder import is_ai_video
 
 from .bridge_records import BridgeConfig, Op, WindowOp
 from .content import load_web_providers
-from .gallery import Gallery, star_in_the_gallery, unstar_in_the_gallery
+from .gallery import Gallery, favorite_in_the_gallery, unfavorite_in_the_gallery
 from .hosted_contract import written_for_the_hosted_app
 from .media_metadata import a_favorite, mark_favorite, metadata_path_for
 from .random_faves_browser import FavEntry, target_for_fav, with_its_page
@@ -38,7 +38,7 @@ def a_lock_holds(item: str, state: BridgeState, config: BridgeConfig, *,
     gallery = config.gallery()
     favorite = with_its_page(item, gallery, load_web_providers())
     if is_ai_video(item):
-        star_in_the_gallery(item, config.librarys_origenerator)
+        favorite_in_the_gallery(item, config.librarys_origenerator)
     else:
         mark_favorite(item, config.regen_metadata_root, True, page=favorite.web_url)
     record_watch_event(watch_stats_path(config.state_dir), item, "lock")
@@ -68,7 +68,7 @@ def unfavorited(item: str, config: BridgeConfig) -> bool:
     if not item or not a_favorite(item, config.regen_metadata_root, config.gallery):
         return False
     if is_ai_video(item):
-        unstar_in_the_gallery(item, config.librarys_origenerator)
+        unfavorite_in_the_gallery(item, config.librarys_origenerator)
     else:
         mark_favorite(item, config.regen_metadata_root, False)
     return True

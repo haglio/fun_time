@@ -3002,13 +3002,13 @@ class TestTheConfigTakesWhatTheManifestSaysRatherThanDerivingIt:
 
     def test_a_session_keeps_the_gallery_of_the_librarys_origenerator_off_the_loop(
             self, cfg_factory, tmp_path, monkeypatch):
-        origenerator = made_up_origenerator(tmp_path, a_row("gen-1", "vid_00001_.mp4", starred=1))
+        origenerator = made_up_origenerator(tmp_path, a_row("gen-1", "vid_00001_.mp4", favorite=1))
         monkeypatch.setattr("fun_time.windows_bridge_dispatch_loop.the_librarys_origenerator",
                             lambda: origenerator)
 
         kept = build_bridge_config_from_manifest(self._manifest(cfg_factory, tmp_path)).kept_gallery
 
-        assert kept.latest().is_starred(
+        assert kept.latest().is_favorite(
             tmp_path / "kino" / "2D" / "AI" / "portrait" / "vid_00001__topaz.mp4")
 
     def test_the_message_channel_is_the_one_the_manifest_names(self, cfg_factory, tmp_path):

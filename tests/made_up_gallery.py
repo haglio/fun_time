@@ -8,7 +8,7 @@ from fun_time.gallery import CONTRACT_FILE
 
 DATABASE = "state/origenerator.db"
 COLUMNS = ("prompt_id", "output_files", "positive_prompt", "negative_prompt", "seed", "params_json",
-           "source", "starred", "evolver_upscale", "web_url", "watch_completions", "watch_skips",
+           "source", "favorite", "evolver_upscale", "web_url", "watch_completions", "watch_skips",
            "watch_locks", "recipe_category", "combined_labels", "shape", "video_seconds",
            "genau_flipped")
 

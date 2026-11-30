@@ -45,7 +45,7 @@ class WorldSetup:
     start_flick: Path | None = None
     latest: bool = False
     start_thread: Callable = every_thread_now_but_the_ones_that_run_for_good
-    starred: tuple = ()
+    gallery_favorites: tuple = ()
 
 
 class World:
@@ -78,7 +78,7 @@ class World:
             FlicksInTheHeadset(
                 self.flicks_folder,
                 metadata_root=self.metadata_root,
-                gallery=Gallery([a_row(f"gen {name}", name, starred=1) for name in setup.starred]),
+                gallery=Gallery([a_row(f"gen {name}", name, favorite=1) for name in setup.gallery_favorites]),
                 clock=lambda: self.now,
             ),
             settings=GenauSettings(shuffle_on_load=False),
@@ -247,7 +247,7 @@ class TestWhatArrivesInItsFolders:
 class TestFMode:
     def test_it_keeps_the_favorites_of_the_shape_kept(self, tmp_path):
         world = World(tmp_path, WorldSetup(flat_flicks=("delta.mp4", "epsilon.mp4"),
-                                           starred=("epsilon.mp4",)))
+                                           gallery_favorites=("epsilon.mp4",)))
         mark_favorite(world.vr_dir / "beta_180.mp4", world.metadata_root, True)
         world.send("SHAPES flat")
 

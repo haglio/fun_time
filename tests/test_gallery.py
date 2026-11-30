@@ -13,8 +13,8 @@ from fun_time.gallery import (
     GalleryFlips,
     GalleryKeptOffTheLoop,
     ai_videos_of_the_library,
+    favorite_in_the_gallery,
     gallery_database_in,
-    star_in_the_gallery,
     the_librarys_gallery,
     the_librarys_origenerator,
     what_fun_time_reads,
@@ -35,16 +35,16 @@ def _kino_copy(tmp_path: Path, name: str) -> Path:
 
 def test_a_video_is_known_by_the_row_that_made_it(tmp_path):
     gallery = Gallery.read(made_up_gallery(
-        tmp_path, a_row("gen-1", "alpha_00007_.mp4", starred=1, web_url="https://example.com/a",
+        tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1, web_url="https://example.com/a",
                         params={"positive_prompt": "made up words", "model": "Made Up"}),
-        a_row("gen-2", "beta_00007_.mp4", starred=0)))
+        a_row("gen-2", "beta_00007_.mp4", favorite=0)))
 
-    starred = _kino_copy(tmp_path, "alpha_00007__topaz.mp4")
-    assert gallery.is_starred(starred)
-    assert gallery.page_of(starred) == "https://example.com/a"
-    assert {key: gallery.record_of(starred)["video"][key] for key in ("prompt", "model")} == {
+    favorite = _kino_copy(tmp_path, "alpha_00007__topaz.mp4")
+    assert gallery.is_favorite(favorite)
+    assert gallery.page_of(favorite) == "https://example.com/a"
+    assert {key: gallery.record_of(favorite)["video"][key] for key in ("prompt", "model")} == {
         "prompt": "made up words", "model": "Made Up"}
-    assert not gallery.is_starred(_kino_copy(tmp_path, "beta_00007__topaz.mp4"))
+    assert not gallery.is_favorite(_kino_copy(tmp_path, "beta_00007__topaz.mp4"))
 
 
 def test_a_gallery_kept_off_the_loop_answers_from_its_last_look_and_rereads_only_a_changed_one(
@@ -80,13 +80,13 @@ def test_a_write_that_leaves_what_fun_time_reads_alone_is_not_read_again(tmp_pat
 
 
 @pytest.mark.parametrize("change", [
-    "UPDATE generations SET starred = 1",
+    "UPDATE generations SET favorite = 1",
     "UPDATE generations SET web_url = 'https://example.com/b'",
     "UPDATE generations SET watch_locks = 2",
     "INSERT INTO generations (prompt_id, output_files) VALUES ('gen-2', '[]')",
 ])
 def test_a_change_to_what_fun_time_reads_is_seen_without_reading_every_row(tmp_path, change):
-    database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", starred=0,
+    database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=0,
                                                watch_locks=1))
     before = what_fun_time_reads(database)
 
@@ -98,18 +98,46 @@ def test_a_change_to_what_fun_time_reads_is_seen_without_reading_every_row(tmp_p
     assert what_fun_time_reads(database) != before
 
 
+def _as_origenerator_kept_it_before_the_rename(database: Path) -> Path:
+    connection = sqlite3.connect(database)
+    connection.execute("ALTER TABLE generations RENAME COLUMN favorite TO starred")
+    connection.commit()
+    connection.close()
+    return database
+
+
+def test_a_gallery_origenerator_has_not_yet_renamed_still_shows_its_favorites(tmp_path):
+    database = _as_origenerator_kept_it_before_the_rename(
+        made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1)))
+
+    assert Gallery.read(database).is_favorite(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
+
+
+def test_a_favorite_given_in_a_gallery_not_yet_renamed_is_seen_without_reading_every_row(tmp_path):
+    database = _as_origenerator_kept_it_before_the_rename(
+        made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=0)))
+    before = what_fun_time_reads(database)
+
+    connection = sqlite3.connect(database)
+    connection.execute("UPDATE generations SET starred = 1")
+    connection.commit()
+    connection.close()
+
+    assert what_fun_time_reads(database) != before
+
+
 def test_a_gallery_kept_off_the_loop_reads_it_at_once_when_asked_before_its_first_look(tmp_path):
-    database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", starred=1))
+    database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1))
     kept = GalleryKeptOffTheLoop(database, changed_at=lambda _path: 1.0)
 
-    assert kept.latest().is_starred(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
+    assert kept.latest().is_favorite(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
 
 
-def test_a_video_no_row_made_is_unstarred_with_no_page_or_prompt(tmp_path):
-    gallery = Gallery.read(made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", starred=1)))
+def test_a_video_no_row_made_is_no_favorite_with_no_page_or_prompt(tmp_path):
+    gallery = Gallery.read(made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1)))
 
     stranger = _kino_copy(tmp_path, "gamma_00001__topaz.mp4")
-    assert (gallery.is_starred(stranger), gallery.page_of(stranger), gallery.record_of(stranger)) \
+    assert (gallery.is_favorite(stranger), gallery.page_of(stranger), gallery.record_of(stranger)) \
         == (False, "", {})
 
 
@@ -147,12 +175,12 @@ def test_an_older_gallery_without_the_optional_columns_still_reads(tmp_path):
     connection.commit()
     connection.close()
 
-    assert not Gallery.read(db_path).is_starred(_kino_copy(tmp_path, "alpha_00007_.mp4"))
+    assert not Gallery.read(db_path).is_favorite(_kino_copy(tmp_path, "alpha_00007_.mp4"))
 
 
 def test_no_gallery_or_a_missing_one_knows_no_video(tmp_path):
     for gallery in (Gallery.read(None), Gallery.read(tmp_path / "nowhere.db")):
-        assert not gallery.is_starred(_kino_copy(tmp_path, "alpha_00007_.mp4"))
+        assert not gallery.is_favorite(_kino_copy(tmp_path, "alpha_00007_.mp4"))
 
 
 def _settings_with_projects_in(tmp_path: Path, monkeypatch) -> Path:
@@ -186,25 +214,25 @@ def test_an_origenerator_that_publishes_no_gallery_has_none(tmp_path):
         None, None, None]
 
 
-def test_a_star_is_asked_of_the_command_origenerator_publishes_for_it(tmp_path):
+def test_a_favorite_is_asked_of_the_command_origenerator_publishes_for_it(tmp_path):
     checkout = made_up_origenerator(tmp_path)
     started = []
 
-    star_in_the_gallery(tmp_path / "scene one.mp4", checkout,
-                        popen=lambda argv, **kwargs: started.append((argv, kwargs["cwd"])))
+    favorite_in_the_gallery(tmp_path / "scene one.mp4", checkout,
+                            popen=lambda argv, **kwargs: started.append((argv, kwargs["cwd"])))
 
     assert started == [([str(checkout / ".venv/Scripts/python.exe"), "-m",
                          "origenerator.ai_video_records", "favorite", "--video",
                          str(tmp_path / "scene one.mp4"), "--on"], str(checkout))]
 
 
-def test_no_star_is_asked_of_an_origenerator_that_publishes_no_way_to_give_one(tmp_path):
+def test_no_favorite_is_asked_of_an_origenerator_that_publishes_no_way_to_record_one(tmp_path):
     started = []
     (tmp_path / "bare").mkdir()
 
     for checkout in (None, tmp_path / "bare"):
-        star_in_the_gallery(tmp_path / "scene one.mp4", checkout,
-                            popen=lambda *args, **kwargs: started.append(args))
+        favorite_in_the_gallery(tmp_path / "scene one.mp4", checkout,
+                                popen=lambda *args, **kwargs: started.append(args))
 
     assert started == []
 
@@ -243,7 +271,7 @@ def test_an_origenerator_that_cannot_be_started_leaves_the_star_unasked(tmp_path
     def refuses(*_args, **_kwargs):
         raise FileNotFoundError("no interpreter there")
 
-    star_in_the_gallery(tmp_path / "scene one.mp4", made_up_origenerator(tmp_path), popen=refuses)
+    favorite_in_the_gallery(tmp_path / "scene one.mp4", made_up_origenerator(tmp_path), popen=refuses)
 
     assert "could not be asked to record favorite" in caplog.text
 

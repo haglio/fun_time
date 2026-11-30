@@ -63,7 +63,7 @@ def test_a_lock_the_hosted_app_tells_of_on_a_file_with_no_record_makes_none_and_
     assert not watch_stats_path(config.state_dir).exists()
 
 
-def test_a_hosted_lock_on_a_recorded_video_no_site_made_is_starred_and_shown_in_core_once(
+def test_a_hosted_lock_on_a_recorded_video_no_site_made_is_made_a_favorite_and_shown_in_core_once(
         tmp_path):
     config = _hosting(tmp_path)
     video = tmp_path / "videos" / "made here" / "scene one.mp4"
@@ -167,21 +167,21 @@ def test_a_lock_on_an_ai_video_regen_made_opens_regens_page_for_it(tmp_path):
     config = make_config(tmp_path, librarys_origenerator=origenerator)
     providers = (WebProvider(marker="provider", gallery_url="https://example.com/image/{id}"),)
 
-    with patch("fun_time.lock.star_in_the_gallery"),          patch("fun_time.lock.load_web_providers", return_value=providers):
+    with patch("fun_time.lock.favorite_in_the_gallery"),          patch("fun_time.lock.load_web_providers", return_value=providers):
         _state, [opened] = a_lock_holds(str(_an_ai_video(tmp_path)), BridgeState(), config)
 
     assert '"https://example.com/video#ft=' in _page_of(opened.key)
 
 
-def test_a_lock_on_an_ai_video_stars_it_in_the_gallery_and_writes_it_no_record(tmp_path):
+def test_a_lock_on_an_ai_video_makes_it_a_favorite_in_the_gallery_and_writes_it_no_record(tmp_path):
     config = make_config(tmp_path, regen_metadata_root=tmp_path / "metadata",
                          librarys_origenerator=tmp_path / "made up origenerator")
     video = str(_an_ai_video(tmp_path))
 
-    with patch("fun_time.lock.star_in_the_gallery") as star:
+    with patch("fun_time.lock.favorite_in_the_gallery") as favorite:
         a_lock_holds(video, BridgeState(), config)
 
-    assert star.call_args_list == [call(video, tmp_path / "made up origenerator")]
+    assert favorite.call_args_list == [call(video, tmp_path / "made up origenerator")]
     assert not config.regen_metadata_root.exists()
     assert [counts["locks"] for counts in load_watch_stats(watch_stats_path(config.state_dir)).values()] == [1]
 

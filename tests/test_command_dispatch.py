@@ -2952,19 +2952,19 @@ def test_genaus_trash_on_a_favorite_unfavorites_it_and_moves_on_leaving_it_in_pl
     assert [(op.op, op.key) for op in ops] == [("message", "Unfavorited")]
 
 
-def test_genaus_trash_on_an_ai_favorite_takes_its_star_off_in_the_gallery(tmp_path):
+def test_genaus_trash_on_an_ai_favorite_is_no_longer_a_favorite_in_the_gallery(tmp_path):
     config = _make_config(tmp_path)
     flick = tmp_path / "genau" / "flicks" / "2D" / "AI" / "made up flick.mp4"
     _show_on_genau(config, flick, locked=True)
-    starred = Gallery([a_row("gen one", flick.name, starred=1)])
+    favorites = Gallery([a_row("gen one", flick.name, favorite=1)])
 
-    config.kept_gallery = GalleryKeptOffTheLoop(None, read=lambda _path: starred,
+    config.kept_gallery = GalleryKeptOffTheLoop(None, read=lambda _path: favorites,
                                                 changed_at=lambda _path: 1.0)
 
-    with patch("fun_time.lock.unstar_in_the_gallery") as unstar:
+    with patch("fun_time.lock.unfavorite_in_the_gallery") as unfavorite:
         dispatch_command("genau_trash_flick", _make_state(main_mode=MainMode.GENAU), config)
 
-    unstar.assert_called_once_with(str(flick), config.librarys_origenerator)
+    unfavorite.assert_called_once_with(str(flick), config.librarys_origenerator)
     assert _lines(config.genau.cmd_file) == ["NEXT"]
 
 
