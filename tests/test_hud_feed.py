@@ -417,18 +417,18 @@ class TestHudPublishing:
     def test_the_main_huds_star_on_many_ai_videos_reads_the_gallery_once(self, tmp_path):
         reads = []
         kept = GalleryKeptOffTheLoop(
-            None, read=lambda _path: reads.append(1) or Gallery([a_row("gen-1", "video 2.mp4", starred=1)]),
+            None, read=lambda _path: reads.append(1) or Gallery([a_row("gen-1", "video 2.mp4", favorite=1)]),
             changed_at=lambda _path: 1.0)
         feed = make_feed(tmp_path, config=make_config(tmp_path, kept_gallery=kept))
 
-        stars = []
+        favorites = []
         for number in range(5):
             shown = tmp_path / "2D" / "AI" / f"video {number}.mp4"
             (tmp_path / "main_player_status.txt").write_text(f"video={shown}\n", encoding="utf-8")
             feed.publish(BridgeState(main_mode=MainMode.KINO))
-            stars.append(console(tmp_path)["is_favorite"])
+            favorites.append(console(tmp_path)["is_favorite"])
 
-        assert (stars, len(reads)) == ([False, False, True, False, False], 1)
+        assert (favorites, len(reads)) == ([False, False, True, False, False], 1)
 
     def test_the_main_huds_favorites_in_genau_mode_are_genaus_own(self, tmp_path):
         feed = make_feed(tmp_path)

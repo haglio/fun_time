@@ -51,13 +51,13 @@ def gallery_database_in(checkout: Path | None) -> Path | None:
     return Path(checkout) / kept_at if checkout is not None and isinstance(kept_at, str) else None
 
 
-def star_in_the_gallery(video: str | Path, checkout: Path | None, *,
-                        popen: Callable[..., object] = subprocess.Popen) -> None:
+def favorite_in_the_gallery(video: str | Path, checkout: Path | None, *,
+                            popen: Callable[..., object] = subprocess.Popen) -> None:
     _ask_the_gallery(checkout, "favorite", video, True, popen=popen)
 
 
-def unstar_in_the_gallery(video: str | Path, checkout: Path | None, *,
-                          popen: Callable[..., object] = subprocess.Popen) -> None:
+def unfavorite_in_the_gallery(video: str | Path, checkout: Path | None, *,
+                              popen: Callable[..., object] = subprocess.Popen) -> None:
     _ask_the_gallery(checkout, "favorite", video, False, popen=popen)
 
 
@@ -107,8 +107,8 @@ class Gallery:
     def _row(self, video: str | Path) -> dict:
         return self._reading.row_of(video) or {}
 
-    def is_starred(self, video: str | Path) -> bool:
-        return bool(self._row(video).get("starred"))
+    def is_favorite(self, video: str | Path) -> bool:
+        return bool(self._row(video).get(gallery_rows.FAVORITE))
 
     def page_of(self, video: str | Path) -> str:
         return str(self._row(video).get("web_url") or "")
@@ -141,9 +141,9 @@ def what_fun_time_reads(db_path: Path | None) -> tuple | None:
     except (OSError, sqlite3.Error):
         return None
     try:
-        present = {column[1] for column in conn.execute("PRAGMA table_info(generations)")}
-        read = [column for column in (*_COLUMNS, *_OPTIONAL)
-                if column in present and column not in _SET_WHEN_A_ROW_IS_MADE]
+        stored_as = gallery_rows.columns_read(conn, _COLUMNS, optional=_OPTIONAL)
+        read = [stored for column, stored in stored_as.items()
+                if column not in _SET_WHEN_A_ROW_IS_MADE]
         sums = [f"total(octet_length({column})), "
                 f"total(CASE WHEN typeof({column}) IN ('integer', 'real') THEN {column} END)"
                 for column in read]

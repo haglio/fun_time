@@ -66,7 +66,7 @@ class WorldSetup:
     gallery_names: GalleryNames = NO_GALLERY_NAMES
     origenerator_commands: Path | None = None
     kind: str = "non_AI"
-    starred: tuple = ()
+    gallery_favorites: tuple = ()
     shaped: tuple = ()
     flipped: tuple = ()
 
@@ -103,10 +103,10 @@ class World:
                 favorites=setup.favorites_only,
                 orientations=setup.orientations,
                 metadata_root=self.metadata_root,
-                gallery=Gallery([a_row(f"gen {name}", name, starred=int(name in setup.starred),
+                gallery=Gallery([a_row(f"gen {name}", name, favorite=int(name in setup.gallery_favorites),
                                        shape=dict(setup.shaped).get(name),
                                        genau_flipped=int(name in setup.flipped))
-                                 for name in {*setup.starred, *dict(setup.shaped), *setup.flipped}]),
+                                 for name in {*setup.gallery_favorites, *dict(setup.shaped), *setup.flipped}]),
                 gallery_names=setup.gallery_names,
                 origenerator_commands=setup.origenerator_commands,
                 clock=self.clock,
@@ -288,8 +288,8 @@ class TestAnAiFlicksFlip:
 
 
 class TestFavorites:
-    def test_an_ai_flicks_favorite_is_its_star_in_the_gallery_never_its_record(self, tmp_path):
-        world = World(tmp_path, WorldSetup(kind="AI", starred=("beta two.mp4",),
+    def test_an_ai_flicks_favorite_is_kept_in_the_gallery_never_in_its_record(self, tmp_path):
+        world = World(tmp_path, WorldSetup(kind="AI", gallery_favorites=("beta two.mp4",),
                                            favorites=("gamma three.mp4",)))
 
         world.genau.apply_command(genau_favorites(True))

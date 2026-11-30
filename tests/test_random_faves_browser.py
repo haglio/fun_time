@@ -196,8 +196,8 @@ def _ai_video(tmp_path: Path, name: str, *, source: str = "provider") -> Path:
     return video
 
 
-def _starred(name: str, **columns) -> dict:
-    return a_row(f"gen {name}", name, starred=1, **columns)
+def _a_favorite(name: str, **columns) -> dict:
+    return a_row(f"gen {name}", name, favorite=1, **columns)
 
 
 def _manifest(cfg_factory, tmp_path: Path, gallery: Gallery, providers=_PROVIDERS):
@@ -207,7 +207,7 @@ def _manifest(cfg_factory, tmp_path: Path, gallery: Gallery, providers=_PROVIDER
 
 def test_build_manifest_opens_no_tab_for_a_favorite_no_provider_made(cfg_factory, tmp_path: Path):
     _ai_video(tmp_path, "clip_00001__topaz.mp4", source="homemade")
-    gallery = Gallery([_starred("clip_00001_.mp4", params={"positive_prompt": "P"})])
+    gallery = Gallery([_a_favorite("clip_00001_.mp4", params={"positive_prompt": "P"})])
 
     _, targets = _manifest(cfg_factory, tmp_path, gallery)
 
@@ -216,7 +216,7 @@ def test_build_manifest_opens_no_tab_for_a_favorite_no_provider_made(cfg_factory
 
 def test_build_manifest_opens_another_sites_favorite_at_its_gallery(cfg_factory, tmp_path: Path):
     _ai_video(tmp_path, "abc_00001__topaz.mp4", source="provider2")
-    gallery = Gallery([_starred("abc_00001_.mp4", params={"positive_prompt": "P"},
+    gallery = Gallery([_a_favorite("abc_00001_.mp4", params={"positive_prompt": "P"},
                                 web_url="https://example.net/image/abc")])
     providers = (*_PROVIDERS, WebProvider(marker="provider2", gallery_url="https://example.net/image/{id}"))
 
@@ -227,7 +227,7 @@ def test_build_manifest_opens_another_sites_favorite_at_its_gallery(cfg_factory,
 
 def test_build_manifest_opens_a_favorite_with_no_recorded_prompt_at_its_gallery(cfg_factory, tmp_path: Path):
     _ai_video(tmp_path, "abc_00001__topaz.mp4")
-    gallery = Gallery([_starred("abc_00001_.mp4", web_url="https://example.com/image/abc")])
+    gallery = Gallery([_a_favorite("abc_00001_.mp4", web_url="https://example.com/image/abc")])
 
     _, targets = _manifest(cfg_factory, tmp_path, gallery)
 
@@ -236,7 +236,7 @@ def test_build_manifest_opens_a_favorite_with_no_recorded_prompt_at_its_gallery(
 
 def test_build_manifest_targets_the_regenerate_page_when_metadata_exists(cfg_factory, tmp_path: Path):
     video = _ai_video(tmp_path, "abc_00001__topaz.mp4")
-    gallery = Gallery([_starred("abc_00001_.mp4", params={"positive_prompt": "A PROMPT"},
+    gallery = Gallery([_a_favorite("abc_00001_.mp4", params={"positive_prompt": "A PROMPT"},
                                 web_url="https://example.com/image/abc")])
 
     _, targets = _manifest(cfg_factory, tmp_path, gallery)
@@ -259,9 +259,9 @@ def test_only_the_favorites_drawn_for_a_tab_have_their_records_read_again(
     assert (len(targets), looks.made["open"]) == (2, 6 + 2)
 
 
-def test_an_ai_video_the_gallery_has_not_starred_is_no_favorite(cfg_factory, tmp_path: Path):
+def test_an_ai_video_the_gallery_holds_as_no_favorite_is_no_favorite(cfg_factory, tmp_path: Path):
     _ai_video(tmp_path, "abc_00001__topaz.mp4")
-    gallery = Gallery([a_row("gen-1", "abc_00001_.mp4", starred=0, params={"positive_prompt": "P"})])
+    gallery = Gallery([a_row("gen-1", "abc_00001_.mp4", favorite=0, params={"positive_prompt": "P"})])
 
     assert _manifest(cfg_factory, tmp_path, gallery)[1] == []
 
@@ -276,7 +276,7 @@ def test_an_ai_videos_own_record_says_nothing_of_whether_it_is_a_favorite(cfg_fa
 def test_a_lock_opens_the_tab_the_startup_browser_opens_for_that_favorite(
         cfg_factory, tmp_path: Path):
     video = _ai_video(tmp_path, "abc_00001__topaz.mp4")
-    origenerator = made_up_origenerator(tmp_path, _starred(
+    origenerator = made_up_origenerator(tmp_path, _a_favorite(
         "abc_00001_.mp4", params={"positive_prompt": "A PROMPT"}, web_url="https://example.com/image/abc"))
     project = load_config(_regen_cfg(cfg_factory, tmp_path))
     _, [at_startup] = build_manifest(project, _PROVIDERS,
@@ -290,7 +290,7 @@ def test_a_lock_opens_the_tab_the_startup_browser_opens_for_that_favorite(
         librarys_origenerator=origenerator)
 
     with patch("fun_time.lock.load_web_providers", return_value=_PROVIDERS), \
-         patch("fun_time.lock.star_in_the_gallery"):
+         patch("fun_time.lock.favorite_in_the_gallery"):
         _state, [opened] = a_lock_holds(str(video), BridgeState(), session)
 
     at_the_lock = Path(url2pathname(urlparse(opened.key).path)).read_text(encoding="utf-8")
@@ -302,7 +302,7 @@ def test_build_manifest_plays_the_original_not_the_upscale(cfg_factory, tmp_path
     original = tmp_path / "videos" / "videos" / "2D" / "AI" / "1_sorted" / "provider" / "portrait" / "abc.mp4"
     original.parent.mkdir(parents=True, exist_ok=True)
     original.write_bytes(b"")
-    gallery = Gallery([_starred("abc.mp4", params={"positive_prompt": "P"},
+    gallery = Gallery([_a_favorite("abc.mp4", params={"positive_prompt": "P"},
                                 web_url="https://example.com/image/abc")])
 
     _, targets = _manifest(cfg_factory, tmp_path, gallery)
@@ -324,10 +324,10 @@ def test_build_manifest_falls_back_to_the_gallery_link_without_metadata(cfg_fact
     ]
 
 
-def test_a_starred_ai_video_with_no_page_in_the_gallery_is_labeled_with_its_sites_page(
+def test_a_favorite_ai_video_with_no_page_in_the_gallery_is_labeled_with_its_sites_page(
         cfg_factory, tmp_path: Path):
     _ai_video(tmp_path, "def_00001__topaz.mp4")
-    gallery = Gallery([_starred("def_00001_.mp4", params={"positive_prompt": "P"})])
+    gallery = Gallery([_a_favorite("def_00001_.mp4", params={"positive_prompt": "P"})])
 
     _, targets = _manifest(cfg_factory, tmp_path, gallery)
 
@@ -349,6 +349,6 @@ def test_the_favorites_are_the_videos_their_records_mark_with_the_pages_they_cam
         FavEntry(local_path=str(video), web_url="https://example.com/1")]
 
 
-def test_with_no_records_folder_and_no_starred_ai_video_there_are_no_favorites_to_open(
+def test_with_no_records_folder_and_no_favorite_ai_video_there_are_no_favorites_to_open(
         genaus_folder):
     assert favorite_entries(None, Gallery([]), _PROVIDERS) == []

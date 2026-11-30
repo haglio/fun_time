@@ -47,7 +47,7 @@ def favorite_entries(metadata_root: Path | None, gallery: Gallery,
         FavEntry(local_path=str(favorite.video), web_url=favorite.page)
         for favorite in favorites_in(metadata_root) if not is_ai_video(favorite.video)]
     return [*recorded, *(with_its_page(str(video), gallery, providers)
-                         for video in ai_videos_of_the_library() if gallery.is_starred(video))]
+                         for video in ai_videos_of_the_library() if gallery.is_favorite(video))]
 
 
 def with_its_page(video: str, gallery: Gallery, providers: tuple[WebProvider, ...]) -> FavEntry:

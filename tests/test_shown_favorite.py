@@ -15,13 +15,13 @@ class Clock:
 
 
 class Galleries:
-    def __init__(self, *starred: str) -> None:
-        self.starred = set(starred)
+    def __init__(self, *favorites: str) -> None:
+        self.favorites = set(favorites)
         self.reads = 0
 
     def __call__(self) -> Gallery:
         self.reads += 1
-        return Gallery([a_row(f"gen {name}", name, starred=1) for name in self.starred])
+        return Gallery([a_row(f"gen {name}", name, favorite=1) for name in self.favorites])
 
 
 def _shown(tmp_path, galleries: Galleries | None = None, clock: Clock | None = None) -> ShownFavorite:
@@ -37,13 +37,13 @@ def test_a_video_its_record_calls_a_favorite_is_one(tmp_path):
     assert _shown(tmp_path).of(str(tmp_path / "videos" / "video two.mp4"), held=False) is False
 
 
-def test_an_ai_videos_favorite_is_its_star_in_the_gallery(tmp_path):
-    starred = tmp_path / "2D" / "AI" / "video one.mp4"
+def test_an_ai_videos_favorite_is_kept_in_the_gallery(tmp_path):
+    favorite = tmp_path / "2D" / "AI" / "video one.mp4"
     plain = tmp_path / "2D" / "AI" / "video two.mp4"
 
     shown = _shown(tmp_path, Galleries("video one.mp4"))
 
-    assert shown.of(str(starred), held=False) is True
+    assert shown.of(str(favorite), held=False) is True
     assert shown.of(str(plain), held=False) is False
 
 
@@ -60,7 +60,7 @@ def test_the_lock_that_favorites_the_video_shows_its_star_at_once(tmp_path):
     shown = _shown(tmp_path, galleries)
     assert shown.of(str(video), held=False) is False
 
-    galleries.starred.add("video one.mp4")
+    galleries.favorites.add("video one.mp4")
 
     assert shown.of(str(video), held=True) is True
 
