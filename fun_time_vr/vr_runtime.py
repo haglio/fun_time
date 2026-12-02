@@ -259,6 +259,10 @@ def ensure_ready(*, timeout_s: float = STARTUP_TIMEOUT_S, poll_s: float = POLL_S
     return result
 
 
+def only_the_user_can_bring_it_up(result: Probe) -> bool:
+    return result.readiness in _EXPLANATIONS
+
+
 def explain(result: Probe) -> str:
     lead = _EXPLANATIONS.get(result.readiness, _UNKNOWN_FAILURE)
     return f"{lead}\n\nDetail: {result.detail}"
