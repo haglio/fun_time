@@ -65,7 +65,7 @@ def _a_launch_with_the_machine_held_off(**overrides):
         "prepare_orchestrator_launcher": MagicMock(),
         "wake_the_headset": MagicMock(),
         "run_windows_bridge": MagicMock(return_value=SessionOver(0)),
-        "show_funestra_died_alert": MagicMock(),
+        "show_fun_time_error": MagicMock(),
         "put_the_headset_to_sleep": MagicMock(),
         **overrides,
     }
@@ -577,7 +577,7 @@ class TestTheHeadsetIsAsleepBeforeTheRoomSaysWhyItClosed:
         with _a_launch_with_the_machine_held_off(
             run_windows_bridge=MagicMock(side_effect=a_session_that_ended_badly),
             put_the_headset_to_sleep=MagicMock(side_effect=lambda *_a, **_k: order.append("asleep")),
-            show_funestra_died_alert=MagicMock(side_effect=order.append),
+            show_fun_time_error=MagicMock(side_effect=order.append),
         ), patch("fun_time.session_handoff.subprocess.Popen",
                  side_effect=lambda *_a, **_k: order.append("relay")):
             code = main(["--config", str(cfg_path)])
@@ -838,7 +838,7 @@ class TestALaunchThatNamesNoOrigenerator:
         assert result == 1
         launch.open_the_loading_screen.assert_not_called()
         launch.run_windows_bridge.assert_not_called()
-        [said] = launch.show_funestra_died_alert.call_args.args
+        [said] = launch.show_fun_time_error.call_args.args
         assert said == NO_ORIGENERATOR_SET_UP
 
     def test_a_launch_that_names_one_goes_on(self, cfg_factory, tmp_path):
@@ -849,4 +849,4 @@ class TestALaunchThatNamesNoOrigenerator:
             main(["--config", str(config_path)])
 
         launch.run_windows_bridge.assert_called_once()
-        launch.show_funestra_died_alert.assert_not_called()
+        launch.show_fun_time_error.assert_not_called()

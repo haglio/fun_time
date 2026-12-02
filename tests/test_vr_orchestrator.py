@@ -1659,7 +1659,7 @@ class TestOpeningAVrSession:
         with _launch_stand_ins(
             orchestrator, torn_down,
             finish_under_the_loading_screen=MagicMock(side_effect=OrigeneratorNeverCameUp),
-            show_funestra_died_alert=said.append,
+            show_fun_time_error=said.append,
         ), patch.object(orchestrator.vr_runtime, "runtime_was_running", return_value=True), \
              patch("fun_time_vr.orchestrator.subprocess.Popen"):
             exit_code = orchestrator.run_vr_bridge(config, SessionEnvironment())
@@ -1676,7 +1676,7 @@ class TestOpeningAVrSession:
             orchestrator, [],
             finish_under_the_loading_screen=MagicMock(
                 side_effect=OrigeneratorNeverCameUp("TypeError: example")),
-            show_funestra_died_alert=said.append,
+            show_fun_time_error=said.append,
         ), patch.object(orchestrator.vr_runtime, "runtime_was_running", return_value=True), \
              patch("fun_time_vr.orchestrator.subprocess.Popen"):
             orchestrator.run_vr_bridge(config, SessionEnvironment())
@@ -2014,7 +2014,7 @@ def test_a_headset_launch_that_names_no_origenerator_stops_before_anything_start
          patch.object(orchestrator, "configure_logging", return_value=MagicMock()), \
          patch.object(orchestrator, "install_exception_logging"), \
          mutex_free(), \
-         patch("fun_time.orchestrator.show_funestra_died_alert") as alert, \
+         patch("fun_time.orchestrator.show_fun_time_error") as alert, \
          patch.object(orchestrator, "engine_missing_abort", return_value=False), \
          patch.object(orchestrator, "run_vr_bridge", return_value=0) as run_bridge:
         assert orchestrator.main([]) == 1

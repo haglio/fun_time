@@ -13,10 +13,10 @@ from typing import NamedTuple
 from app_support.logging_utils import configure_logging, install_exception_logging
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
-from fun_time import preview_marker
 from fun_time.checkout_overrides import sibling_checkouts_kwargs
 from fun_time.child_launch import no_child_log, no_console_window, open_child_log
 from fun_time.config import load_config
+from fun_time.error_window import show_fun_time_error
 from fun_time.overlay_progress import (
     CANCEL_ENTERING_VR,
     CANCEL_EXITING_VR,
@@ -28,7 +28,6 @@ from fun_time.overlay_progress import (
     what_the_flag_asks,
 )
 from fun_time.process_identity import NAMER
-from fun_time.project_paths import PROJECT_ICON
 from fun_time.session_end import session_end_asked
 from fun_time.single_instance import (
     claim_the_session,
@@ -376,16 +375,12 @@ def last_lines_of(path: Path, count: int = 15) -> str:
 
 
 def report_a_failed_crossing(reason: str, log_file: Path) -> None:
-    from shared_ui.alert import show_error  # noqa: PLC0415
-
     message = f"{reason}\n\nSee the full log at:\n{log_file}"
     tail = last_lines_of(log_file)
     if tail:
         message = f"{message}\n\nLast lines of the log:\n{tail}"
     logger.error("%s", reason)
-    shown = preview_marker.shown_as()
-    show_error(preview_marker.app_title(shown), message,
-               icon=preview_marker.icon_file(PROJECT_ICON, shown))
+    show_fun_time_error(message)
 
 
 def _uncover_what_was_waiting(state_dir: Path, origenerator_cmd_file) -> None:

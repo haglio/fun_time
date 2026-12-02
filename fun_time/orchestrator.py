@@ -15,8 +15,9 @@ from app_support.win32 import stamp_pinned_shortcuts
 from .branch_session import describe_the_session_on_the_taskbar
 from .checkout_overrides import apply_this_checkouts_overrides
 from .config import DEFAULT_CONFIG_PATH, load_config
+from .error_window import show_fun_time_error
 from .event_log import open_event_log
-from .funestra_deaths import NO_ORIGENERATOR_SET_UP, show_funestra_died_alert
+from .funestra_deaths import NO_ORIGENERATOR_SET_UP
 from .funestra_engine import engine_missing_abort
 from .headset_power import put_the_headset_to_sleep, wake_the_headset
 from .live_priority import put_this_session_ahead_of_background_work
@@ -87,7 +88,7 @@ def no_origenerator_set_up(config, *, log) -> bool:
     if config.paths.origenerator_dir is not None:
         return False
     log(NO_ORIGENERATOR_SET_UP)
-    show_funestra_died_alert(NO_ORIGENERATOR_SET_UP)
+    show_fun_time_error(NO_ORIGENERATOR_SET_UP)
     return True
 
 
@@ -219,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
         raise
     put_the_headset_to_sleep(state_dir, crossing=pending_handoff(state_dir) is not None)
     if ended.why:
-        show_funestra_died_alert(ended.why)
+        show_fun_time_error(ended.why)
     hand_over_if_asked(config, logger)
     return ended.exit_code
 

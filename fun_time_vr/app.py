@@ -15,6 +15,7 @@ from app_support.win32 import set_app_user_model_id
 
 from fun_time import preview_marker
 from fun_time.console_logging import log_to_the_console
+from fun_time.error_window import WORK_ON_THIS
 from fun_time.event_log import MESSAGE, event_log_path, queued_event_log
 from fun_time.manifest import LaunchManifest
 from fun_time.project_paths import PROJECT_VR_ICON
@@ -43,7 +44,7 @@ def _say_why_the_headset_never_lit_up(message: str) -> None:
     from shared_ui.alert import show_error  # noqa: PLC0415
 
     show_error(vr_runtime.APP_NAME, message,
-               icon=preview_marker.icon_file(PROJECT_VR_ICON, preview_marker.shown_as()))
+               icon=preview_marker.icon_file(PROJECT_VR_ICON, preview_marker.shown_as()), work_on_this=WORK_ON_THIS)
 
 
 def _open_the_session_on_the_headset() -> Bringup:
