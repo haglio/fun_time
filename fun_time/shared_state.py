@@ -85,6 +85,7 @@ class BridgeState:
     headset_layout: str = ""
     osr2_control: str = OSR2_DRIVING
     crowned: Crown = Crown.MAIN
+    main_fills_height: bool = False
     majority: Crown = Crown.PORTRAIT
     osr2_funestra: int = 1
 

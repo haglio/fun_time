@@ -7,7 +7,9 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from funestra.hud_kinds import crown_command
+from funestra.file_channel import append_command
+from funestra.funestra_verbs import set_fill_height
+from funestra.hud_kinds import FILL_HEIGHT_COMMAND, crown_command
 
 from .mode_plan import kino_shows
 
@@ -29,9 +31,12 @@ class Crown(StrEnum):
 CROWNS = {crown.command: crown for crown in Crown}
 
 
-def majority(crowned: Crown, *, main_portrait: bool | None, held: Crown) -> Crown:
+def majority(crowned: Crown, *, main_portrait: bool | None, held: Crown,
+             fills_height: bool = False) -> Crown:
     if crowned is Crown.PORTRAIT:
         return Crown.PORTRAIT
+    if fills_height:
+        return Crown.MAIN
     if main_portrait is None:
         return held
     return Crown.MAIN if main_portrait else Crown.PORTRAIT
@@ -43,7 +48,8 @@ def majority_now(state: BridgeState, main_funestra_status_file: Path, genau_stat
         main_portrait = read_main_funestra_status(main_funestra_status_file).portrait
     else:
         main_portrait = read_genau_status(genau_status_file).portrait
-    return majority(state.crowned, main_portrait=main_portrait, held=state.majority)
+    return majority(state.crowned, main_portrait=main_portrait, held=state.majority,
+                    fills_height=state.main_fills_height)
 
 
 class Seating:
@@ -66,4 +72,13 @@ def crowned(crown: Crown, state: BridgeState, _config: BridgeConfig,
     return replace(state, crowned=crown), []
 
 
-HANDLERS = {command: partial(crowned, crown) for command, crown in CROWNS.items()}
+def fill_the_main_funestras_height(state: BridgeState, config: BridgeConfig,
+                                   _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    fills = not state.main_fills_height
+    append_command(config.main_funestra.cmd_file, set_fill_height(fills))
+    return replace(state, main_fills_height=fills,
+                   crowned=Crown.MAIN if fills else state.crowned), []
+
+
+HANDLERS = {**{command: partial(crowned, crown) for command, crown in CROWNS.items()},
+            FILL_HEIGHT_COMMAND: fill_the_main_funestras_height}

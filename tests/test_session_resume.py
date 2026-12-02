@@ -22,6 +22,7 @@ from fun_time.session_resume import (
     open_the_main_list,
     playlist_opens_on,
     resume_genau,
+    resume_main_fill,
     resume_main_lock,
     resume_main_snippet,
     resume_rates,
@@ -315,6 +316,22 @@ class TestResumeSatelliteVolumes:
         assert not landscape_cmd.exists()
 
 
+class TestResumeMainFill:
+    def test_queues_the_fill_a_main_funestra_was_left_in(self, tmp_path: Path):
+        main_funestra_cmd = tmp_path / "main_player_cmd.txt"
+
+        resume_main_fill(main_funestra_cmd, fills_height=True)
+
+        assert main_funestra_cmd.read_text(encoding="utf-8").splitlines() == ["SET_FILL_HEIGHT 1"]
+
+    def test_a_main_funestra_left_showing_whole_videos_is_sent_nothing(self, tmp_path: Path):
+        main_funestra_cmd = tmp_path / "main_player_cmd.txt"
+
+        resume_main_fill(main_funestra_cmd, fills_height=False)
+
+        assert not main_funestra_cmd.exists()
+
+
 class TestResumeMainLock:
     def test_queues_the_unlock_a_main_funestra_was_left_in(self, tmp_path: Path):
         main_funestra_cmd = tmp_path / "main_player_cmd.txt"
@@ -337,7 +354,7 @@ class TestWhatARestartBringsBackOfEachFunestra:
         "SPEED_DOWN": {"main_speed"}, "LOCK_ON": {"main_locked"},
         "LOCK_OFF": {"main_locked"}, "TOGGLE_LOCK": {"main_locked"},
         "SET_MAX_INTENSITY": {"max_intensity"}, "SET_VOLUME": {"volume", "muted"},
-        "SHOW": {"main_mode"}}
+        "SHOW": {"main_mode"}, "SET_FILL_HEIGHT": {"main_fills_height"}}
     _NO_SETTING = frozenset({
         "NEXT", "PREV", "QUIT", "RELOAD_PLAYLIST", "SEEK_BACK", "SEEK_FWD", "TRASH", "SHOW_FRAME",
         "CLEAR_FRAME", "SET_PACE", "HOLD_PICTURE", "NEXT_FIX", "PREV_FIX", "PLAY_FILE", "PLAY_NEXT", "NEXT_VERSION",
@@ -366,8 +383,10 @@ class TestWhatARestartBringsBackOfEachFunestra:
 
         assert {line.split()[0] for command_file in (main_funestra_cmd, portrait_cmd)
                 for line in command_file.read_text(encoding="utf-8").splitlines()} == {
-            funestra_verbs.SET_SPEED, funestra_verbs.LOCK_OFF, funestra_verbs.SET_VOLUME}
-        assert {funestra_verbs.SET_SPEED, funestra_verbs.LOCK_OFF, funestra_verbs.SET_VOLUME} <= {
+            funestra_verbs.SET_SPEED, funestra_verbs.LOCK_OFF, funestra_verbs.SET_VOLUME,
+            funestra_verbs.SET_FILL_HEIGHT}
+        assert {funestra_verbs.SET_SPEED, funestra_verbs.LOCK_OFF, funestra_verbs.SET_VOLUME,
+                funestra_verbs.SET_FILL_HEIGHT} <= {
             getattr(funestra_verbs, name) for name in self._KEPT_IN_THE_APPS_STATE}
 
     def test_what_the_apps_state_keeps_for_a_funestra_is_remembered(self):

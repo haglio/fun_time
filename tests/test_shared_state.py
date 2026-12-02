@@ -300,7 +300,7 @@ _EXPECTED_STATE_KEYS = {
     "active_funestra": "1", "core_named_last": "0",
     "volume": "100", "muted": "0", "max_intensity": "100",
     "osr2_control": "driving",
-    "crowned": "main", "majority": "portrait",
+    "crowned": "main", "main_fills_height": "0", "majority": "portrait",
     "osr2_funestra": "1",
     "main_speed": "1",
     "portrait_volume": "100", "landscape_volume": "100", "portrait_muted": "1",

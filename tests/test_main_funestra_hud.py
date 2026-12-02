@@ -228,6 +228,19 @@ def test_the_crown_on_the_main_hud_is_lit_while_the_room_has_given_it_to_the_mai
     assert _button(_payload(crowned=False), "main_crown").lit is False
 
 
+def test_the_fill_button_is_lit_while_the_main_funestra_fills_its_height():
+    assert _button(_payload(fills_height=True), "main_fill_height").lit is True
+    assert _button(_payload(fills_height=False), "main_fill_height").lit is False
+
+
+def test_the_fill_button_grays_under_the_portrait_video_on_screen_in_either_mode():
+    portrait, landscape = MainFunestraStatus(portrait=True), MainFunestraStatus(portrait=False)
+    assert _button(_payload(main_funestra=portrait), "main_fill_height").dim is True
+    assert _button(_payload(main_funestra=landscape), "main_fill_height").dim is False
+    assert _button(_payload(main_mode=MainMode.GENAU, main_funestra=landscape,
+                            genau=GenauStatus(portrait=True)), "main_fill_height").dim is True
+
+
 def test_genau_names_its_flicks_in_the_overlays_word(flicks_under_a_word_no_code_spells):
     facts = _payload(main_mode=MainMode.GENAU).facts
 

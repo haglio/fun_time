@@ -50,3 +50,16 @@ def test_a_status_read_mid_write_leaves_the_monitor_as_it_is(tmp_path):
     state = BridgeState(main_mode=MainMode.KINO, crowned=Crown.MAIN, majority=Crown.MAIN)
 
     assert majority_now(state, main_funestra_status, tmp_path / "genau_status.txt") is Crown.MAIN
+
+
+def test_the_main_funestra_filling_its_height_takes_most_of_the_screen_whatever_it_plays():
+    assert majority(Crown.MAIN, main_portrait=False, held=Crown.PORTRAIT, fills_height=True) is Crown.MAIN
+    assert majority(Crown.MAIN, main_portrait=None, held=Crown.PORTRAIT, fills_height=True) is Crown.MAIN
+
+
+def test_the_fill_is_read_from_the_apps_state(tmp_path):
+    main_funestra_status = tmp_path / "main_player_status.txt"
+    main_funestra_status.write_text("portrait=0\n", encoding="utf-8")
+    state = BridgeState(main_mode=MainMode.KINO, crowned=Crown.MAIN, main_fills_height=True)
+
+    assert majority_now(state, main_funestra_status, tmp_path / "genau_status.txt") is Crown.MAIN

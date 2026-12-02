@@ -553,6 +553,28 @@ def test_crowning_the_main_funestra_takes_the_crown_back_from_the_portrait_funes
     assert new_state.crowned is Crown.MAIN
 
 
+def test_filling_the_main_funestras_height_tells_it_and_takes_the_crown_back(tmp_path: Path):
+    config = _make_config(tmp_path)
+
+    new_state, ops = dispatch_command(
+        "main_fill_height", _make_state(crowned=Crown.PORTRAIT), config)
+
+    assert (new_state.main_fills_height, new_state.crowned, ops) == (True, Crown.MAIN, [])
+    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == [
+        "SET_FILL_HEIGHT 1"]
+
+
+def test_a_second_press_shows_whole_videos_again_and_leaves_the_crown(tmp_path: Path):
+    config = _make_config(tmp_path)
+
+    new_state, _ops = dispatch_command(
+        "main_fill_height", _make_state(main_fills_height=True, crowned=Crown.MAIN), config)
+
+    assert (new_state.main_fills_height, new_state.crowned) == (False, Crown.MAIN)
+    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == [
+        "SET_FILL_HEIGHT 0"]
+
+
 def test_a_funestras_own_minimize_parks_that_window_alone_not_all_of_fun_time(tmp_path: Path):
     config = _make_config(tmp_path)
     state = _make_state(portrait=SatelliteState(hud_minimized=True))
@@ -2708,6 +2730,7 @@ class TestNamingAFunestraAddressesIt:
         ("main_hud_restore_at|upper_right", FunTimeFunestra.MAIN),
         ("main_minimize", FunTimeFunestra.MAIN),
         ("main_crown", FunTimeFunestra.MAIN),
+        ("main_fill_height", FunTimeFunestra.MAIN),
         ("main_nudge_next", FunTimeFunestra.MAIN),
         ("main_nudge_prev", FunTimeFunestra.MAIN),
         ("main_latest", FunTimeFunestra.MAIN),
