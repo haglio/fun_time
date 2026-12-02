@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import partial
 
+from funestra.funestra_verbs import PLAYBACK_RATE_STEPS, rate_at_percent
 from funestra.hud_placement import HudCorner
 
 from .bridge_records import BridgeConfig, Route, SatelliteHandler, WindowOp
@@ -10,7 +11,6 @@ from .fun_time_funestras import FunTimeFunestra
 from .hosted_contract import written_for_the_hosted_app
 from .hud_transport import the_hosted_slideshow_is_locked
 from .lock import a_hosted_lock_holds
-from .osr2_commands import PLAYBACK_RATE_ACTS, percent_rate
 from .satellite_groups import lock_on_what_was_meant, send_satellite
 from .shared_state import BridgeState
 
@@ -69,7 +69,7 @@ def _hosted_lock(command: Command, state: BridgeState, config: BridgeConfig,
 
 def _speed(command: Command, state: BridgeState, config: BridgeConfig,
            _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    verb = percent_rate(command.argument)
+    verb = rate_at_percent(command.argument)
     if verb is None:
         return state, []
     send_satellite(config, command.satellite, verb)
@@ -79,7 +79,7 @@ def _speed(command: Command, state: BridgeState, config: BridgeConfig,
 _PARKING_ITS_WINDOW = ("minimize",)
 _ITS_CROWN_AND_THE_OSR2 = ("crown", "take_osr2")
 _ITS_LOCK = ("lock", "lock_on", "lock_off", LOCK_HELD)
-_THE_RATE_IT_PLAYS_AT = ("speed", *PLAYBACK_RATE_ACTS)
+_THE_RATE_IT_PLAYS_AT = ("speed", *PLAYBACK_RATE_STEPS)
 _WHERE_ITS_HUD_SITS = (
     "hud_minimize", "hud_restore", "hud_restore_at", "hud_left", "hud_right", "hud_up", "hud_down",
     *(f"hud_{corner}" for corner in HudCorner),
@@ -93,7 +93,7 @@ THE_FUNESTRAS_OWN = frozenset({
 
 
 SATELLITE_ACTIONS: dict[str, SatelliteHandler] = {
-    **{act: partial(_send_to_satellite, verb) for act, verb in PLAYBACK_RATE_ACTS.items()},
+    **{act: partial(_send_to_satellite, verb) for act, verb in PLAYBACK_RATE_STEPS.items()},
     "lock": _toggle_lock,
     "lock_on": partial(_lock_as_said, True),
     "lock_off": partial(_lock_as_said, False),

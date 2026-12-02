@@ -59,6 +59,7 @@ MAIN_EQUIVALENTS = MappingProxyType({
     "trash": "genau_trash_flick",
     "latest": "main_latest",
     "shuffle": "main_shuffle",
+    "cycle_version": "main_funestra_cycle_version",
     "hud_minimize": "main_hud_minimize",
     "hud_restore": "main_hud_restore",
     **{f"hud_{corner}": f"main_hud_{corner}" for corner in HudCorner},

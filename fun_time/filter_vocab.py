@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from funestra.said_to_a_funestra import aimed_at
 from funestra.video_families import normalized_text
 
 from .command_value import set_command
@@ -12,7 +13,7 @@ _SCOPE_TOKENS: tuple[str, ...] = ("satellites", "portrait", "landscape")
 
 
 def named_first_or_last(funestra_word: str, words: str, command: str) -> dict[str, str]:
-    return dict.fromkeys((f"{funestra_word} {words}", f"{words} {funestra_word}"), command)
+    return dict.fromkeys(aimed_at(funestra_word, words), command)
 
 
 def filter_voice_commands(acts: Acts) -> dict[str, str]:
