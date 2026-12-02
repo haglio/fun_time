@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from funestra.file_channel import append_command
+from funestra.said_to_a_funestra import UNRECOGNIZED
 from shared_ui.message_shape import answering_what_he_said
 from voice_core.commands import CommandRules
 from voice_core.listener import CommandListener, ListenerEvents, ListenerSettings, engines_for
@@ -48,7 +49,6 @@ logger = logging.getLogger(__name__)
 
 WORKING_ON_IT = "Figuring out what you said..."
 DID_NOT_CATCH_IT = "couldn't catch what you said"
-NO_COMMAND = "unrecognized voice command"
 NOTHING_TO_ACCEPT = "Nothing to accept"
 PRESS_ENTER_TO_ACCEPT = "(press Enter to accept)"
 
@@ -153,7 +153,7 @@ class _MissLine:
 
 _NOT_SURE_ENOUGH = _MissLine("not sure enough of a command", "not sure enough of",
                              PRESS_ENTER_TO_ACCEPT)
-_NO_COMMAND = _MissLine(NO_COMMAND, NO_COMMAND)
+_NO_COMMAND = _MissLine(UNRECOGNIZED, UNRECOGNIZED)
 _TOO_QUIET = _MissLine("too quiet to act on", "too quiet to act on")
 
 

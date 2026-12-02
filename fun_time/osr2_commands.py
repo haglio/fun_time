@@ -9,10 +9,10 @@ from funestra.file_channel import append_command
 from funestra.funestra_verbs import (
     JUMP_TO_FUNSCRIPT,
     NEXT_FUNSCRIPTED,
-    SET_SPEED,
+    PLAYBACK_RATE_STEPS,
     SPEED_DOWN,
     SPEED_UP,
-    set_speed,
+    rate_at_percent,
 )
 from funestra.main_hud import HOLD_VERB, OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED
 
@@ -41,26 +41,10 @@ FUNSCRIPT_MOVES = {
 }
 
 
-PLAYBACK_RATE_ACTS = {
-    "speed_down": SPEED_DOWN,
-    "speed_up": SPEED_UP,
-    "speed_min": f"{SET_SPEED} min",
-    "speed_max": f"{SET_SPEED} max",
-}
-
-
 _GENAU_RATE_ENDS = {
     "speed_min": "SPEED 0",
     "speed_max": "SPEED 100",
 }
-
-
-def percent_rate(value: str) -> str | None:
-    try:
-        pct = int(value)
-    except ValueError:
-        return None
-    return set_speed(pct / 100)
 
 
 def _the_video_whose_clock_paces_the_osr2(holder: FunTimeFunestra,
@@ -133,7 +117,7 @@ def _take_the_osr2(funestra: FunTimeFunestra, state: BridgeState, _config: Bridg
 
 def _main_funestra_speed(command: Command, state: BridgeState, config: BridgeConfig,
                          _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    main_funestra_cmd = percent_rate(command.argument)
+    main_funestra_cmd = rate_at_percent(command.argument)
     if main_funestra_cmd is None:
         return state, []
     return _speed(main_funestra_cmd, None, False, state, config, _target_path)
@@ -142,7 +126,7 @@ def _main_funestra_speed(command: Command, state: BridgeState, config: BridgeCon
 HANDLERS: dict[str, Handler] = {
     **{cmd: partial(_speed, verb, verb, True) for cmd, verb in _SPEED_BY_DRIVER.items()},
     **{f"main_funestra_{act}": partial(_speed, verb, _GENAU_RATE_ENDS.get(act), False)
-       for act, verb in PLAYBACK_RATE_ACTS.items()},
+       for act, verb in PLAYBACK_RATE_STEPS.items()},
     OSR2_CONTROL_BUTTONS[OSR2_PARKED]: partial(robot_hand_hold, OSR2_PARKED),
     OSR2_CONTROL_BUTTONS[OSR2_DRIVING]: _robot_hand_release,
     **{cmd: partial(_take_the_osr2, funestra) for cmd, funestra in TAKE_OSR2_COMMANDS.items()},

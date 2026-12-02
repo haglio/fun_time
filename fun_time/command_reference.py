@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
+from funestra.hud_placement import HudCorner
 from shared_ui.reference import (
     HOTKEY_HEADER,
     CommandRef,
@@ -115,7 +116,6 @@ _SPEED_VOICE = ("min speed", "max speed", "half speed", "double speed", "reset s
                 "speed one point five ex")
 _SPEED_STEPS = ("speed_min", "speed_max", "speed_25", "speed_50", "speed_75", "speed_100",
                 "speed_125", "speed_150", "speed_175", "speed_200")
-_HUD_CORNERS = ("upper_left", "upper_right", "lower_left", "lower_right")
 _HUD_MOVE_KEYS = {
     "left": ("Ctrl+Left", "Ctrl+A", "Ctrl+M"),
     "right": ("Ctrl+Right", "Ctrl+D", "Ctrl+."),
@@ -451,7 +451,7 @@ _SECTIONS: tuple[_Section, ...] = (
                     "under its lower edge.  A click in a corner of the video sends it "
                     "there and opens it, and so does a squeeze on the plus beside a side "
                     "of the Funestra in the headset",
-                    commands=_every_funestra(*(f"hud_{corner}" for corner in _HUD_CORNERS)),
+                    commands=_every_funestra(*(f"hud_{corner}" for corner in HudCorner)),
                     voice_display=("hud top left", "hud upper left", "hud top right", "hud upper right",
                                    "hud lower left", "hud bottom left", "hud lower right",
                                    "hud bottom right"),

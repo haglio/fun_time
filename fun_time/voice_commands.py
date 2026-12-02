@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from funestra.hud_kinds import FILL_HEIGHT_COMMAND
+from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA, aimed_at
 
 from fun_time.filter_vocab import named_first_or_last
 
@@ -69,12 +70,24 @@ _SATELLITE_WORDS = (*_SATELLITE_NAMES, "satellites")
 SPECIAL_COLLECTIONS = ("favorites", "enhanced")
 
 
-def _bare_or_named(commands: dict[str, str], words: str, action: str) -> None:
-    commands[words] = f"active_{action}"
-    for satellite in _SATELLITE_WORDS:
-        commands.update(named_first_or_last(satellite, words, f"{satellite}_{action}"))
-    if (on_the_main := main_funestras_own(action)) is not None:
-        commands.update(named_first_or_last("main", words, on_the_main))
+_ANSWERED_BY_ALL: Mapping[str, str] = MappingProxyType({
+    **{verb: verb for collection in SPECIAL_COLLECTIONS
+       for verb in (f"{collection}_on", f"{collection}_off")},
+    "reset": "all_reset",
+})
+_BARE_ON_THE_MAIN = "cycle_version"
+
+
+def _said_to_a_funestra(commands: dict[str, str]) -> None:
+    for phrase, verb in SAID_TO_A_FUNESTRA.items():
+        on_the_main = main_funestras_own(verb)
+        commands[phrase] = on_the_main if verb == _BARE_ON_THE_MAIN else f"active_{verb}"
+        for satellite in _SATELLITE_WORDS:
+            commands.update(dict.fromkeys(aimed_at(satellite, phrase), f"{satellite}_{verb}"))
+        if on_the_main is not None:
+            commands.update(dict.fromkeys(aimed_at("main", phrase), on_the_main))
+        if verb in _ANSWERED_BY_ALL:
+            commands.update(named_first_or_last("all", phrase, _ANSWERED_BY_ALL[verb]))
 
 
 def _mode_and_reference_phrases(commands: dict[str, str]) -> None:
@@ -85,73 +98,6 @@ def _mode_and_reference_phrases(commands: dict[str, str]) -> None:
     for _ref_phrase in ("help", "reference", "hot keys", "voice commands"):
         commands[_ref_phrase] = "help_reference"
         commands[f"close {_ref_phrase}"] = "help_reference_close"
-
-
-def _satellite_action_phrases(commands: dict[str, str]) -> None:
-    _SATELLITE_ACTIONS: dict[str, str] = {
-        "lock": "lock_on",
-        "unlock": "lock_off",
-        "next": "next",
-        "previous": "prev",
-        "skip": "nudge_next",
-        "back": "nudge_prev",
-        "trash": "trash",
-        "wrong action": "wrong_action",
-        "action": "cycle_action",
-        "scene": "cycle_action",
-        "seed": "cycle_seed",
-        "reset": "reset",
-        "latest": "latest",
-        "shuffle": "shuffle",
-    }
-    for _act_word, _act in _SATELLITE_ACTIONS.items():
-        _bare_or_named(commands, _act_word, _act)
-    for _of_a_video in ("next", "previous", "trash", "lock", "unlock"):
-        commands[f"{_of_a_video} video"] = commands[_of_a_video]
-
-    for _funestra_word, _command in (*((satellite, f"{satellite}_cycle_version") for satellite in _SATELLITE_WORDS),
-                                     ("main", "main_funestra_cycle_version")):
-        commands.update(named_first_or_last(_funestra_word, "version", _command))
-
-
-def _group_cycle_and_mode_phrases(commands: dict[str, str]) -> None:
-    _SATELLITE_GROUP_ACTIONS: dict[str, tuple[str, ...]] = {
-        "action_loop": ("action loop", "loop action", "loop actions", "loop scene", "loop scenes", "lock seed"),
-        "seed_loop": ("seed loop", "loop seed", "loop seeds", "lock type"),
-        "more_seeds": ("more seeds", "widen net", "widen the net"),
-        "no_loop": ("end loop", "no loop", "loop off"),
-        "no_filter": ("no filter", "filter off", "clear filter", "show everything"),
-        "lock_action": ("lock action", "action lock", "filter"),
-    }
-    for _group_act, _group_words in _SATELLITE_GROUP_ACTIONS.items():
-        for _group_word in _group_words:
-            _bare_or_named(commands, _group_word, _group_act)
-
-    _CYCLE_AXES: dict[str, str] = {
-        "action": "active_cycle_action",
-        "scene": "active_cycle_action",
-        "seed": "active_cycle_seed",
-        "version": "main_funestra_cycle_version",
-    }
-    for _axis_word, _axis_cmd in _CYCLE_AXES.items():
-        for _cycle_verb in ("cycle", "next", "change"):
-            commands[f"{_cycle_verb} {_axis_word}"] = _axis_cmd
-
-    _EITHER_WORD_FOR_A_SOUND_CHANGE: dict[str, tuple[str, ...]] = {
-        "mute": ("mute",), "unmute": ("un mute",),
-        "volume_down": ("quiet", "quieter"),
-        "volume_up": ("loud", "louder"),
-    }
-    for _change, _either_word in _EITHER_WORD_FOR_A_SOUND_CHANGE.items():
-        for _sound_word in _either_word:
-            _bare_or_named(commands, _sound_word, _change)
-
-    for _collection in SPECIAL_COLLECTIONS:
-        for _said, _side in ((_collection, "_on"), (f"{_collection} on", "_on"),
-                             (f"{_collection} off", "_off")):
-            _bare_or_named(commands, _said, f"{_collection}{_side}")
-            commands.update(named_first_or_last("all", _said, f"{_collection}{_side}"))
-    commands.update(named_first_or_last("all", "reset", "all_reset"))
 
 
 def _number_phrases(commands: dict[str, str], flick: str) -> None:
@@ -203,55 +149,6 @@ def _number_phrases(commands: dict[str, str], flick: str) -> None:
             commands[f"{_label} {_prefix}"] = f"{_NUMERIC_PREFIXES[_prefix]}_{_value}"
 
 
-def _speed_move_and_hud_phrases(commands: dict[str, str]) -> None:
-    _PLAYBACK_SPEEDS: dict[str, str] = {
-        "playback speed up": "speed_up",
-        "playback speed down": "speed_down",
-        "playback slow down": "speed_down",
-        "min speed": "speed_min",
-        "max speed": "speed_max",
-        "quarter speed": "speed_25",
-        "half speed": "speed_50",
-        "three quarter speed": "speed_75",
-        "normal speed": "speed_100",
-        "one and a half speed": "speed_150",
-        "double speed": "speed_200",
-        "reset speed": "speed_100",
-        **{f"speed {_spoken} ex": f"speed_{_pct}" for _spoken, _pct in (
-            ("point two five", 25), ("point five", 50), ("point seven five", 75),
-            ("one", 100), ("one point two five", 125), ("one point five", 150),
-            ("one point seven five", 175), ("two", 200))},
-    }
-    for _phrase, _act in _PLAYBACK_SPEEDS.items():
-        _bare_or_named(commands, _phrase, _act)
-    _FUNSCRIPT_MOVES: dict[str, str] = {
-        "jump to fun script": "funscript_jump",
-        "next fun scripted": "next_funscripted",
-    }
-    for _phrase, _act in _FUNSCRIPT_MOVES.items():
-        _bare_or_named(commands, _phrase, _act)
-
-
-    for _verb, _act in (("minimize", "hud_minimize"), ("collapse", "hud_minimize"),
-                        ("restore", "hud_restore"), ("maximize", "hud_restore"),
-                        ("expand", "hud_restore")):
-        for _words in (f"{_verb} hud", f"hud {_verb}"):
-            _bare_or_named(commands, _words, _act)
-        for _satellite in (*_SATELLITE_WORDS, "main"):
-            commands[f"{_verb} {_satellite} hud"] = commands[f"{_satellite} {_verb} hud"]
-
-    _CORNER_WORDS: dict[str, str] = {
-        f"{_height} {_edge}": f"{_corner}_{_edge}"
-        for _height, _corner in (("top", "upper"), ("upper", "upper"),
-                                 ("lower", "lower"), ("bottom", "lower"))
-        for _edge in ("left", "right")
-    }
-    for _corner_word, _corner in _CORNER_WORDS.items():
-        for _lead in ("", "move "):
-            _bare_or_named(commands, f"{_lead}hud {_corner_word}", f"hud_{_corner}")
-        for _funestra in (*_SATELLITE_WORDS, "main"):
-            commands[f"move {_funestra} hud {_corner_word}"] = commands[f"{_funestra} hud {_corner_word}"]
-
 def build_voice_commands(
     *,
     filter_commands: Mapping[str, str] = MappingProxyType({}),
@@ -302,7 +199,6 @@ def build_voice_commands(
         "record": "main_funestra_record_down",
         "snippet": "main_funestra_record_up",
         **dict.fromkeys(("end snippet", "no snippet", "snippet off"), "main_funestra_snippet_cancel"),
-        "version": "main_funestra_cycle_version",
         "clips only": "main_funestra_length_clips",
         "full only": "main_funestra_length_full",
         "clips and full": "main_funestra_length_mixed",
@@ -356,10 +252,8 @@ def build_voice_commands(
         fill_height_phrases = tuple(load_content()["fill_height_phrases"])
     commands.update(dict.fromkeys(fill_height_phrases, FILL_HEIGHT_COMMAND))
     _mode_and_reference_phrases(commands)
-    _satellite_action_phrases(commands)
-    _group_cycle_and_mode_phrases(commands)
+    _said_to_a_funestra(commands)
     _number_phrases(commands, flick)
-    _speed_move_and_hud_phrases(commands)
 
     _shadowed = set(filter_commands) & set(commands)
     if _shadowed:

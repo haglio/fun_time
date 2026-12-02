@@ -8,7 +8,7 @@ from pathlib import Path
 from app_support.file_channel import read_flag
 from funestra.file_channel import append_command
 from funestra.flick_advance import FlickAdvanceState
-from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, SET_VOLUME, set_fill_height, set_speed
+from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, set_fill_height, set_speed, set_volume
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.playback_rate import NORMAL_RATE
 from funestra.playlist import read_playlist, write_playlist
@@ -135,7 +135,7 @@ def resume_satellite_volumes(carried: BridgeState,
     for funestra, command_file in satellite_cmd_files.items():
         satellite = carried.satellite(funestra)
         if (satellite.volume, satellite.muted) != (opens_at.volume, opens_at.muted):
-            append_command(Path(command_file), f"{SET_VOLUME} {satellite.volume} {int(satellite.muted)}")
+            append_command(Path(command_file), set_volume(satellite.volume, muted=satellite.muted))
 
 
 def resume_rates(rates: Sequence[tuple[Path, float]]) -> None:
