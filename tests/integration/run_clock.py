@@ -8,12 +8,11 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
+from app_support.computer_load import read_computer_seconds
 from app_support.win32 import busy_seconds_of_the_job_this_process_runs_in
 from app_support.win32_loader import load_dll
 
 _kernel32 = load_dll("kernel32", use_last_error=True)
-_kernel32.GetSystemTimes.argtypes = [ctypes.POINTER(wt.FILETIME)] * 3
-_kernel32.GetSystemTimes.restype = wt.BOOL
 
 
 class _ThreadEntry(ctypes.Structure):
@@ -52,14 +51,8 @@ _READY, _RUNNING, _DEFERRED_READY = 1, 2, 7
 _WAITING_FOR_A_PROCESSOR = frozenset({_READY, _DEFERRED_READY})
 
 
-def _seconds(filetime: wt.FILETIME) -> float:
-    return ((filetime.dwHighDateTime << 32) | filetime.dwLowDateTime) / 10_000_000
-
-
 def machine_busy_seconds() -> float:
-    idle, kernel, user = wt.FILETIME(), wt.FILETIME(), wt.FILETIME()
-    _kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user))
-    return _seconds(kernel) - _seconds(idle) + _seconds(user)
+    return read_computer_seconds().busy
 
 
 class Clock(Protocol):
