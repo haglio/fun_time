@@ -7,9 +7,8 @@ from pathlib import Path
 
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
-from fun_time import preview_marker
 from fun_time.checkout_overrides import sibling_checkouts_kwargs
-from fun_time.project_paths import PROJECT_ICON
+from fun_time.error_window import show_fun_time_error
 
 ENGINE_DLL = "libmpv-2.dll"
 
@@ -85,20 +84,11 @@ def engine_error(config, *, run: Runner = subprocess.run) -> str | None:
     return _refusal(exe, its_own_error_without_the_traceback_frames(result.stderr))
 
 
-def show_engine_alert(text: str) -> None:
-    # Qt loads only for this: the check itself runs before any window.
-    from shared_ui.alert import show_error  # noqa: PLC0415
-
-    shown = preview_marker.shown_as()
-    show_error(preview_marker.app_title(shown), text,
-               icon=preview_marker.icon_file(PROJECT_ICON, shown))
-
-
 def engine_missing_abort(
     config,
     *,
     run: Runner = subprocess.run,
-    alert: Callable[[str], None] = show_engine_alert,
+    alert: Callable[[str], None] = show_fun_time_error,
     log: Callable[[str], None] | None = None,
     uncover: Callable[[], None] | None = None,
 ) -> bool:

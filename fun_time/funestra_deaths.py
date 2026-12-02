@@ -7,9 +7,7 @@ from pathlib import Path
 
 from app_support.win32 import process_started
 
-from fun_time import preview_marker
 from fun_time.child_launch import marks_a_launch
-from fun_time.project_paths import PROJECT_ICON
 from fun_time.win32_process import is_process_alive
 
 LAST_WORDS_LINES = 12
@@ -122,9 +120,3 @@ def funestra_died_message(funestra: LaunchedFunestra, said: str) -> str:
     )
 
 
-def show_funestra_died_alert(text: str) -> None:
-    from shared_ui.alert import show_error  # noqa: PLC0415
-
-    shown = preview_marker.shown_as()
-    show_error(preview_marker.app_title(shown), text,
-               icon=preview_marker.icon_file(PROJECT_ICON, shown))

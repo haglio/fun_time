@@ -26,13 +26,13 @@ from fun_time.checkout_overrides import apply_this_checkouts_overrides, sibling_
 from fun_time.child_launch import open_child_log
 from fun_time.config import DEFAULT_CONFIG_PATH, load_config
 from fun_time.ending_with_fun_time import tie_to_fun_time
+from fun_time.error_window import show_fun_time_error
 from fun_time.event_log import open_event_log
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.fun_time_windows import ChildPids, FunTimeWindows
 from fun_time.funestra_deaths import (
     origenerator_never_came_up_message,
     part_closed_message,
-    show_funestra_died_alert,
 )
 from fun_time.funestra_engine import engine_missing_abort
 from fun_time.funestra_status import read_main_funestra_status
@@ -450,7 +450,7 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True) -
                      "child(ren)", len(launched.children))
         _take_down_the_launch(launch, launched, ahk_proc)
         drop_transition_screen(launch.state_dir)
-        show_funestra_died_alert(origenerator_never_came_up_message(never.said))
+        show_fun_time_error(origenerator_never_came_up_message(never.said))
         return 1
     except BaseException:
         logger.info("The session failed while opening; tearing down %d launched child(ren)",
@@ -577,7 +577,7 @@ def _hold_the_session(
     finally:
         _close_the_session(launch, launched, controls, ahk_proc, asked=asked)
     if closed is not None:
-        show_funestra_died_alert(part_closed_message(closed))
+        show_fun_time_error(part_closed_message(closed))
     return exit_code
 
 
