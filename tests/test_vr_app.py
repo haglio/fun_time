@@ -103,7 +103,8 @@ class _AHeadset:
         return WhatTheHeadsetReaches(
             claim_identity=lambda identity: journal.append(f"claim {identity}"),
             ensure_ready=self._ensure_ready,
-            say_why=lambda message: journal.append(f"say why: {message}"),
+            say_why=lambda message, *, work_on_this: journal.append(
+                f"say why{'' if work_on_this else ' with no Work on this'}: {message}"),
             ahead_of_background_work=self._ahead_of_background_work,
             open_session=self._open_session,
             renderer=lambda: _TheRenderer(journal),
@@ -165,14 +166,23 @@ class TestEnteringVR:
 
         assert headset.journal[0] == f"claim {_the_identity()}"
 
-    def test_a_runtime_with_no_headset_says_why_and_opens_nothing(self, tmp_path):
-        headset = _AHeadset(readiness=Readiness.NO_HEADSET)
+    @pytest.mark.parametrize("readiness", [Readiness.NO_HEADSET, Readiness.NO_RUNTIME])
+    def test_a_headset_or_runtime_only_the_user_can_bring_up_says_why_with_no_work_on_this(
+            self, tmp_path, readiness):
+        headset = _AHeadset(readiness=readiness)
 
         assert _enter_vr(tmp_path, headset) == 1
 
         assert headset.journal == [
             f"claim {_the_identity()}", "make sure the runtime is up",
-            f"say why: {explain(Probe(Readiness.NO_HEADSET))}"]
+            f"say why with no Work on this: {explain(Probe(readiness))}"]
+
+    def test_a_runtime_that_failed_some_other_way_offers_work_on_this(self, tmp_path):
+        headset = _AHeadset(readiness=Readiness.FAILED)
+
+        assert _enter_vr(tmp_path, headset) == 1
+
+        assert headset.journal[-1] == f"say why: {explain(Probe(Readiness.FAILED))}"
 
     def test_a_session_the_headset_will_not_open_says_why(self, tmp_path):
         headset = _AHeadset(opens=False)

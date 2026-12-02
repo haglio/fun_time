@@ -39,12 +39,13 @@ from .scheduling import ahead_of_background_work
 logger = logging.getLogger(__name__)
 
 
-def _say_why_the_headset_never_lit_up(message: str) -> None:
+def _say_why_the_headset_never_lit_up(message: str, *, work_on_this: bool) -> None:
     # Qt loads only for this: a headset session draws through OpenXR.
     from shared_ui.alert import show_error  # noqa: PLC0415
 
     show_error(vr_runtime.APP_NAME, message,
-               icon=preview_marker.icon_file(PROJECT_VR_ICON, preview_marker.shown_as()), work_on_this=WORK_ON_THIS)
+               icon=preview_marker.icon_file(PROJECT_VR_ICON, preview_marker.shown_as()),
+               work_on_this=WORK_ON_THIS if work_on_this else None)
 
 
 def _open_the_session_on_the_headset() -> Bringup:
@@ -67,7 +68,7 @@ def _the_scene_windows_events():
 class WhatTheHeadsetReaches:
     claim_identity: Callable[[str], None] = set_app_user_model_id
     ensure_ready: Callable[[], vr_runtime.Probe] = vr_runtime.ensure_ready
-    say_why: Callable[[str], None] = _say_why_the_headset_never_lit_up
+    say_why: Callable[..., None] = _say_why_the_headset_never_lit_up
     ahead_of_background_work: Callable[[], AbstractContextManager[None]] = ahead_of_background_work
     open_session: Callable[[], Bringup] = _open_the_session_on_the_headset
     renderer: Callable[[], Any] = SceneRenderer
@@ -105,7 +106,7 @@ def main(argv: list[str] | None = None, *,
     ready = reaches.ensure_ready()
     if ready.readiness is not vr_runtime.Readiness.READY:
         logger.error("VR not available: %s", ready.readiness.value)
-        reaches.say_why(vr_runtime.explain(ready))
+        reaches.say_why(vr_runtime.explain(ready), work_on_this=not vr_runtime.only_the_user_can_bring_it_up(ready))
         return 1
     with reaches.ahead_of_background_work():
         return _run(manifest, vr, reaches)
@@ -121,7 +122,7 @@ def _announce_into_the_event_log(state_dir: Path) -> None:
 def _run(manifest: LaunchManifest, vr: VrSettings, reaches: WhatTheHeadsetReaches) -> int:
     opened = reaches.open_session()
     if opened.session is None:
-        reaches.say_why(opened.message)
+        reaches.say_why(opened.message, work_on_this=True)
         return 1
     session = opened.session
     headset = Headset(session, reaches.renderer(), FramePerf(logger=logger))
