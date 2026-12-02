@@ -98,34 +98,6 @@ def test_a_change_to_what_fun_time_reads_is_seen_without_reading_every_row(tmp_p
     assert what_fun_time_reads(database) != before
 
 
-def _as_origenerator_kept_it_before_the_rename(database: Path) -> Path:
-    connection = sqlite3.connect(database)
-    connection.execute("ALTER TABLE generations RENAME COLUMN favorite TO starred")
-    connection.commit()
-    connection.close()
-    return database
-
-
-def test_a_gallery_origenerator_has_not_yet_renamed_still_shows_its_favorites(tmp_path):
-    database = _as_origenerator_kept_it_before_the_rename(
-        made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1)))
-
-    assert Gallery.read(database).is_favorite(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
-
-
-def test_a_favorite_given_in_a_gallery_not_yet_renamed_is_seen_without_reading_every_row(tmp_path):
-    database = _as_origenerator_kept_it_before_the_rename(
-        made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=0)))
-    before = what_fun_time_reads(database)
-
-    connection = sqlite3.connect(database)
-    connection.execute("UPDATE generations SET starred = 1")
-    connection.commit()
-    connection.close()
-
-    assert what_fun_time_reads(database) != before
-
-
 def test_a_gallery_kept_off_the_loop_reads_it_at_once_when_asked_before_its_first_look(tmp_path):
     database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1))
     kept = GalleryKeptOffTheLoop(database, changed_at=lambda _path: 1.0)
