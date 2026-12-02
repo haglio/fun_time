@@ -113,6 +113,7 @@ class HudFeed:
             nothing_to_reset=the_main_huds_reset_has_nothing_to_do(state, self.config, main_funestra),
             in_vr=self.config.vr_main_funestra,
             crowned=state.crowned is Crown.MAIN,
+            fills_height=state.main_fills_height,
             has_osr2=with_the_osr2 is FunTimeFunestra.MAIN,
             osr2_control=state.osr2_control,
             paused=state.omni_paused,

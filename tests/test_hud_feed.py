@@ -724,6 +724,16 @@ def test_the_main_huds_crown_goes_dark_once_the_app_gives_it_to_the_portrait_fun
     assert not crown.get("lit")
 
 
+def test_the_main_huds_fill_button_is_lit_while_the_app_holds_the_fill(tmp_path):
+    feed = make_feed(tmp_path)
+
+    feed.publish(BridgeState(main_fills_height=True))
+
+    fill = next(button for row in console(tmp_path)["rows"] for button in row
+                if button.get("command") == "main_fill_height")
+    assert fill.get("lit")
+
+
 def test_the_portrait_huds_crown_is_lit_once_the_app_gives_it_the_crown(tmp_path):
     feed = make_feed(tmp_path)
 

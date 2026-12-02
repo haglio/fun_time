@@ -54,6 +54,7 @@ class MainFunestraInputs:
     nothing_to_reset: bool = False
     in_vr: bool = False
     crowned: bool = True
+    fills_height: bool = False
     has_osr2: bool = True
     is_favorite: bool = False
     osr2_control: str = OSR2_CONTROL_UNANSWERED
@@ -92,6 +93,8 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
             favorite=inputs.is_favorite,
             in_vr=inputs.in_vr,
             crowned=inputs.crowned,
+            fills_height=inputs.fills_height,
+            on_a_portrait_video=(main_funestra.portrait if video else genau.portrait) is True,
             has_osr2=inputs.has_osr2,
             has_funscript=main_funestra.has_funscript,
             flick_one=flick.one,

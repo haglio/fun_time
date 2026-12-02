@@ -8,7 +8,7 @@ from pathlib import Path
 from app_support.file_channel import read_flag
 from funestra.file_channel import append_command
 from funestra.flick_advance import FlickAdvanceState
-from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, SET_VOLUME, set_speed
+from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, SET_VOLUME, set_fill_height, set_speed
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.playback_rate import NORMAL_RATE
 from funestra.playlist import read_playlist, write_playlist
@@ -124,6 +124,11 @@ def resume_main_lock(main_funestra_cmd_file: Path, *, locked: bool) -> None:
         main_funestra_cmd_file, locked=locked, opens_locked=BridgeState().main_locked)
 
 
+def resume_main_fill(main_funestra_cmd_file: Path, *, fills_height: bool) -> None:
+    if fills_height != BridgeState().main_fills_height:
+        append_command(Path(main_funestra_cmd_file), set_fill_height(fills_height))
+
+
 def resume_satellite_volumes(carried: BridgeState,
                              satellite_cmd_files: Mapping[FunTimeFunestra, Path]) -> None:
     opens_at = SatelliteState()
@@ -148,6 +153,7 @@ def resume_what_lives_in_a_funestra(
 ) -> None:
     resume_rates([(main_funestra_cmd_file, carried.main_speed)])
     resume_main_lock(main_funestra_cmd_file, locked=carried.main_locked)
+    resume_main_fill(main_funestra_cmd_file, fills_height=carried.main_fills_height)
     resume_satellite_volumes(carried, satellite_cmd_files)
     resume_genau(genau_cmd_file, carried)
 

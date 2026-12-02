@@ -17,6 +17,7 @@ POSTED_OFF_ONE_SURFACE_ALONE = {
     ),
     "the Main Funestra's HUD": (
         "genau_reset",
+        "main_fill_height",
         "main_lock",
         "main_minimize",
         "main_take_osr2",
