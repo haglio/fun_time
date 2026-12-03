@@ -41,18 +41,19 @@ RANDOM_FAVES_BROWSER_KEY = "random_faves_browser"
 RANDOM_FAVES_BROWSER_KEY_BEFORE_THE_RENAME = "random_favs_browser"
 
 
-def _flicks() -> str:
+def flicks_word() -> str:
     return haglio_settings.value("genau_flick_words", "many")
 
 
-def _the_library_if_reorganized() -> Path | None:
+def the_library_if_reorganized() -> Path | None:
     if not haglio_settings.library_is_reorganized():
         return None
     return Path(haglio_settings.value("library_root"))
 
 
 def _vr_as_it_was_made(library: Path, item_type: str) -> Path:
-    return Path(library, library_layout.ITEMS, library_layout.ORIGINALS, item_type, library_layout.VR)
+    _enhanced, as_made = library_plays.folders_played(library, item_type)
+    return as_made / library_layout.VR
 
 
 @dataclass(frozen=True)
@@ -77,13 +78,13 @@ class PathsConfig:
     def flat_flicks_dirs(self) -> tuple[Path, ...]:
         if self.reorganized_library is not None:
             return tuple(folder / library_layout.FLAT for folder in
-                         library_plays.folders_played(self.reorganized_library, _flicks()))
+                         library_plays.folders_played(self.reorganized_library, flicks_word()))
         return (flat_flicks_in(self._flicks_folder_of_todays_layout),)
 
     @property
     def vr_flicks_dirs(self) -> tuple[Path, ...]:
         if self.reorganized_library is not None:
-            return (_vr_as_it_was_made(self.reorganized_library, _flicks()),)
+            return (_vr_as_it_was_made(self.reorganized_library, flicks_word()),)
         return (vr_flicks_in(self._flicks_folder_of_todays_layout),)
 
     @property
@@ -91,7 +92,7 @@ class PathsConfig:
         found = flicks_folder_in(self.genau_dir)
         if found is None:
             raise FileNotFoundError(f"No folder in {self.genau_dir} is laid out as Genau's "
-                                    f"{_flicks()} are")
+                                    f"{flicks_word()} are")
         return found
 
     @property
@@ -309,7 +310,7 @@ def _a_satellites_videos(reorganized_library: Path | None) -> Path:
 def _genaus_sounds(reorganized_library: Path | None) -> Path:
     if reorganized_library is None:
         return Path(haglio_settings.value("genau_audio_dir"))
-    return Path(reorganized_library, library_layout.AUDIO, library_layout.NON_TRASH, _flicks())
+    return Path(reorganized_library, library_layout.AUDIO, library_layout.NON_TRASH, flicks_word())
 
 
 def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir: Path) -> PathsConfig:
@@ -320,7 +321,7 @@ def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir
         raise ValueError("paths.main_player_library_dirs must include at least one folder path")
 
     state_dir = require_path(paths_raw, "state_dir", source_path, base=project_dir, context="config.paths")
-    library = _the_library_if_reorganized()
+    library = the_library_if_reorganized()
     return PathsConfig(
         ahk_exe=require_path(paths_raw, "ahk_exe", source_path, base=project_dir, context="config.paths"),
         python_exe=require_path(paths_raw, "python_exe", source_path, base=project_dir, context="config.paths"),
@@ -386,7 +387,7 @@ def _load_random_faves_browser_config(
 def _load_regen_config(raw: dict[str, Any] | None, project_dir: Path) -> RegenConfig:
     values = raw or {}
     media_root = values.get("media_root")
-    library = _the_library_if_reorganized()
+    library = the_library_if_reorganized()
     metadata_root = values.get("metadata_root") if library is None else library / library_layout.METADATA
     return RegenConfig(
         generate_video_url=str(values.get("generate_video_url", "https://example.com/video")),
@@ -409,7 +410,7 @@ def _load_voice_control_config(voice_raw: dict[str, Any] | None) -> VoiceControl
 
 
 def _the_vr_folder_all_of_haglio_shares() -> tuple[Path, ...]:
-    library = _the_library_if_reorganized()
+    library = the_library_if_reorganized()
     if library is not None:
         return (_vr_as_it_was_made(library, library_layout.VIDEOS),)
     try:
