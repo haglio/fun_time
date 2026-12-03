@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from funestra.as_he_reads_it import as_he_reads_it
 
 from fun_time.command_value import FILTER, SAY, parse_command, say_command
 from fun_time.content import Noun, genau_flick_noun
@@ -13,7 +14,6 @@ from fun_time.voice_commands import (
     CommandLine,
     build_voice_commands,
     format_spoken_command,
-    friendly_voice,
     parse_command_line,
 )
 
@@ -77,14 +77,14 @@ class TestTheSpokenCrossing:
          ("exit v r", "exit VR"), ("exit vr", "exit VR")],
     )
     def test_the_reference_and_the_messages_show_one_spelling(self, phrase, shown):
-        assert friendly_voice(phrase) == shown
+        assert as_he_reads_it(phrase) == shown
 
 
 class TestTheVrReset:
     @pytest.mark.parametrize("phrase", ["vr reset", "v r reset"])
     def test_both_spellings_put_the_funestras_back_and_read_as_vr_reset(self, phrase):
         assert VOICE_COMMANDS[phrase] == "vr_reset"
-        assert friendly_voice(phrase) == "VR reset"
+        assert as_he_reads_it(phrase) == "VR reset"
 
 
 _SAID_INSTEAD_OF_A_WORD_VOSK_LACKS = {
@@ -226,9 +226,9 @@ class TestVoiceCommands:
 
 
     def test_human_inspired_motion_answers_to_its_initials(self):
-        assert VOICE_COMMANDS["hi on"] == "robot_hand_learned_on"
-        assert VOICE_COMMANDS["hi off"] == "robot_hand_learned_off"
-        assert friendly_voice("hi off") == "HI off"
+        assert VOICE_COMMANDS["h i on"] == "robot_hand_learned_on"
+        assert VOICE_COMMANDS["h i off"] == "robot_hand_learned_off"
+        assert as_he_reads_it("h i off") == "H I off"
 
     def test_a_hud_is_sent_to_a_corner_by_name(self):
         assert VOICE_COMMANDS["main hud top right"] == "main_hud_upper_right"
@@ -275,26 +275,26 @@ class TestVoiceCommands:
     def test_osr2_control_is_the_switch_by_the_name_its_label_gives_it(self):
         for phrase in ("o s r two control off", "oh es are two control off"):
             assert VOICE_COMMANDS[phrase] == "robot_hand_park", phrase
-            assert friendly_voice(phrase) == "OSR2 control off"
+            assert as_he_reads_it(phrase) == "OSR2 control off"
         for phrase in ("o s r two control on", "oh es are two control on"):
             assert VOICE_COMMANDS[phrase] == "robot_hand_release", phrase
-            assert friendly_voice(phrase) == "OSR2 control on"
+            assert as_he_reads_it(phrase) == "OSR2 control on"
 
     def test_the_release_is_spelled_the_way_vosk_can_hear_it(self):
         for joined in ("unpark", "osr2", "o s r 2"):
             assert joined not in VOICE_COMMANDS
-        assert friendly_voice("un park") == "unpark"
+        assert as_he_reads_it("un park") == "unpark"
         assert VOICE_COMMANDS["resume"] == "play"
 
     def test_unmute_is_heard_as_two_words_and_shown_as_one(self):
         assert VOICE_COMMANDS["un mute"] == "active_unmute"
-        assert friendly_voice("un mute") == "unmute"
+        assert as_he_reads_it("un mute") == "unmute"
 
     def test_reference_popup_phrases_toggle_and_close_help(self):
         for phrase in ("help", "reference", "hot keys", "voice commands"):
             assert VOICE_COMMANDS[phrase] == "help_reference"
             assert VOICE_COMMANDS[f"close {phrase}"] == "help_reference_close"
-        assert friendly_voice("close hot keys") == "close hotkeys"
+        assert as_he_reads_it("close hot keys") == "close hotkeys"
 
     def test_every_go_now_phrase_has_a_twin_that_says_genau(self):
         go_now = {phrase: command for phrase, command in VOICE_COMMANDS.items() if "go now" in phrase}
@@ -549,6 +549,8 @@ class TestVoiceCommands:
         assert VOICE_COMMANDS["max amp"] == "robot_hand_amp_100"
         assert VOICE_COMMANDS["min center"] == "robot_hand_center_0"
         assert VOICE_COMMANDS["max center"] == "robot_hand_center_100"
+        assert VOICE_COMMANDS["min speed"] == "robot_hand_speed_0"
+        assert VOICE_COMMANDS["max speed"] == "robot_hand_speed_100"
 
     def test_a_named_multiplier_is_a_rate_in_percent(self):
         assert VOICE_COMMANDS["half speed"] == "active_speed_50"
@@ -571,8 +573,6 @@ class TestVoiceCommands:
             "playback speed up": "speed_up",
             "playback speed down": "speed_down",
             "playback slow down": "speed_down",
-            "min speed": "speed_min",
-            "max speed": "speed_max",
             "half speed": "speed_50",
             "speed one point five ex": "speed_150",
             "reset speed": "speed_100",

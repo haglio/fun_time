@@ -930,16 +930,6 @@ def test_the_bare_nudge_follows_the_only_engine_running_in_genau_mode(tmp_path: 
     assert not config.main_funestra.cmd_file.exists()
 
 
-def test_the_main_funestras_min_and_max_route_to_the_active_engine(tmp_path: Path):
-    config = _make_config(tmp_path)
-    dispatch_command("main_funestra_speed_min", _make_state(main_mode=MainMode.KINO), config)
-    assert config.main_funestra.cmd_file.read_text(encoding="utf-8") == "SET_SPEED min\n"
-
-    config = _make_config(tmp_path)
-    dispatch_command("main_funestra_speed_max", _make_state(main_mode=MainMode.GENAU), config)
-    assert config.genau.cmd_file.read_text(encoding="utf-8") == "SPEED 100\n"
-
-
 def test_main_funestra_multiplier_sets_main_funestra_speed(tmp_path: Path):
     config = _make_config(tmp_path)
     dispatch_command("main_funestra_speed_150", _make_state(main_mode=MainMode.KINO), config)
@@ -986,13 +976,6 @@ def test_absolute_speed_reaches_main_funestra_video_in_kino_mode_even_when_genau
     assert not config.genau.cmd_file.exists()
 
 
-def test_the_main_funestras_max_sets_its_video_in_kino_mode(tmp_path: Path):
-    config = _make_config(tmp_path)
-    _set_main_funestra_driving(config, driving=False)
-    dispatch_command("main_funestra_speed_max", _make_state(main_mode=MainMode.KINO), config)
-    assert config.main_funestra.cmd_file.read_text(encoding="utf-8") == "SET_SPEED max\n"
-
-
 def test_reset_speed_command_maps_to_normal_rate(tmp_path: Path):
     config = _make_config(tmp_path)
     dispatch_command("main_funestra_speed_100", _make_state(main_mode=MainMode.KINO), config)
@@ -1018,17 +1001,6 @@ def test_a_rate_named_for_a_satellite_is_set_on_that_satellite_alone(tmp_path: P
 
     assert config.portrait.cmd_file.read_text(encoding="utf-8") == "SET_SPEED 0.5\n"
     assert config.landscape.cmd_file.read_text(encoding="utf-8") == "SET_SPEED 2\n"
-    assert not config.main_funestra.cmd_file.exists()
-
-
-def test_either_end_of_the_range_named_for_a_satellite_is_set_on_that_satellite_alone(tmp_path: Path):
-    config = _make_config(tmp_path)
-
-    dispatch_command("portrait_speed_min", _make_state(), config)
-    dispatch_command("landscape_speed_max", _make_state(), config)
-
-    assert config.portrait.cmd_file.read_text(encoding="utf-8") == "SET_SPEED min\n"
-    assert config.landscape.cmd_file.read_text(encoding="utf-8") == "SET_SPEED max\n"
     assert not config.main_funestra.cmd_file.exists()
 
 

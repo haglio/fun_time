@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
+from funestra.as_he_reads_it import as_he_reads_it
 from funestra.hud_placement import HudCorner
 from shared_ui.reference import (
     HOTKEY_HEADER,
@@ -16,7 +17,7 @@ from shared_ui.reference import render_reference_html as _render
 
 from fun_time.content import Noun, fill_height_name, genau_flick_noun
 from fun_time.filter_vocab import Acts, display_forms, set_commands_for_scope
-from fun_time.voice_commands import GENAU_SAID, VOICE_COMMANDS, friendly_voice
+from fun_time.voice_commands import GENAU_SAID, VOICE_COMMANDS
 
 _DETAIL_DASH = " — "
 
@@ -109,12 +110,12 @@ _FUNESTRA_KEY_HEADERS = ("Portrait", "Landscape", "Main")
 
 def _said_to_a_slideshow(description: str, *phrases: str) -> _Row:
     return _Row(description,
-                literal_voice=tuple(dict.fromkeys(friendly_voice(phrase) for phrase in phrases)))
+                literal_voice=tuple(dict.fromkeys(as_he_reads_it(phrase) for phrase in phrases)))
 
 
-_SPEED_VOICE = ("min speed", "max speed", "half speed", "double speed", "reset speed",
+_SPEED_VOICE = ("quarter speed", "half speed", "double speed", "reset speed",
                 "speed one point five ex")
-_SPEED_STEPS = ("speed_min", "speed_max", "speed_25", "speed_50", "speed_75", "speed_100",
+_SPEED_STEPS = ("speed_25", "speed_50", "speed_75", "speed_100",
                 "speed_125", "speed_150", "speed_175", "speed_200")
 _HUD_MOVE_KEYS = {
     "left": ("Ctrl+Left", "Ctrl+A", "Ctrl+M"),
@@ -245,7 +246,7 @@ _SECTIONS: tuple[_Section, ...] = (
                     ("L", "J"),
                     ("speed_up", "speed_down"),
                 ),
-                _Row("set speed", (), (), ("speed 0\u2013100",)),
+                _Row("set speed", (), (), ("min speed", "max speed", "speed 0\u2013100",)),
                 _Row("previous waveform shape", (), ("robot_hand_cycle_shape_prev",)),
                 _Row("next waveform shape", ("I",), ("robot_hand_cycle_shape",)),
                 _Row(
@@ -577,7 +578,7 @@ def _voice_for(
     shown_by_command: dict[str, set[str]] = {}
     for phrase, cmd in VOICE_COMMANDS.items():
         if cmd in commands:
-            shown = friendly_voice(phrase)
+            shown = as_he_reads_it(phrase)
             if fold is not None:
                 shown = fold(shown)
             if shown:

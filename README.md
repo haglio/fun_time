@@ -234,7 +234,7 @@ Every Funestra says whether it is the one those bare words would reach: the **do
 
 ### Playback speed
 
-Every Funestra has its own playback speed: the Main Funestra's row on its HUD, and the same **Playback speed** row on each satellite's HUD — slower, the rate, faster. When the Main Funestra's speed changes, both satellites are set to the same speed; a satellite you set on its own keeps its speed until the Main Funestra's changes again. Spoken, a playback speed phrase — "playback speed up", "max speed", "half speed", "reset speed", "speed one point five ex" — reaches the Funestra you last addressed, and "main", "portrait", "landscape" or "both" before or after it aims it at that Funestra. The bare "speed up" and "slow down" still follow whichever engine is driving the OSR2. A satellite answers `SPEED_UP`, `SPEED_DOWN` and `SET_SPEED min|max|<rate>` on its command file, the same three the Main Funestra does.
+Every Funestra has its own playback speed: the Main Funestra's row on its HUD, and the same **Playback speed** row on each satellite's HUD — slower, the rate, faster. When the Main Funestra's speed changes, both satellites are set to the same speed; a satellite you set on its own keeps its speed until the Main Funestra's changes again. Spoken, a playback speed phrase — "playback speed up", "double speed", "half speed", "reset speed", "speed one point five ex" — reaches the Funestra you last addressed, and "main", "portrait", "landscape" or "both" before or after it aims it at that Funestra. The bare "speed up" and "slow down" still follow whichever engine is driving the OSR2. A satellite answers `SPEED_UP`, `SPEED_DOWN` and `SET_SPEED <rate>` on its command file, the same three the Main Funestra does.
 
 ### Modes
 
@@ -412,7 +412,7 @@ Commands (the full set `main_funestra/controls.py` answers to). The verbs every 
 
 - `NEXT` / `PREV`
 - `SEEK_FWD` / `SEEK_BACK`
-- `SPEED_UP` / `SPEED_DOWN` / `SET_SPEED min|max|<rate>`
+- `SPEED_UP` / `SPEED_DOWN` / `SET_SPEED <rate>`
 - `SET_VOLUME <0-100> [muted]` — the level to *show* plus whether it is muted; the Main Funestra derives the audible loudness (see "Sound")
 - `RECORD_DOWN` / `RECORD_UP` / `RECORD_TAP`
 - `SNIPPET_CANCEL`

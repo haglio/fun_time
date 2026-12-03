@@ -5,6 +5,7 @@ import subprocess
 import sys
 from html import escape as html_escape
 
+from funestra.as_he_reads_it import as_he_reads_it
 from shared_ui.reference import BORDER as _BORDER
 from shared_ui.reference import (
     CONTROLLER_COLUMN_PX,
@@ -47,7 +48,6 @@ from fun_time.voice_commands import (
     RELIEF_SAID_IN_A_HURRY,
     VOICE_COMMANDS,
     build_voice_commands,
-    friendly_voice,
 )
 from fun_time.voice_control import SPOKEN_FOR_THE_KEYS_A_PAUSE_LEAVES_LIVE, SUSPEND_EXEMPT_COMMANDS
 from tests.ahk_script import script_text, suspend_exempt_block, suspend_exempt_keys
@@ -248,7 +248,7 @@ def test_the_shared_grid_drops_the_scope_word_from_the_say_column():
     assert lock.voice == ("lock", "lock video", f"lock {flick}", "unlock", "unlock video",
                           f"unlock {flick}")
     assert "main_lock_on" in lock.commands
-    sayable_bare = {friendly_voice(phrase) for phrase in VOICE_COMMANDS}
+    sayable_bare = {as_he_reads_it(phrase) for phrase in VOICE_COMMANDS}
     for section in _shared_sections():
         for word in ("portrait", "landscape", "satellites"):
             assert word in section.note
@@ -319,7 +319,7 @@ def test_the_shared_grid_carries_every_funestras_own_playback_speed():
     assert nudge.voice == ("playback speed up", "playback slow down", "playback speed down")
     assert {"active_speed_up", "satellites_speed_down", "landscape_speed_up",
             "main_funestra_speed_up", "main_funestra_speed_down"} <= set(nudge.commands)
-    assert {"active_speed_min", "satellites_speed_max", "active_speed_150", "satellites_speed_200",
+    assert {"active_speed_25", "active_speed_150", "satellites_speed_200",
             "landscape_speed_25", "main_funestra_speed_50"} <= set(rate.commands)
 
 
@@ -521,7 +521,7 @@ def test_voice_phrases_are_derived_from_voice_commands():
             if row.voice_display is not None:
                 continue
             built = _display_voice(row, merge_scopes=section.merge_scopes)
-            derived = sorted(friendly_voice(p) for cmd in row.commands for p in inverse.get(cmd, []))
+            derived = sorted(as_he_reads_it(p) for cmd in row.commands for p in inverse.get(cmd, []))
             if section.merge_scopes:
                 derived = [_collapse_scopes(p) for p in derived]
             for phrase in derived:
@@ -740,9 +740,9 @@ def test_min_max_value_live_on_their_own_consecutive_set_lines():
         ("speed up / down", "set speed"),
     ):
         assert _the_set_line_directly_follows_its_nudge(osr2_rows, updown, setname), setname
-    set_amp = next(r for r in osr2_rows if r.description == "set amplitude")
-    assert "min amp" in set_amp.voice
-    assert "max amp" in set_amp.voice
+    for described, bar in (("set amplitude", "amp"), ("set center", "center"), ("set speed", "speed")):
+        row = next(r for r in osr2_rows if r.description == described)
+        assert {f"min {bar}", f"max {bar}"} <= set(row.voice)
 
 
 def test_human_inspired_motion_follows_the_waveform_and_lists_its_voice_on_before_off():
@@ -750,7 +750,7 @@ def test_human_inspired_motion_follows_the_waveform_and_lists_its_voice_on_befor
     waveform = next(i for i, r in enumerate(rows) if "robot_hand_cycle_shape" in r.commands)
     learned = rows[waveform + 1]
     assert "robot_hand_toggle_learned" in learned.commands
-    assert learned.voice == ("human inspired", "HI on", "human inspired on", "HI off",
+    assert learned.voice == ("human inspired", "H I on", "human inspired on", "H I off",
                              "human inspired off")
     assert _keys(learned) == ()
 
