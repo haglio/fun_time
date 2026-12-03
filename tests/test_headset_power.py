@@ -88,6 +88,29 @@ class TestWakingItAsFunTimeOpens:
 
         assert headset_power.the_headset_runtime_is_ours(tmp_path) is True
 
+    def test_a_runtime_it_woke_is_fun_time_s_even_when_the_headset_never_answered(self, tmp_path):
+        _woken(tmp_path, ready=False)
+
+        assert headset_power.the_headset_runtime_is_ours(tmp_path) is True
+
+    def test_a_quit_while_the_headset_is_still_waking_finds_the_runtime_fun_time_s(self, tmp_path):
+        claimed_while_waking = []
+
+        def waking():
+            claimed_while_waking.append(headset_power.the_headset_runtime_is_ours(tmp_path))
+            return Probe(Readiness.READY, "")
+
+        with (
+            patch("fun_time_vr.windows_sound.default_devices", return_value={}),
+            patch("fun_time_vr.vr_runtime.what_the_runtime_moved_goes_back"),
+            patch("fun_time_vr.vr_runtime.remember_the_sound_devices"),
+            patch("fun_time_vr.vr_runtime.runtime_was_running", return_value=False),
+            patch("fun_time_vr.vr_runtime.ensure_ready", side_effect=waking),
+        ):
+            headset_power.get_the_headset_ready(tmp_path)
+
+        assert claimed_while_waking == [True]
+
     def test_a_runtime_he_started_himself_stays_his(self, tmp_path):
         _woken(tmp_path, already_up=True)
 

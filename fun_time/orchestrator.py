@@ -156,6 +156,11 @@ def set_up_logging(config) -> logging.Logger:
     logger = configure_logging(
         "fun_time.orchestrator", config.log_file("orchestrator"), console=True)
     install_exception_logging(logger)
+    the_headsets_runtime = logging.getLogger("fun_time_vr")
+    the_headsets_runtime.setLevel(logging.INFO)
+    the_headsets_runtime.propagate = False
+    for handler in logger.handlers:
+        the_headsets_runtime.addHandler(handler)
     return logger
 
 
