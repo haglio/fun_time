@@ -8,10 +8,18 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path, PurePath
 
-from app_support import gallery_rows, haglio_settings, kino_folder, library_layout, siblings
+from app_support import (
+    gallery_rows,
+    haglio_settings,
+    kino_folder,
+    library_layout,
+    library_plays,
+    siblings,
+)
 from app_support.gallery_records import FLIPPED, GENAU_SECTION, RECORD_COLUMNS, GalleryReading
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
+from .config import flicks_word, the_library_if_reorganized
 from .modes import could_be_a_finished_video
 
 logger = logging.getLogger(__name__)
@@ -29,9 +37,10 @@ def ai_videos_of_the_library() -> list[Path]:
 
 
 def _folders_holding_ai_videos() -> tuple[Path, ...]:
-    if haglio_settings.library_is_reorganized():
-        items = Path(haglio_settings.value("library_root")) / library_layout.ITEMS
-        return (items / library_layout.ENHANCED, items / library_layout.ORIGINALS)
+    library = the_library_if_reorganized()
+    if library is not None:
+        return (*library_plays.folders_played(library, library_layout.VIDEOS),
+                *library_plays.folders_played(library, flicks_word()))
     return (kino_folder.upscales_in(kino_folder.kino_dir()), Path(haglio_settings.value("genau_dir")))
 
 
