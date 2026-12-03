@@ -231,12 +231,12 @@ def test_the_bar_carries_only_what_belongs_to_no_funestra():
     ]
 
 
-def test_the_every_funestra_pair_and_the_crossing_each_stand_in_a_group_of_their_own():
+def test_favorites_reset_every_funestra_and_enter_vr_stand_in_one_group_after_the_microphone():
     layout = compute_dashboard_bar_layout()
 
     assert layout.favorites_button.x - (layout.microphone_button.x + layout.microphone_button.width) == GROUP_GAP
     assert (layout.vr_button.x
-            - (layout.reset_all_button.x + layout.reset_all_button.width)) == GROUP_GAP
+            - (layout.reset_all_button.x + layout.reset_all_button.width)) == BUTTON_GAP
 
 
 def test_reset_all_stands_beside_favorites_in_its_group():

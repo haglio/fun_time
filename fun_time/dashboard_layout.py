@@ -37,7 +37,7 @@ def client_rect_filling_frame(
 BUTTON = BUTTON_SIZE_HUD
 GROUP_GAP = BUTTON_GROUP_GAP
 PAD = MARGIN_STANDARD
-_GROUPS = (4, 2, 2)
+_GROUPS = (4, 4)
 LOG_LIST_HEIGHT = 144
 LOG_HEIGHT = MARGIN_STANDARD + BUTTON + GAP_SMALL + LOG_LIST_HEIGHT + MARGIN_STANDARD
 
@@ -68,10 +68,9 @@ class DashboardBarLayout:
 
 def compute_dashboard_bar_layout() -> DashboardBarLayout:
     row = app_row(_GROUPS)
-    room, every_funestra, crossing = row.buttons
+    room, the_rest = row.buttons
     quit_button, omnipause_button, help_button, microphone_button = room
-    favorites_button, reset_all_button = every_funestra
-    vr_button, vr_reset_button = crossing
+    favorites_button, reset_all_button, vr_button, vr_reset_button = the_rest
     return DashboardBarLayout(
         height=row.height,
         app_icon=row.logo,
