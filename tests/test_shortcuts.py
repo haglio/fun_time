@@ -14,12 +14,11 @@ def _made(path, **fields):
     return str(path)
 
 
-def test_a_shortcut_reads_back_as_what_it_runs_from_where_and_with_what(tmp_path):
+def test_a_shortcut_reads_back_as_what_it_runs_and_with_what(tmp_path):
     made = _made(tmp_path / "s.lnk", target=AN_EXE, working_directory=r"C:\Windows",
                  arguments='--profile-directory="Profile 1"')
 
-    assert resolve_shortcut(made) == Shortcut(
-        AN_EXE, r"C:\Windows", '--profile-directory="Profile 1"')
+    assert resolve_shortcut(made) == Shortcut(AN_EXE, '--profile-directory="Profile 1"')
 
 
 def test_a_bare_target_has_no_folder_or_arguments(tmp_path):

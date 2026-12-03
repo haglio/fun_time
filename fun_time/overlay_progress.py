@@ -78,10 +78,9 @@ def progress_file_argument(module: str) -> Path:
 
 
 class StartupCancelled(Exception):
-    def __init__(self, launched_pids: list[int] | None = None, rfb_hwnd: int = 0) -> None:
+    def __init__(self, launched_pids: list[int] | None = None) -> None:
         super().__init__("Startup cancelled by user")
         self.launched_pids: list[int] = launched_pids if launched_pids is not None else []
-        self.rfb_hwnd = rfb_hwnd
         self.origenerator_taken_over = False
         self.origenerator_pid = 0
 

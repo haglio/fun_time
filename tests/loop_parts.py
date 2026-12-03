@@ -7,7 +7,6 @@ from pathlib import Path
 from fun_time.command_answering import CommandAnswering
 from fun_time.dispatch_loop_setup import SessionFiles, SessionStart
 from fun_time.origenerator_opening import OrigeneratorOpening
-from fun_time.rfb_modes import RfbMode
 from fun_time.session_environment import ORDINARY_SESSION, SessionEnvironment
 from fun_time.shared_state import BridgeState
 from fun_time.window_work import WindowWork
@@ -29,11 +28,12 @@ def _done() -> threading.Event:
 
 
 class WindowsThatWriteDownWhatTheyAreAsked:
-    def __init__(self, rfb_hwnd: int = 0) -> None:
-        self.rfb_hwnd = rfb_hwnd
+    def __init__(self) -> None:
         self.asked: list[tuple] = []
+        self.turns: list[str] = []
 
-    def in_turn(self, _what: str, work) -> threading.Event:
+    def in_turn(self, what: str, work) -> threading.Event:
+        self.turns.append(what)
         work()
         return _done()
 
@@ -60,20 +60,20 @@ class WindowsThatWriteDownWhatTheyAreAsked:
         self.asked.append(("activate", window_name))
         return _done()
 
-    def restack_rfb_mode(self, rfb_mode: RfbMode, *, paused: bool = False) -> threading.Event:
-        self.asked.append(("restack_rfb_mode", rfb_mode, paused))
+    def restack_core(self, *, core_shows: bool, paused: bool = False) -> threading.Event:
+        self.asked.append(("restack_core", core_shows, paused))
         return _done()
 
     def remove_all_topmost(self) -> threading.Event:
         self.asked.append(("remove_all_topmost",))
         return _done()
 
-    def restore_all_topmost(self, rfb_mode: RfbMode) -> threading.Event:
-        self.asked.append(("restore_all_topmost", rfb_mode))
+    def restore_all_topmost(self, *, core_shows: bool) -> threading.Event:
+        self.asked.append(("restore_all_topmost", core_shows))
         return _done()
 
-    def converge_origenerator_window(self, rfb_mode: RfbMode) -> None:
-        self.asked.append(("converge_origenerator_window", rfb_mode))
+    def converge_origenerator_window(self, *, core_shows: bool) -> None:
+        self.asked.append(("converge_origenerator_window", core_shows))
 
     def minimize_all(self, window_names: Iterable[str]) -> threading.Event:
         self.asked.append(("minimize_all", tuple(window_names)))
@@ -90,7 +90,6 @@ class WindowsThatWriteDownWhatTheyAreAsked:
 def made_up_window_work(tmp_path: Path, *, windows=None,
                         env: SessionEnvironment = ORDINARY_SESSION, **start) -> WindowWork:
     return WindowWork(
-        made_up_bridge_config(tmp_path), made_up_session_files(tmp_path),
         SessionStart(windows=windows or WindowsThatWriteDownWhatTheyAreAsked(), **start), env)
 
 
@@ -102,5 +101,5 @@ def made_up_answering(tmp_path: Path, *, window_work: WindowWork | None = None,
     return CommandAnswering(
         config, made_up_session_files(tmp_path), state=state,
         window_work=window_work or made_up_window_work(tmp_path),
-        opening=OrigeneratorOpening(config, state, already_open=False, showing_a_slideshow=False),
+        opening=OrigeneratorOpening(config, already_open=False),
         **{"dashboard_enabled": False, **how})

@@ -529,7 +529,6 @@ def _open_the_room(
     launch: _Launch, launched: _Launched, carried: BridgeState, hud_publisher,
 ) -> TheControls:
     manifest, state_dir, progress = launch.manifest, launch.state_dir, launch.progress
-    hosted = launched.hosted
     publishing_to_the_dashboard_in_the_room = Publishing(
         dashboard_enabled=True, hud_publisher=hud_publisher)
     dispatch_runner = DispatchLoopRunner(
@@ -539,8 +538,7 @@ def _open_the_room(
             shared_state=shared_state_path(state_dir),
             ahk_cmd=launch.ahk_cmd_file),
         SessionStart(
-            windows=_no_windows_on_the_desktop(),
-            origenerator_showing_a_slideshow=hosted is not None and hosted.showing_a_slideshow),
+            windows=_no_windows_on_the_desktop()),
         publishing_to_the_dashboard_in_the_room,
     )
     voice_controller, voice_thread = start_voice_control(

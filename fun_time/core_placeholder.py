@@ -16,12 +16,12 @@ from .window_layout import WindowRect
 
 logger = logging.getLogger(__name__)
 
-TITLE = "Fun Time browser placeholder"
+TITLE = "Fun Time Core placeholder"
 UP_WITHIN_S = 5.0
 
 
 @dataclass
-class BrowserPlaceholder:
+class CorePlaceholder:
     process: subprocess.Popen | None
     hwnd: int
 
@@ -30,19 +30,22 @@ class BrowserPlaceholder:
             self.process.kill()
 
 
+NO_PLACEHOLDER = CorePlaceholder(None, 0)
+
+
 def stand_unseen_over(rect: WindowRect, *, sibling_checkouts: str,
                       start: Callable[..., subprocess.Popen] = subprocess.Popen,
-                      up_within_s: float = UP_WITHIN_S) -> BrowserPlaceholder:
+                      up_within_s: float = UP_WITHIN_S) -> CorePlaceholder:
     process = start(
-        [NAMER.named_exe(sys.executable, "BrowserPlaceholder"), "-m", "fun_time.browser_placeholder",
+        [NAMER.named_exe(sys.executable, "CorePlaceholder"), "-m", "fun_time.core_placeholder",
          str(rect.x), str(rect.y), str(rect.width), str(rect.height)],
         **no_child_log(), **no_console_window(), **sibling_checkouts_kwargs(sibling_checkouts))
     tie_to_this_process(process)
     hwnd = wait_for_window_by_title(TITLE, timeout_s=up_within_s, exact=True, include_hidden=True)
     if not hwnd:
-        logger.warning("The browser placeholder was not up within %.0fs; the browser opens without it",
+        logger.warning("The Core placeholder was not up within %.0fs; Fun Time opens without it",
                        up_within_s)
-    return BrowserPlaceholder(process, hwnd)
+    return CorePlaceholder(process, hwnd)
 
 
 def main(argv: list[str] | None = None) -> None:

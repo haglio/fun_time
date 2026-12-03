@@ -119,10 +119,10 @@ class TestARectOnACommandLine:
         assert rect_from_arguments(args) is None
 
     def test_a_prefixed_quartet_is_its_own_rect(self):
-        args = parse_args(["state/m.ini", "--rfb-x", "1", "--rfb-y", "2",
-                           "--rfb-width", "3", "--rfb-height", "4"])
+        args = parse_args(["state/m.ini", "--core-place-x", "1", "--core-place-y", "2",
+                           "--core-place-width", "3", "--core-place-height", "4"])
 
-        assert rect_from_arguments(args, prefix="rfb_") == Rect(1, 2, 3, 4)
+        assert rect_from_arguments(args, prefix="core_place_") == Rect(1, 2, 3, 4)
         assert rect_from_arguments(args) is None
 
 

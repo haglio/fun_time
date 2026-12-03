@@ -3,8 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .rfb_modes import RfbMode
-
 
 @dataclass(frozen=True)
 class DashboardSnapshot:
@@ -14,8 +12,6 @@ class DashboardSnapshot:
     in_vr: bool = False
     nothing_to_reset: bool = False
     headset_ready: bool = True
-    origenerator_core_ready: bool = False
-    rfb_mode: RfbMode = RfbMode.RFB
 
 
 def build_dashboard_snapshot_text(snapshot: DashboardSnapshot | None = None) -> str:
@@ -33,9 +29,6 @@ def build_dashboard_snapshot_text(snapshot: DashboardSnapshot | None = None) -> 
         f"vr={'1' if snapshot.in_vr else '0'}\n"
         "[headset]\n"
         f"ready={'1' if snapshot.headset_ready else '0'}\n"
-        "[origenerator]\n"
-        f"core_ready={'1' if snapshot.origenerator_core_ready else '0'}\n"
-        f"in_the_rfb_mode={'1' if snapshot.rfb_mode is RfbMode.ORIGENERATOR else '0'}\n"
     )
 
 

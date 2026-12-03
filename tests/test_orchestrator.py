@@ -237,12 +237,10 @@ class TestControllerManifest:
         ):
             assert dead_key not in result["modules"]
 
-    def test_random_faves_browser_paths_included(self, cfg_factory):
+    def test_a_config_still_naming_the_browser_hands_the_session_none_to_open(self, cfg_factory):
         cfg = load_config(cfg_factory({"random_faves_browser": {"enabled": True, "profile_name": "Jane Doe"}}))
-        result = build_windows_bridge_manifest(cfg)
-        assert result["random_faves_browser"]["enabled"] == "1"
-        assert result["random_faves_browser"]["shortcut_path"] == str(cfg.random_faves_browser.shortcut_path)
-        assert result["random_faves_browser"]["manifest_file"] == str(cfg.random_faves_browser_manifest_file)
+
+        assert "random_faves_browser" not in build_windows_bridge_manifest(cfg)
 
     def test_regen_section_included(self, cfg_factory, tmp_path: Path):
         path = cfg_factory({"regen": {
@@ -263,7 +261,7 @@ class TestControllerManifest:
         assert result["regen"]["metadata_root"] == ""
 
     def test_write_windows_bridge_manifest_writes_expected_ini(self, cfg_factory, tmp_path: Path):
-        cfg = load_config(cfg_factory({"random_faves_browser": {"enabled": True, "profile_name": "Jane Doe"}}))
+        cfg = load_config(cfg_factory())
         manifest_path = write_windows_bridge_manifest(cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME)
 
         parser = configparser.ConfigParser()
@@ -280,8 +278,6 @@ class TestControllerManifest:
         assert parser["commands"]["audio_paused_file"] == str(cfg.audio_paused_file)
         assert parser["commands"]["dashboard_state_file"] == str(cfg.paths.state_dir / "dashboard_state.ini")
         assert parser["commands"]["dashboard_cmd_file"] == str(cfg.paths.state_dir / "dashboard_cmd.txt")
-        assert parser["random_faves_browser"]["enabled"] == "1"
-        assert parser["random_faves_browser"]["manifest_file"] == str(cfg.random_faves_browser_manifest_file)
 
 
 class TestValidateConfig:
@@ -312,21 +308,6 @@ class TestValidateConfig:
         cfg = self._config_stubbing_only_what_lives_under_tmp_path(cfg_path)
 
         with pytest.raises(FileNotFoundError, match="no_such_audio"):
-            validate_config(cfg)
-
-    def test_raises_when_random_faves_browser_shortcut_missing_if_enabled(self, cfg_factory: Path):
-        cfg = load_config(
-            cfg_factory(
-                {
-                    "random_faves_browser": {
-                        "enabled": True,
-                        "profile_name": "Jane Doe",
-                        "shortcut_path": "missing_chrome.lnk",
-                    }
-                }
-            )
-        )
-        with pytest.raises(FileNotFoundError):
             validate_config(cfg)
 
 

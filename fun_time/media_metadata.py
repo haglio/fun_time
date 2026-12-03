@@ -8,8 +8,7 @@ from typing import TYPE_CHECKING
 
 from app_support import favorites
 from app_support.kino_folder import is_ai_video
-from app_support.mirrored_tree import LIBRARY_DIR_NAME, library_roots_beside, record_path
-from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
+from app_support.mirrored_tree import LIBRARY_DIR_NAME, record_path
 from shared_ui.orientation import LANDSCAPE, ORIENTATIONS
 
 if TYPE_CHECKING:
@@ -134,11 +133,3 @@ def mark_favorite(video_path: str | Path, metadata_root: str | Path | None, favo
                   page: str = "") -> bool:
     record = metadata_path_for(video_path, metadata_root)
     return record is not None and favorites.mark(record, favorite, page=page)
-
-
-def favorites_in(metadata_root: str | Path) -> list[favorites.Favorite]:
-    return favorites.favorites_under(
-        Path(metadata_root), video_roots=library_roots_beside(Path(metadata_root)),
-        video_suffixes=sorted(SUPPORTED_VIDEO_EXTS))
-
-

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import configparser
 import json
-import logging
 import os
 import shutil
 import subprocess
@@ -10,8 +9,6 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import urlparse
-from urllib.request import url2pathname
 
 import pytest
 from app_support import osr2_hold
@@ -23,7 +20,7 @@ from funestra.program.placement import WindowPlacement
 from funestra.robot_hand import FULL_INTENSITY
 from shared_ui.preview import Preview
 
-from fun_time import audio_commands, preview_marker, windows_bridge_startup
+from fun_time import audio_commands, preview_marker
 from fun_time.audio_volume import MAX_VOLUME, read_volume
 from fun_time.child_launch import no_child_log
 from fun_time.fun_time_funestras import FunTimeFunestra
@@ -35,12 +32,9 @@ from fun_time.funestra_deaths import (
     raise_if_a_funestra_died,
 )
 from fun_time.hosted_contract import CONTRACT_FILE as HOSTED_CONTRACT_FILE
-from fun_time.loopback_server import omnipause_url
 from fun_time.main_list import MainList, MainListSettings, WrittenList
-from fun_time.media_metadata import mark_favorite
 from fun_time.process_identity import NAMER
 from fun_time.project_paths import PROJECT_ICON
-from fun_time.random_faves_browser_manifest import prepare_random_faves_browser_manifest
 from fun_time.satellite_launch import SatelliteLaunch
 from fun_time.shared_state import (
     BridgeState,
@@ -183,77 +177,6 @@ def test_reap_orphaned_satellites_does_nothing_without_state_files_to_claim():
         reap_orphaned_satellites("satellite", [])
 
     assert ended == []
-
-
-def _rfb_config(cfg_factory, tmp_path: Path, *, lazy_load: bool) -> Path:
-    user_data_dir = tmp_path / "User Data"
-    user_data_dir.mkdir()
-    (user_data_dir / "Local State").write_text(
-        json.dumps({"profile": {"info_cache": {"Profile 2": {"name": "Jane Doe"}}}}),
-        encoding="utf-8",
-    )
-    favorite = tmp_path / "videos" / "videos" / "scene one.mp4"
-    favorite.parent.mkdir(parents=True, exist_ok=True)
-    favorite.write_bytes(b"")
-    records = tmp_path / "videos" / "metadata"
-    mark_favorite(favorite, records, True, page="https://example.com/image/abc")
-    return cfg_factory(
-        {
-            "regen": {"metadata_root": str(records)},
-            "random_faves_browser": {
-                "enabled": True,
-                "profile_name": "Jane Doe",
-                "user_data_dir": str(user_data_dir),
-                "open_count": 10,
-                "lazy_load": lazy_load,
-            },
-        }
-    )
-
-
-def test_prepare_random_faves_browser_manifest_defers_each_tab_after_a_local_page(
-    cfg_factory, tmp_path: Path
-):
-    cfg_path = _rfb_config(cfg_factory, tmp_path, lazy_load=True)
-    output_path = tmp_path / "browser_manifest.txt"
-
-    prepare_random_faves_browser_manifest(cfg_path, output_path)
-
-    profile, tab_uri = output_path.read_text(encoding="utf-8").splitlines()
-    assert profile == "Profile 2"
-    assert tab_uri.startswith("file:///")
-    page = Path(url2pathname(urlparse(tab_uri).path)).read_text(encoding="utf-8")
-    assert "https://example.com/image/abc" in page
-
-
-def test_prepare_random_faves_browser_manifest_pages_poll_the_port_this_session_serves_on(
-    cfg_factory, tmp_path: Path
-):
-    cfg_path = _rfb_config(cfg_factory, tmp_path, lazy_load=True)
-    raw = json.loads(cfg_path.read_text(encoding="utf-8"))
-    raw["loopback_port"] = 8771
-    cfg_path.write_text(json.dumps(raw), encoding="utf-8")
-    output_path = tmp_path / "browser_manifest.txt"
-
-    prepare_random_faves_browser_manifest(cfg_path, output_path)
-
-    _profile, tab_uri = output_path.read_text(encoding="utf-8").splitlines()
-    page = Path(url2pathname(urlparse(tab_uri).path)).read_text(encoding="utf-8")
-    assert omnipause_url(8771) in page
-
-
-def test_prepare_random_faves_browser_manifest_lists_urls_directly_without_lazy_load(
-    cfg_factory, tmp_path: Path
-):
-    cfg_path = _rfb_config(cfg_factory, tmp_path, lazy_load=False)
-    output_path = tmp_path / "browser_manifest.txt"
-
-    prepare_random_faves_browser_manifest(cfg_path, output_path)
-
-    assert output_path.read_text(encoding="utf-8").splitlines() == [
-        "Profile 2",
-        "https://example.com/image/abc",
-    ]
 
 
 def _seed_startup_states(tmp_path: Path, *, genau_cmd_file=None, audio_volume_file=None,
@@ -426,7 +349,6 @@ def _start_core_session_kwargs(tmp_path: Path) -> dict:
         "config_path": "fun_time_config.json",
         "broker_cmd_file": state_dir / "broker_cmd.txt",
         "broker_state_dir": state_dir,
-        "random_faves_browser_manifest_file": tmp_path / "browser_manifest.txt",
         "genau_paused_file": tmp_path / "genau_paused.txt",
         "genau_cmd_file": tmp_path / "genau_cmd.txt",
         "audio_paused_file": tmp_path / "audio_paused.txt",
@@ -462,9 +384,6 @@ def _manifest_from(kwargs: dict):
         executables=replace(m.executables, python_exe=kwargs["satellite_python_exe"]),
         modules=replace(m.modules, satellite_module=kwargs["satellite_module"]),
         media=replace(m.media, main_funestra_library_sources=kwargs["main_sources"]),
-        random_faves_browser=replace(
-            m.random_faves_browser,
-            manifest_file=str(kwargs["random_faves_browser_manifest_file"])),
         regen=replace(m.regen, metadata_root=str(kwargs["regen_metadata_root"])),
         commands=replace(
             m.commands,
@@ -1304,51 +1223,6 @@ class TestEveryFunestraWearsFunTimesTaskbarIdentity:
         icons = [call.kwargs["placement"].icon for call in launched.call_args_list]
         assert [icon.parent for icon in icons] == [tmp_path / "inked"] * 2
 
-    def test_the_random_faves_browser_joins_the_sessions_button_wearing_its_letter(
-            self, monkeypatch):
-        monkeypatch.delenv(preview_marker.FLAG, raising=False)
-        dressed, worn = [], []
-        monkeypatch.setattr(preview_marker, "dress_window",
-                            lambda hwnd, app_id, app: dressed.append((hwnd, app_id)))
-        monkeypatch.setattr(windows_bridge_startup, "set_the_icon_alt_tab_draws",
-                            lambda hwnd, icon: worn.append((hwnd, Path(icon))))
-        monkeypatch.setattr(windows_bridge_startup, "take_the_overlay_icon_off", lambda hwnd: None)
-
-        windows_bridge_startup.dress_as_one_of_the_sessions_windows(4242)
-
-        assert dressed == [(4242, APP_USER_MODEL_ID)]
-        assert worn == [(4242, PROJECT_ICON)]
-
-    def test_the_random_faves_browser_leaves_chromes_profile_picture_off_the_sessions_button(
-            self, monkeypatch):
-        events = []
-        monkeypatch.setattr(preview_marker, "dress_window",
-                            lambda hwnd, app_id, app: events.append(("dressed", hwnd)))
-        monkeypatch.setattr(windows_bridge_startup, "set_the_icon_alt_tab_draws",
-                            lambda hwnd, icon: None)
-        monkeypatch.setattr(windows_bridge_startup, "take_the_overlay_icon_off",
-                            lambda hwnd: events.append(("overlay icon off", hwnd)))
-
-        windows_bridge_startup.dress_as_one_of_the_sessions_windows(4242)
-
-        assert events == [("dressed", 4242), ("overlay icon off", 4242)]
-
-    def test_a_taskbar_that_refuses_to_take_the_overlay_icon_off_is_logged_and_the_session_goes_on(
-            self, monkeypatch, caplog):
-        monkeypatch.setattr(preview_marker, "dress_window", lambda hwnd, app_id, app: None)
-        monkeypatch.setattr(windows_bridge_startup, "set_the_icon_alt_tab_draws",
-                            lambda hwnd, icon: None)
-
-        def refuse(hwnd):
-            raise OSError("CoCreateInstance(TaskbarList) failed: HRESULT 0x80070057")
-
-        monkeypatch.setattr(windows_bridge_startup, "take_the_overlay_icon_off", refuse)
-
-        with caplog.at_level(logging.INFO, logger=windows_bridge_startup.logger.name):
-            windows_bridge_startup.dress_as_one_of_the_sessions_windows(4242)
-
-        assert "0x80070057" in caplog.text
-
 
 class TestTheCheckoutsTheMainFunestraStartsWith:
     class _Proc:
@@ -1523,7 +1397,8 @@ class _FakeProc:
 _DASHBOARD_COMMAND = [
     "python.exe", "-m", "fun_time.dashboard_app", "windows_bridge_launch.ini",
     "--x", "10", "--y", "20", "--width", "30", "--height", "40",
-    "--rfb-x", "5", "--rfb-y", "44", "--rfb-width", "31", "--rfb-height", "96",
+    "--core-place-x", "5", "--core-place-y", "44", "--core-place-width", "31",
+    "--core-place-height", "96",
 ]
 _AUDIO_COMMAND = [
     "python.exe", "-m", "fun_time.audio_companion_app",
@@ -1531,7 +1406,7 @@ _AUDIO_COMMAND = [
 ]
 _A_UI_PLAN = WindowLayoutPlan(
     portrait=WindowRect(0, 0, 1, 1), landscape=WindowRect(0, 0, 1, 1),
-    dashboard=WindowRect(10, 20, 30, 40), random_faves_browser=WindowRect(5, 44, 31, 96))
+    dashboard=WindowRect(10, 20, 30, 40), core_place=WindowRect(5, 44, 31, 96))
 
 
 def _a_companions_manifest(tmp_path: Path, *, dashboard_enabled: bool = True,
@@ -1926,7 +1801,7 @@ class TestNoChildIsLaunchedAsAnAnonymousPythonw:
             portrait=WindowRect(x=2560, y=0, width=1440, height=1870),
             landscape=WindowRect(x=853, y=0, width=1707, height=1440),
             dashboard=WindowRect(x=0, y=0, width=853, height=206),
-            random_faves_browser=WindowRect(x=0, y=206, width=853, height=1234),
+            core_place=WindowRect(x=0, y=206, width=853, height=1234),
         )
         with patch("fun_time.windows_bridge_startup.subprocess.Popen", return_value=FakeProc()) as popen, patch(
             "fun_time.windows_bridge_startup.hidden_subprocess_kwargs", return_value={}
@@ -1970,7 +1845,7 @@ def test_launch_origenerator_speaks_the_fun_time_contract(tmp_path: Path, tied_t
         portrait=WindowRect(x=2560, y=0, width=1440, height=1870),
         landscape=WindowRect(x=853, y=0, width=1707, height=1440),
         dashboard=WindowRect(x=0, y=0, width=853, height=206),
-        random_faves_browser=WindowRect(x=0, y=206, width=853, height=1234),
+        core_place=WindowRect(x=0, y=206, width=853, height=1234),
     )
     with patch("fun_time.windows_bridge_startup.subprocess.Popen",
                return_value=FakeProc()) as popen, patch(
@@ -2021,7 +1896,7 @@ def test_the_hosted_app_is_told_where_a_show_without_a_funestra_goes():
         portrait=WindowRect(x=2560, y=0, width=1440, height=1870),
         landscape=WindowRect(x=853, y=0, width=1707, height=1440),
         dashboard=WindowRect(x=0, y=0, width=853, height=206),
-        random_faves_browser=WindowRect(x=0, y=206, width=853, height=1234),
+        core_place=WindowRect(x=0, y=206, width=853, height=1234),
     )
 
     args = origenerator_session_args(OrigeneratorSession(
@@ -2049,7 +1924,7 @@ def test_hosting_a_worktree_runs_it_as_a_branch_session(tmp_path: Path):
         portrait=WindowRect(x=0, y=0, width=10, height=20),
         landscape=WindowRect(x=0, y=0, width=20, height=10),
         dashboard=WindowRect(x=0, y=0, width=10, height=10),
-        random_faves_browser=WindowRect(x=0, y=0, width=10, height=10),
+        core_place=WindowRect(x=0, y=0, width=10, height=10),
     )
     worktree = tmp_path / "origenerator" / ".claude" / "worktrees" / "my-branch"
     with patch("fun_time.windows_bridge_startup.subprocess.Popen",

@@ -20,7 +20,6 @@ from fun_time.dashboard_app import (
     build_dashboard_window,
     load_dashboard_app_config,
 )
-from fun_time.dashboard_layout import RFB_MODE_SELECTOR_HEIGHT
 from fun_time.dashboard_runtime import DashboardSnapshot
 from fun_time.event_log import MESSAGE, EventLogHandler, event_log_path, flash_message
 from fun_time.log_panel import level_color
@@ -118,20 +117,8 @@ def test_log_stream_fills_the_column_under_the_control_bar(cfg_path: Path):
         assert log.y() == bar.y() + bar.height()
         assert log.width() == osr2.x()
         assert (osr2.x() + osr2.width(), osr2.y()) == (central.width(), 0)
-        assert bar.height() + log.height() + window._mode_selector.height() == central.height()
+        assert bar.height() + log.height() == central.height()
         assert log.height() > bar.height()
-    finally:
-        window.close()
-
-
-def test_the_strip_takes_the_columns_lower_edge(cfg_path: Path):
-    window, _state_dir = _build_merged_dashboard(cfg_path)
-    try:
-        central, log, strip = window.centralWidget(), window._log_widget, window._mode_selector
-        assert strip.height() == RFB_MODE_SELECTOR_HEIGHT
-        assert strip.width() == log.width()
-        assert strip.y() == log.y() + log.height()
-        assert strip.y() + strip.height() == central.height()
     finally:
         window.close()
 

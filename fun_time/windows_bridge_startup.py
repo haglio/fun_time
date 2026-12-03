@@ -13,7 +13,7 @@ from typing import Protocol
 from app_support import osr2_hold
 from app_support.siblings import primary_checkout_of
 from app_support.subprocess_utils import hidden_subprocess_kwargs
-from app_support.win32 import process_started, take_the_overlay_icon_off
+from app_support.win32 import process_started
 from funestra import broker
 from funestra.file_channel import append_command
 from funestra.inclusion_pair import BOTH, Included
@@ -58,7 +58,6 @@ from .session_resume import (
 )
 from .shared_state import BridgeState, shared_state_path
 from .startup_steps import timed_step
-from .win32 import set_the_icon_alt_tab_draws
 from .win32_process import unix_seconds
 from .window_layout import WindowLayoutPlan, WindowRect
 
@@ -78,15 +77,6 @@ def the_taskbar_identity_a_child_must_be_told() -> tuple[str, str]:
 
 def _the_session_icon() -> str:
     return str(preview_marker.icon_file(PROJECT_ICON, preview_marker.shown_as()))
-
-
-def dress_as_one_of_the_sessions_windows(hwnd: int) -> None:
-    preview_marker.dress_the_window(hwnd)
-    set_the_icon_alt_tab_draws(hwnd, _the_session_icon())
-    try:
-        take_the_overlay_icon_off(hwnd)
-    except OSError as refusal:
-        logger.info("The taskbar kept the overlay icon on window %s: %s", hwnd, refusal)
 
 
 def _write_result_file(result_file: str | Path, values: dict[str, int | str]) -> None:
@@ -364,7 +354,7 @@ def _where_a_show_it_opens_without_a_funestra_goes(plan: WindowLayoutPlan) -> li
 
 
 def origenerator_session_args(session: OrigeneratorSession) -> list[str]:
-    args = ["--fun-time", *_rect_args("", session.layout_plan.random_faves_browser)]
+    args = ["--fun-time", *_rect_args("", session.layout_plan.core_place)]
     args.extend(_where_a_show_it_opens_without_a_funestra_goes(session.layout_plan))
     for satellite, funestra in session.funestras.items():
         args.extend([
@@ -533,7 +523,7 @@ def _launch_the_dashboard(
         m.modules.dashboard_module,
         str(manifest_path),
         *_rect_args("", plan.dashboard),
-        *_rect_args("rfb-", plan.random_faves_browser),
+        *_rect_args("core-place-", plan.core_place),
     ]
     kwargs = {**sibling_checkouts_kwargs(m.runtime.sibling_checkouts),
               **hidden_subprocess_kwargs(creationflags=AHEAD_OF_BACKGROUND_WORK)}

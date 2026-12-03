@@ -12,11 +12,9 @@ from fun_time.loop_followers import (
     ClicksIntoATextField,
     EachTick,
     Every,
-    TheBrowsersSlideshow,
     poll_dashboard_commands,
     the_followers,
 )
-from fun_time.rfb_modes import RfbMode
 from fun_time.shared_state import BridgeState
 from fun_time.windows_bridge_dispatch_loop import DispatchLoopRunner
 from tests.bridge_configs import made_up_bridge_config
@@ -127,32 +125,6 @@ class TestClicksIntoATextField:
         ClicksIntoATextField(typing).tick(5.0, _AnsweringThatWritesDownWhatItIsAsked(BridgeState()))
 
         assert typing.asked_at == [5.0]
-
-
-class _ASlideshow:
-    def __init__(self) -> None:
-        self.ticks: list[tuple[float, bool]] = []
-
-    def tick(self, *, now: float, held: bool) -> None:
-        self.ticks.append((now, held))
-
-
-class TestTheBrowsersSlideshow:
-    def _held(self, state: BridgeState) -> bool:
-        slideshow = _ASlideshow()
-        TheBrowsersSlideshow(slideshow).tick(7.0, _AnsweringThatWritesDownWhatItIsAsked(state))
-        (now, held), = slideshow.ticks
-        assert now == 7.0
-        return held
-
-    def test_it_turns_while_the_browser_shows_and_nothing_is_paused(self):
-        assert not self._held(BridgeState())
-
-    def test_omnipause_holds_it(self):
-        assert self._held(BridgeState(omni_paused=True))
-
-    def test_origenerator_core_in_the_browsers_place_holds_it(self):
-        assert self._held(BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
 
 
 class TestPollDashboardCommands:

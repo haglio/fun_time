@@ -72,7 +72,6 @@ from fun_time.overlay_progress import (
     SHUTDOWN_READY_FILENAME,
     PhaseProgress,
 )
-from fun_time.rfb_modes import RfbMode
 from fun_time.shared_state import (
     BridgeState,
     shared_state_path,
@@ -3430,21 +3429,16 @@ class TestTheHostedAppsScreenTakesTheSameHandlesAsAPlayer:
 
 
 class TestCoreShowsInTheHeadsetWheneverOrigeneratorIsUp:
-    @pytest.mark.parametrize(("ready", "rfb_mode", "shows"), [
-        (True, RfbMode.RFB, True),
-        (True, RfbMode.ORIGENERATOR, True),
-        (False, RfbMode.ORIGENERATOR, False),
-    ])
-    def test_it_shows_whatever_the_mode_selector_says_once_origenerator_is_up(
-            self, tmp_path, ready, rfb_mode, shows):
+    @pytest.mark.parametrize("ready", [True, False])
+    def test_it_shows_once_origenerator_is_up(self, tmp_path, ready):
         state_file = shared_state_path(tmp_path)
-        write_shared_state(state_file, BridgeState(origenerator_core_ready=ready, rfb_mode=rfb_mode))
+        write_shared_state(state_file, BridgeState(origenerator_core_ready=ready))
         unit = _GalleryUnit(remembered={}, commands=_gallery_channels(tmp_path),
                             shared_state_file=state_file)
 
         unit.pump(threading.Event(), now=0.0)
 
-        assert unit.showing is shows
+        assert unit.showing is ready
 
     def test_it_shows_the_frames_from_the_file_the_session_tells_origenerator_to_write(self, tmp_path):
         state_file = shared_state_path(tmp_path)

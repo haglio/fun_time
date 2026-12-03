@@ -14,7 +14,6 @@ from fun_time.fun_time_windows import (
     ChildPids,
     FunTimeWindows,
 )
-from fun_time.rfb_modes import RfbMode
 from fun_time.window_layout import WindowRect
 from fun_time.window_names import MANAGED_WINDOWS, ORIGENERATOR_TITLE, ORIGENERATOR_WINDOW
 from fun_time.windows_bridge_sequencer import apply_topmost_bands
@@ -33,7 +32,6 @@ from tests.fun_time_window_fakes import (
     MAIN_FUNESTRA_PID,
     PORTRAIT_HWND,
     PORTRAIT_PID,
-    RFB_HWND,
     TOPMOST_HWNDS,
     HandDrivenClock,
     lookup_hosted,
@@ -185,102 +183,89 @@ class TestTopmostBands:
         return calls
 
     @staticmethod
-    def _startup_bands(rfb_mode) -> dict[int, bool]:
+    def _startup_bands(core_shows) -> dict[int, bool]:
         hwnds_by_window = {
             "portrait": PORTRAIT_HWND, "landscape": LANDSCAPE_HWND, "dashboard": DASHBOARD_HWND,
-            "main_funestra": MAIN_FUNESTRA_HWND, "rfb": RFB_HWND, ORIGENERATOR_WINDOW: HOSTED_HWND,
+            "main_funestra": MAIN_FUNESTRA_HWND, ORIGENERATOR_WINDOW: HOSTED_HWND,
         }
         bands: dict[int, bool] = {}
         with patch("fun_time.windows_bridge_sequencer.set_always_on_top",
                    side_effect=lambda hwnd, on, *, under=0: bands.update({hwnd: on})):
-            apply_topmost_bands(hwnds_by_window, rfb_mode=rfb_mode)
+            apply_topmost_bands(hwnds_by_window, core_shows=core_shows)
         return bands
 
-    def test_startup_leaving_omnipause_and_a_mode_switch_agree_on_every_band(self):
-        for rfb_mode in RfbMode:
-            windows = make_windows(rfb_hwnd=RFB_HWND, pids={"origenerator": HOSTED_PID})
-            startup_bands = self._startup_bands(rfb_mode)
+    @pytest.mark.parametrize("core_shows", [True, False])
+    def test_startup_leaving_omnipause_and_core_taking_its_place_agree_on_every_band(
+            self, core_shows):
+        windows = make_windows(pids={"origenerator": HOSTED_PID})
+        startup_bands = self._startup_bands(core_shows)
 
-            for later in ("restore_all_topmost", "restack_rfb_mode"):
-                disagreements = [
-                    (later, hwnd, on)
-                    for hwnd, on in self._promotions(windows, later, rfb_mode=rfb_mode)
-                    if startup_bands[hwnd] is not on]
-                assert disagreements == [], rfb_mode
+        for later in ("restore_all_topmost", "restack_core"):
+            disagreements = [
+                (later, hwnd, on)
+                for hwnd, on in self._promotions(windows, later, core_shows=core_shows)
+                if startup_bands[hwnd] is not on]
+            assert disagreements == []
 
     def test_remove_all_topmost_drops_every_managed_window(self):
-        windows = make_windows(rfb_hwnd=RFB_HWND)
+        windows = make_windows()
 
         calls = self._promotions(windows, "remove_all_topmost")
 
         assert {h for h, on in calls if on is False} == TOPMOST_HWNDS
 
     def test_restore_all_topmost_floats_every_window_with_a_rect_of_its_own(self):
-        windows = make_windows(rfb_hwnd=RFB_HWND)
+        windows = make_windows()
 
-        calls = self._promotions(windows, "restore_all_topmost", rfb_mode=RfbMode.RFB)
+        calls = self._promotions(windows, "restore_all_topmost", core_shows=False)
 
         assert {h for h, on in calls if on is True} == TOPMOST_HWNDS
 
-    def test_restore_all_topmost_leaves_the_browser_under_the_hosted_app(self):
-        windows = make_windows(rfb_hwnd=RFB_HWND, pids={"origenerator": HOSTED_PID})
+    def test_restore_all_topmost_floats_core_once_it_shows(self):
+        windows = make_windows(pids={"origenerator": HOSTED_PID})
 
-        calls = self._promotions(windows, "restore_all_topmost",
-                                 rfb_mode=RfbMode.ORIGENERATOR)
+        calls = self._promotions(windows, "restore_all_topmost", core_shows=True)
 
-        promoted = [h for h, on in calls if on]
-        assert RFB_HWND not in promoted, (
-            "the browser was promoted into the topmost band while the hosted "
-            "app owns its rect, which puts it over Origenerator until the next "
-            "promotion pushes it back down"
-        )
         assert {PORTRAIT_HWND, LANDSCAPE_HWND, DASHBOARD_HWND, MAIN_FUNESTRA_HWND,
-                HOSTED_HWND} <= set(promoted)
+                HOSTED_HWND} <= {h for h, on in calls if on}
 
     def test_a_restack_while_paused_leaves_the_topmost_band_to_the_pause(self):
-        windows = make_windows(rfb_hwnd=RFB_HWND, pids={"origenerator": HOSTED_PID})
-        assert self._promotions(windows, "restack_rfb_mode",
-                                rfb_mode=RfbMode.ORIGENERATOR, paused=True) == []
+        windows = make_windows(pids={"origenerator": HOSTED_PID})
+        with patch("fun_time.fun_time_windows.raise_above_every_window_not_on_top"):
+            assert self._promotions(windows, "restack_core", core_shows=True, paused=True) == []
 
-    @pytest.mark.parametrize(("rfb_mode", "holder"), [
-        (RfbMode.ORIGENERATOR, HOSTED_HWND), (RfbMode.RFB, RFB_HWND)])
-    def test_a_restack_while_paused_raises_what_holds_the_place_over_every_other_window(
-            self, rfb_mode, holder):
-        windows = make_windows(rfb_hwnd=RFB_HWND, pids={"origenerator": HOSTED_PID})
+    def test_a_restack_while_paused_raises_core_over_every_other_window(self):
+        windows = make_windows(pids={"origenerator": HOSTED_PID})
         with patch("fun_time.fun_time_windows.raise_above_every_window_not_on_top") as lift:
-            self._promotions(windows, "restack_rfb_mode", rfb_mode=rfb_mode, paused=True)
-        lift.assert_called_once_with(holder)
+            self._promotions(windows, "restack_core", core_shows=True, paused=True)
+        lift.assert_called_once_with(HOSTED_HWND)
 
-    def test_a_late_restore_finds_the_browser_already_out_of_the_band(self):
-        windows = make_windows(rfb_hwnd=RFB_HWND, pids={"origenerator": HOSTED_PID})
+    def test_core_not_yet_showing_is_left_out_of_a_restack(self):
+        windows = make_windows(pids={"origenerator": HOSTED_PID})
+        with patch("fun_time.fun_time_windows.raise_above_every_window_not_on_top") as lift:
+            calls = self._promotions(windows, "restack_core", core_shows=False, paused=True)
+        assert (calls, lift.call_count) == ([], 0)
 
-        calls = self._promotions(windows, "restack_rfb_mode",
-                                 rfb_mode=RfbMode.ORIGENERATOR)
+    def test_core_taking_its_place_goes_into_the_band(self):
+        windows = make_windows(pids={"origenerator": HOSTED_PID})
 
-        assert calls == [(RFB_HWND, False), (HOSTED_HWND, True)]
+        calls = self._promotions(windows, "restack_core", core_shows=True)
 
-    def test_the_browser_back_in_its_place_goes_back_in_the_band(self):
-        windows = make_windows(rfb_hwnd=RFB_HWND, pids={"origenerator": HOSTED_PID})
-
-        calls = self._promotions(windows, "restack_rfb_mode",
-                                 rfb_mode=RfbMode.RFB)
-
-        assert calls == [(RFB_HWND, True)]
+        assert calls == [(HOSTED_HWND, True)]
 
 
 class TestOrigeneratorWindowConverger:
-    def test_origenerator_resumed_in_the_browsers_place_restores_the_window_once_it_exists(
-            self):
+    def test_core_in_its_place_restores_the_window_once_it_exists(self):
         windows = make_windows(pids={"origenerator": HOSTED_PID})
         with patch.object(windows, "hwnd", return_value=0), \
              patch("fun_time.fun_time_windows.restore_window") as restore:
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
+            windows.converge_origenerator_window(core_shows=True)
         restore.assert_not_called()
         with patch.object(windows, "hwnd", return_value=4242), \
              _minimized(True), \
              patch("fun_time.fun_time_windows.restore_window") as restore, \
              patch("fun_time.fun_time_windows.set_always_on_top"):
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
+            windows.converge_origenerator_window(core_shows=True)
         restore.assert_called_once_with(4242, activate=False)
 
     def test_a_restore_the_busy_app_dropped_is_retried_next_pass(self):
@@ -289,8 +274,8 @@ class TestOrigeneratorWindowConverger:
              _minimized(True), \
              patch("fun_time.fun_time_windows.restore_window") as restore, \
              patch("fun_time.fun_time_windows.set_always_on_top"):
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
+            windows.converge_origenerator_window(core_shows=True)
+            windows.converge_origenerator_window(core_shows=True)
         assert restore.call_count == 2
 
     def test_a_shown_window_out_of_the_band_is_re_promoted(self):
@@ -300,31 +285,31 @@ class TestOrigeneratorWindowConverger:
              patch("fun_time.fun_time_windows.is_window_topmost", return_value=False), \
              patch("fun_time.fun_time_windows.restore_window") as restore, \
              patch("fun_time.fun_time_windows.set_always_on_top") as promote:
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
+            windows.converge_origenerator_window(core_shows=True)
         restore.assert_not_called()
         promote.assert_any_call(4242, True)
 
-    def test_a_browser_put_back_in_the_band_is_taken_out_from_under_origenerator(self):
-        windows = make_windows(rfb_hwnd=RFB_HWND, pids={"origenerator": HOSTED_PID})
-        with patch("fun_time.fun_time_windows.find_window_for_process", side_effect=lookup_hosted), \
+    def test_a_shown_window_in_the_band_is_left_alone(self):
+        windows = make_windows(pids={"origenerator": HOSTED_PID})
+        with patch.object(windows, "hwnd", return_value=4242), \
              _minimized(False), \
              patch("fun_time.fun_time_windows.is_window_topmost", return_value=True), \
-             patch("fun_time.fun_time_windows.set_always_on_top") as band:
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
-        assert band.call_args_list == [((RFB_HWND, False),), ((HOSTED_HWND, True),)]
+             patch("fun_time.fun_time_windows.set_always_on_top") as promote:
+            windows.converge_origenerator_window(core_shows=True)
+        promote.assert_not_called()
 
-    def test_the_browser_in_its_place_parks_a_window_left_up(self):
+    def test_core_not_yet_ready_parks_a_window_left_up(self):
         windows = make_windows(pids={"origenerator": HOSTED_PID})
         with patch.object(windows, "hwnd", return_value=4242), \
              _minimized(False), \
              patch("fun_time.fun_time_windows.minimize_window") as minimize:
-            windows.converge_origenerator_window(RfbMode.RFB)
+            windows.converge_origenerator_window(core_shows=False)
         minimize.assert_called_once_with(4242, activate_the_next_window=False)
 
     def test_without_a_hosted_app_the_converger_is_inert(self):
         windows = make_windows()
         with patch.object(windows, "hwnd") as resolve:
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
+            windows.converge_origenerator_window(core_shows=True)
         resolve.assert_not_called()
 
 
@@ -465,7 +450,7 @@ class TestParkedAndMinimized:
 
 
 def test_each_window_found_is_named_in_the_record_of_slow_window_calls():
-    windows = make_windows(pids={"origenerator": HOSTED_PID}, rfb_hwnd=RFB_HWND)
+    windows = make_windows(pids={"origenerator": HOSTED_PID})
     named: list[tuple[int, str]] = []
 
     with patch("fun_time.fun_time_windows.find_window_by_pid", side_effect=lookup_pid), \
@@ -483,7 +468,6 @@ def test_each_window_found_is_named_in_the_record_of_slow_window_calls():
         (LANDSCAPE_HWND, "the Landscape Satellite"),
         (DASHBOARD_HWND, "the Dashboard"),
         (MAIN_FUNESTRA_HWND, "the Main Funestra"),
-        (RFB_HWND, "the Random Faves Browser"),
         (HOSTED_HWND, "Origenerator Core"),
     ]
 
@@ -528,12 +512,12 @@ class TestTheWindowsMoveBehindWhoeverAsked:
              patch("fun_time.fun_time_windows.is_window_minimized",
                    side_effect=lambda hwnd: read.append(hwnd) or True), \
              patch("fun_time.fun_time_windows.window_rect", side_effect=read.append):
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
+            windows.converge_origenerator_window(core_shows=True)
             windows.place([("main_funestra", WindowRect(0, 0, 10, 10))])
             read_while_held_up = list(read)
             let_go.set()
             windows.in_turn("the test's own look", lambda: None).wait()
-            windows.converge_origenerator_window(RfbMode.ORIGENERATOR)
+            windows.converge_origenerator_window(core_shows=True)
 
         assert read_while_held_up == []
         assert read[0] == HOSTED_HWND
@@ -566,7 +550,7 @@ class TestTheWindowsMoveBehindWhoeverAsked:
                    side_effect=lambda hwnd, on_top: made.append(("on top", hwnd, on_top))), \
              patch("fun_time.fun_time_windows.window_exists", return_value=True):
             windows.park("main_funestra")
-            windows.restack_rfb_mode(RfbMode.ORIGENERATOR)
+            windows.restack_core(core_shows=True)
             windows.restore_parked()
             let_go.set()
             windows.in_turn("the test's own look", lambda: None).wait()

@@ -298,7 +298,7 @@ class TestOrigeneratorInVr:
         assert {"portrait_open_slideshow", "landscape_open_slideshow"} <= set(verbs), (
             "the headset's room opened in kino mode")
 
-    def test_a_room_that_took_over_an_app_showing_a_slideshow_asks_for_the_slideshows_as_it_opens(
+    def test_a_room_that_took_over_an_open_app_asks_for_the_slideshows_as_it_opens(
             self, hosted, tmp_path):
         hosted.paths.state_dir.mkdir(parents=True, exist_ok=True)
         manifest = LaunchManifest.read(
@@ -314,8 +314,7 @@ class TestOrigeneratorInVr:
             _end_a_vr_session(
                 orchestrator, hosted, ended_by=lambda *_a, **_k: "asked",
                 bring_up_the_hosted_app=MagicMock(return_value=HostedApp(
-                    303, already_open=True, taken_over=True,
-                    showing_a_slideshow=True)),
+                    303, already_open=True, taken_over=True)),
                 DispatchLoopRunner=orchestrator.DispatchLoopRunner,
             )
 
@@ -1568,7 +1567,7 @@ class TestTheHotkeyScriptsArguments:
         assert Path(self._launched(config)[1]) == config.project_dir / HOTKEY_SCRIPT_NAME
 
 
-A_LAUNCHED_APP = HostedApp(303, already_open=False, taken_over=False, showing_a_slideshow=False)
+A_LAUNCHED_APP = HostedApp(303, already_open=False, taken_over=False)
 
 
 def _launch_stand_ins(orchestrator, torn_down: list, *, startup=None, **overrides):
@@ -1915,8 +1914,7 @@ class TestOpeningAVrSession:
             orchestrator, config, ended_by=_asked_then_esc(config),
             _wait_for_the_headset_hold=MagicMock(return_value=True),
             bring_up_the_hosted_app=MagicMock(
-                return_value=HostedApp(6060, already_open=True, taken_over=False,
-                                       showing_a_slideshow=False)),
+                return_value=HostedApp(6060, already_open=True, taken_over=False)),
             see_the_hosted_app_out=MagicMock(
                 side_effect=lambda *a, **kw: parked.append(kw["keep"]) or True))
 
@@ -1940,8 +1938,7 @@ class TestOpeningAVrSession:
             _end_a_vr_session(
                 orchestrator, config, ended_by=ended,
                 bring_up_the_hosted_app=MagicMock(
-                    return_value=HostedApp(6060, already_open=taken_over, taken_over=taken_over,
-                                           showing_a_slideshow=False)),
+                    return_value=HostedApp(6060, already_open=taken_over, taken_over=taken_over)),
                 see_the_hosted_app_out=MagicMock(return_value=True))
 
         assert asked == reminded

@@ -14,7 +14,6 @@ from app_support.testing import StandInWindows, no_session_live
 
 import tests.example_content_only  # noqa: F401
 from fun_time import (
-    chrome_accessibility,
     closing_screen,
     ending_with_fun_time,
     fun_time_windows,
@@ -72,14 +71,6 @@ def _never_change_a_window_of_his_live_fun_time(monkeypatch):
 def _never_wait_for_a_funestra_he_is_playing():
     with no_session_live():
         yield
-
-
-@pytest.fixture(autouse=True)
-def _never_switch_the_tab_he_is_looking_at(monkeypatch):
-    def _refuse():
-        raise RuntimeError("a unit test tried to reach the tabs of his own Chrome")
-
-    monkeypatch.setattr(chrome_accessibility, "_Automation", _refuse)
 
 
 @pytest.fixture(autouse=True)

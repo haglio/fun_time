@@ -9,7 +9,6 @@ from .dashboard_bridge import (
     decode_snapshot,
     is_snapshot_word,
 )
-from .rfb_modes import RfbMode
 
 
 def load_dashboard_snapshot(path: Path) -> DashboardSnapshot | None:
@@ -39,9 +38,6 @@ def parse_dashboard_snapshot(text: str) -> DashboardSnapshot | None:
         nothing_to_reset=_read_bool(parser, "reset", "nothing"),
         headset_ready=(not parser.has_section("headset")
                        or _read_bool(parser, "headset", "ready")),
-        origenerator_core_ready=_read_bool(parser, "origenerator", "core_ready"),
-        rfb_mode=(RfbMode.ORIGENERATOR if _read_bool(parser, "origenerator", "in_the_rfb_mode")
-                  else RfbMode.RFB),
     )
 
 

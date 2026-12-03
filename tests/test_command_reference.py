@@ -572,8 +572,8 @@ def test_the_keys_nobody_reached_for_are_gone_and_what_only_they_reached_went_wi
     assert not retired & set(VOICE_COMMANDS.values())
     assert not retired & _ahk_hotkey_commands()
     assert [_keys(_the_row_of(mode)) for mode in ("genau_activate", "main_kino_activate",
-                                                 "origenerator_activate", "rfb_activate")] == [
-        (), (), (), ()]
+                                                 "origenerator_activate")] == [
+        (), (), ()]
     assert "X" not in _the_row_of("origenerator_activate").detail
     assert _keys(_the_row_of("main_funestra_length_clips")) == ()
     assert _keys(_the_row_of("projection_cycle")) == ()
@@ -581,7 +581,7 @@ def test_the_keys_nobody_reached_for_are_gone_and_what_only_they_reached_went_wi
     assert (_keys(angle), angle.voice, angle.commands) == ((), (), ())
 
 
-def test_the_sections_are_the_dashboard_vr_the_osr2_every_funestra_the_main_one_origenerator_and_the_browser():
+def test_the_sections_are_the_dashboard_vr_the_osr2_every_funestra_the_main_one_and_origenerator():
     titles = [s.title for s in build_reference_sections()]
     assert titles == [
         "Dashboard",
@@ -590,7 +590,6 @@ def test_the_sections_are_the_dashboard_vr_the_osr2_every_funestra_the_main_one_
         "Funestras",
         "Main Funestra",
         "Origenerator",
-        "Random Faves Browser",
     ]
 
 
@@ -835,21 +834,16 @@ def test_the_vr_section_opens_with_the_crossing_and_ends_with_the_screens():
 def test_each_mode_leads_its_own_group_and_says_only_what_a_reader_cannot_see():
     genau, kino = _group("Main Funestra", "Genau").rows[0], _group("Main Funestra", "Kino").rows[0]
     origenerator = _the_row_of("origenerator_activate")
-    browser = _the_row_of("rfb_activate")
 
     assert genau.detail
     assert (kino.description, kino.detail) == ("Kino mode", "")
     assert (origenerator.description, origenerator.detail) == (
         "Origenerator mode",
-        "Origenerator Core shares real estate with the Random Faves Browser")
+        "brings Origenerator Core to the front")
     assert genau.commands == ("genau_activate",)
     assert origenerator.commands == ("origenerator_activate",)
     assert origenerator.voice == ("origenerator", "origenerator mode")
     assert _section("Origenerator").rows[0] == origenerator
-    assert _section("Random Faves Browser").rows == (browser,)
-    assert (browser.description, browser.detail) == ("Random Faves Browser", "")
-    assert browser.commands == ("rfb_activate",)
-    assert browser.voice == ("RFB", "random faves", "random faves browser")
 
 
 def test_the_osr2_rows_say_the_cruise_control_in_words_and_the_retired_quarter_cycle_is_gone():

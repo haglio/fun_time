@@ -18,7 +18,6 @@ from .crown import Crown
 from .fun_time_funestras import FunTimeFunestra
 from .mode_plan import STARTUP_MAIN_MODE
 from .polled_files import READER_HOLD_BUDGET_S, FileStamp, file_stamp, replace_despite_readers
-from .rfb_modes import RfbMode
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +40,6 @@ class BridgeState:
     portrait: SatelliteState = field(default_factory=SatelliteState)
     landscape: SatelliteState = field(default_factory=SatelliteState)
     main_mode: MainMode = STARTUP_MAIN_MODE
-    rfb_mode: RfbMode = RfbMode.RFB
     origenerator_core_ready: bool = False
     main_favorites_filter: bool = False
     main_hud_corner: HudCorner = HudCorner.UPPER_LEFT
@@ -187,8 +185,9 @@ _LAST_SESSIONS_KEYS = {
     "active_side": ("active_funestra",),
     "active_player": ("active_funestra",),
     "osr2_player": ("osr2_funestra",),
-    "satellites_mode": ("rfb_mode",),
-    "rfb_slot": ("rfb_mode",),
+    "satellites_mode": (),
+    "rfb_slot": (),
+    "rfb_mode": (),
 }
 
 

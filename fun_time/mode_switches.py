@@ -11,12 +11,10 @@ from funestra.playlist import PlaylistItem
 
 from .bridge_records import BridgeConfig, Handler, Route, WindowOp
 from .command_value import Command
-from .dashboard_actions import ORIGENERATOR_ACTIVATE, RFB_ACTIVATE
+from .dashboard_actions import ORIGENERATOR_ACTIVATE
 from .funestra_status import GenauStatus
 from .mode_plan import MAIN_GENAU_MODE, MAIN_KINO_MODE
 from .modes import scripted_item
-from .rfb_mode import core_shows, switch_the_rfb_mode
-from .rfb_modes import RfbMode
 from .runtime_flow import apply_mode_switch
 from .shared_state import BridgeState
 
@@ -60,10 +58,24 @@ def _mode_switch(target: str, state: BridgeState, config: BridgeConfig,
     return _dispatch_mode_switch(target, state, config, [])
 
 
-def _core_picked(state: BridgeState, config: BridgeConfig,
-                 target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    state, ops = switch_the_rfb_mode(RfbMode.ORIGENERATOR, state, config, target_path)
-    return (replace(state, core_named_last=True) if core_shows(state) else state), ops
+WHAT_SAYING_IT_EARLY_SHOWS = "Origenerator is still starting"
+
+
+def core_comes_forward() -> list[WindowOp]:
+    return [
+        WindowOp(op="show_window", key="origenerator"),
+        WindowOp(op="activate_window", key="origenerator"),
+        WindowOp(op="restack_core"),
+    ]
+
+
+def _core_picked(state: BridgeState, _config: BridgeConfig,
+                 _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    if not state.origenerator_core_ready:
+        return state, [WindowOp(op="message", key=WHAT_SAYING_IT_EARLY_SHOWS,
+                                level=logging.WARNING)]
+    logger.info("Origenerator mode")
+    return replace(state, core_named_last=True), core_comes_forward()
 
 
 PLAY_IN_KINO = "kino_play"
@@ -106,6 +118,5 @@ VALUED: dict[str, Route] = {PLAY_IN_KINO: _play_in_kino, PLAY_IN_GENAU: _play_in
 
 HANDLERS: dict[str, Handler] = {
     **{cmd: partial(_mode_switch, target) for cmd, target in _MODE_SWITCH_COMMANDS.items()},
-    RFB_ACTIVATE: partial(switch_the_rfb_mode, RfbMode.RFB),
     ORIGENERATOR_ACTIVATE: _core_picked,
 }

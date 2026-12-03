@@ -44,8 +44,6 @@ from fun_time.mode_switches import (
     genau_comes_up_once_the_flick_is_whole,
 )
 from fun_time.modes import scripted_item
-from fun_time.rfb_mode import with_the_browser_in_its_place
-from fun_time.rfb_modes import RfbMode
 from fun_time.satellite_groups import send_satellite
 from fun_time.shared_state import BridgeState, SatelliteState
 from fun_time.sound_wake import READ_THE_FILES_AGAIN, listen_for_the_session
@@ -2070,7 +2068,7 @@ def test_genau_holding_its_flick_for_want_of_shapes_is_not_a_lock_of_his(tmp_pat
     flick = tmp_path / "flicks" / "made up flick.mp4"
     _show_on_genau(config, flick, locked=False)
     only_flat = _make_state(main_mode=MainMode.GENAU, genau_plays_vr=False,
-                            rfb_mode=RfbMode.ORIGENERATOR, origenerator_core_ready=True)
+                            origenerator_core_ready=True)
 
     _state, ops = dispatch_command("main_projection_none", only_flat, config)
 
@@ -2307,53 +2305,21 @@ class TestASatelliteTheAppHasNotTaken:
                                               "filter_landscape_scene_one"]
 
 
-class TestTheRandomFavesBrowsersPlace:
-    def test_origenerator_takes_the_browsers_place_and_leaves_the_funestras_alone(
-            self, tmp_path):
+class TestCorePicked:
+    def test_core_comes_to_the_front_and_leaves_the_funestras_alone(self, tmp_path):
         config = _make_config(tmp_path)
-        state, ops = dispatch_command("origenerator_activate", _up(), config)
-        assert state.rfb_mode is RfbMode.ORIGENERATOR
+        _state, ops = dispatch_command("origenerator_activate", _up(), config)
         assert [(op.op, op.key) for op in ops] == [
             ("show_window", "origenerator"),
             ("activate_window", "origenerator"),
-            ("restack_rfb", ""),
+            ("restack_core", ""),
         ]
         assert _origenerator_cmds(config) == []
         assert _cmds(config, FunTimeFunestra.PORTRAIT) == []
 
-    def test_the_browser_takes_its_place_back(self, tmp_path):
+    def test_core_still_starting_says_so(self, tmp_path):
         config = _make_config(tmp_path)
-        state, ops = dispatch_command(
-            "rfb_activate", _handed_over(rfb_mode=RfbMode.ORIGENERATOR), config)
-        assert state.rfb_mode is RfbMode.RFB
-        assert [(op.op, op.key) for op in ops] == [
-            ("hide_window", "origenerator"), ("restack_rfb", "")]
-        assert _origenerator_cmds(config) == []
-
-    def test_asking_for_the_browser_while_it_holds_the_place_brings_it_to_the_front(
-            self, tmp_path):
-        config = _make_config(tmp_path)
-        state, ops = dispatch_command("rfb_activate", _up(), config)
-        assert state.rfb_mode is RfbMode.RFB
-        assert [(op.op, op.key) for op in ops] == [
-            ("hide_window", "origenerator"), ("restack_rfb", "")]
-
-    def test_asking_for_origenerator_while_it_holds_the_place_brings_it_to_the_front(
-            self, tmp_path):
-        config = _make_config(tmp_path)
-        held, _ = dispatch_command("origenerator_activate", _up(), config)
-        state, ops = dispatch_command("origenerator_activate", held, config)
-        assert state.rfb_mode is RfbMode.ORIGENERATOR
-        assert [(op.op, op.key) for op in ops] == [
-            ("show_window", "origenerator"),
-            ("activate_window", "origenerator"),
-            ("restack_rfb", ""),
-        ]
-
-    def test_a_hosted_app_still_booting_keeps_the_browser_in_its_place(self, tmp_path):
-        config = _make_config(tmp_path)
-        state, ops = dispatch_command("origenerator_activate", BridgeState(), config)
-        assert state.rfb_mode is RfbMode.RFB
+        _state, ops = dispatch_command("origenerator_activate", BridgeState(), config)
         assert [(op.op, op.key) for op in ops] == [
             ("message", "Origenerator is still starting")]
 
@@ -2937,29 +2903,6 @@ class TestALineInTheHostedAppsWordsSaidBare:
         assert ops == [WindowOp(op=Op.IGNORED, key="on the Main Funestra")]
         assert _origenerator_cmds(config) == []
 
-    @pytest.mark.parametrize(("named_first", "line"), [
-        ("portrait_mute", "PORTRAIT_SAY:populate on"),
-        ("landscape_mute", "LANDSCAPE_SAY:populate on"),
-    ])
-    def test_picking_the_browser_after_core_takes_it_back_to_the_satellite_named_before(
-            self, tmp_path, named_first, line):
-        config = _make_config(tmp_path)
-        state = self._named(_up(), config, named_first, "origenerator_activate", "rfb_activate")
-
-        self._said_bare(state, config)
-
-        assert _origenerator_cmds(config) == [line]
-
-    def test_picking_the_browser_after_core_with_no_satellite_named_leaves_it_ignored(
-            self, tmp_path):
-        config = _make_config(tmp_path)
-        state = self._named(_up(), config, "origenerator_activate", "rfb_activate")
-
-        _state, ops = self._said_bare(state, config)
-
-        assert ops == [WindowOp(op=Op.IGNORED, key="on the Main Funestra")]
-        assert _origenerator_cmds(config) == []
-
     def test_a_pick_of_core_refused_while_it_starts_does_not_name_it(self, tmp_path):
         config = _make_config(tmp_path)
         state = self._named(BridgeState(), config, "portrait_mute", "origenerator_activate")
@@ -2967,11 +2910,6 @@ class TestALineInTheHostedAppsWordsSaidBare:
         self._said_bare(state, config)
 
         assert _origenerator_cmds(config) == ["PORTRAIT_SAY:populate on"]
-
-    def test_the_session_putting_the_browser_back_un_names_core(self):
-        named = BridgeState(rfb_mode=RfbMode.ORIGENERATOR, core_named_last=True)
-
-        assert with_the_browser_in_its_place(named).core_named_last is False
 
 
 def _lines(path: Path) -> list[str]:

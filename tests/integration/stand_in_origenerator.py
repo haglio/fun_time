@@ -36,7 +36,6 @@ STAND_IN_MAIN = textwrap.dedent(
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--fun-time", action="store_true")
-    parser.add_argument("--showing", choices=SIDES)
     parser.add_argument("--caption", default="Origenerator")
     for flag in ("--x", "--y", "--width", "--height"):
         parser.add_argument(flag, type=int, default=0)
@@ -54,8 +53,6 @@ STAND_IN_MAIN = textwrap.dedent(
     status_held_back_as_a_busy_app_would = False
     state_dir = Path(__file__).resolve().parent.parent / "state"
     offer = state_dir / "fun_time_offer.txt"
-    showing = state_dir / "fun_time_showing.txt"
-    showing_a_slideshow = args.showing
     takeover = state_dir / "fun_time_takeover.json"
 
     user32 = ctypes.WinDLL("user32")
@@ -97,7 +94,7 @@ STAND_IN_MAIN = textwrap.dedent(
         return (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
 
     def answer_a_takeover():
-        global args, status_held_back_as_a_busy_app_would, showing_a_slideshow
+        global args, status_held_back_as_a_busy_app_would
         if booted or not takeover.exists():
             return
         try:
@@ -108,8 +105,6 @@ STAND_IN_MAIN = textwrap.dedent(
         if asked.get("pid") != os.getpid():
             return
         offer.unlink(missing_ok=True)
-        showing.unlink(missing_ok=True)
-        showing_a_slideshow = None
         args, _unused = parser.parse_known_args(asked["args"])
         status_held_back_as_a_busy_app_would = True
         park_as_hosted()
@@ -118,8 +113,6 @@ STAND_IN_MAIN = textwrap.dedent(
         state_dir.mkdir(parents=True, exist_ok=True)
         offered = f"{os.getpid()} {this_process_created_at()}"
         offer.write_text(offered, encoding="utf-8")
-        if showing_a_slideshow:
-            showing.write_text(f"{offered} {showing_a_slideshow}", encoding="utf-8")
 
     def go_back_to_standalone():
         global booted

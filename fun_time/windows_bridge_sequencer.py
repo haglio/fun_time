@@ -4,14 +4,12 @@ import configparser
 import logging
 import time
 from collections.abc import Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from funestra.modes import MainMode
 
 from . import preview_marker
-from .chrome_tabs import StartupTabCloser
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_deaths import (
     FunestraDied,
@@ -25,23 +23,19 @@ from .funestra_status import (
 )
 from .hosted_origenerator import HostedApp, bring_up_the_hosted_app
 from .loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
-from .manifest import LaunchManifest, RandomFavesBrowserSettings
+from .manifest import LaunchManifest
 from .mode_plan import STARTUP_MAIN_MODE, kino_shows
 from .overlay_progress import NullProgress, ProgressReporter, StartupCancelled
-from .random_faves_browser_manifest import prepare_random_faves_browser_manifest
-from .rfb_modes import RfbMode
 from .runtime_flow import write_flag_file
 from .satellite_control import SatelliteStatus, read_satellite_status
 from .satellite_launch import SatelliteLaunch, satellite_feed
 from .session_environment import ORDINARY_SESSION, SessionEnvironment
 from .session_resume import drop_what_the_last_session_drew
 from .shared_state import BridgeState, read_shared_state, shared_state_path
-from .shortcuts import resolve_shortcut
 from .sound_wake import tell_the_sound
 from .startup_steps import timed_step
 from .win32 import (
     find_window_by_title,
-    find_windows_by_class,
     move_window,
     place_window,
     restore_window,
@@ -56,16 +50,10 @@ from .window_layout import (
     screen_layout,
 )
 from .window_names import MANAGED_WINDOWS, name_in_the_record, window_is_topmost
-from .windows_bridge_random_faves_browser import (
-    CHROME_WINDOW_CLASS,
-    close_tabs_it_did_not_open_while_it_starts,
-    launch_random_faves_browser,
-)
 from .windows_bridge_startup import (
     SATELLITE_LANDSCAPE_TITLE,
     SATELLITE_PORTRAIT_TITLE,
     GenauStart,
-    dress_as_one_of_the_sessions_windows,
     launch_main_funestra,
     launch_ui_companions,
     start_core_session,
@@ -88,9 +76,7 @@ class StartupResult:
     origenerator_pid: int = 0
     origenerator_taken_over: bool = False
     origenerator_already_open: bool = False
-    origenerator_showing_a_slideshow: bool = False
     main_mode: MainMode = STARTUP_MAIN_MODE
-    rfb_hwnd: int = 0
     hwnds_by_window: dict[str, int] = field(default_factory=dict)
 
 
@@ -111,7 +97,6 @@ class StartupWindows:
     landscape_hwnd: int
     main_funestra_hwnd: int
     dashboard_hwnd: int = 0
-    rfb_hwnd: int = 0
 
     def by_name(self) -> dict[str, int]:
         return {
@@ -119,27 +104,26 @@ class StartupWindows:
             "landscape": self.landscape_hwnd,
             "main_funestra": self.main_funestra_hwnd,
             "dashboard": self.dashboard_hwnd,
-            "rfb": self.rfb_hwnd,
         }
 
 
 def apply_topmost_bands(hwnds_by_window: dict[str, int], *, beneath: int = 0,
-                        rfb_mode: RfbMode = RfbMode.RFB) -> None:
+                        core_shows: bool = False) -> None:
     for window_name in MANAGED_WINDOWS:
         hwnd = hwnds_by_window.get(window_name, 0)
         if hwnd:
             name_in_the_record(window_name, hwnd)
-            set_always_on_top(hwnd, window_is_topmost(window_name, rfb_mode), under=beneath)
+            set_always_on_top(hwnd, window_is_topmost(window_name, core_shows=core_shows),
+                              under=beneath)
 
 
 def apply_startup_window_state(
     windows: StartupWindows,
     *,
     beneath: int = 0,
-    rfb_mode: RfbMode = RfbMode.RFB,
 ) -> dict[str, int]:
     hwnds_by_window = windows.by_name()
-    apply_topmost_bands(hwnds_by_window, beneath=beneath, rfb_mode=rfb_mode)
+    apply_topmost_bands(hwnds_by_window, beneath=beneath)
     return hwnds_by_window
 
 
@@ -147,19 +131,15 @@ def apply_startup_window_state(
 class _LaunchedChildren:
     pids: list[int] = field(default_factory=list)
     funestras: list[LaunchedFunestra] = field(default_factory=list)
-    rfb_hwnd: int = 0
-    rfb_tab_closer: StartupTabCloser | None = None
     dashboard_pid: int = 0
     origenerator_pid: int = 0
     origenerator_taken_over: bool = False
     origenerator_already_open: bool = False
-    origenerator_showing_a_slideshow: bool = False
 
     def hosts(self, app: HostedApp) -> int:
         self.origenerator_pid = app.pid
         self.origenerator_already_open = app.already_open
         self.origenerator_taken_over = app.taken_over
-        self.origenerator_showing_a_slideshow = app.showing_a_slideshow
         if not app.taken_over:
             self.pids.append(app.pid)
         return app.pid
@@ -191,13 +171,9 @@ def run_startup_sequence(
             progress, launched)
     except (StartupCancelled, FunestraDied) as stopped:
         stopped.launched_pids = launched.pids
-        stopped.rfb_hwnd = launched.rfb_hwnd
         stopped.origenerator_taken_over = launched.origenerator_taken_over
         stopped.origenerator_pid = launched.origenerator_pid
         raise
-    finally:
-        if launched.rfb_tab_closer is not None:
-            launched.rfb_tab_closer.stop()
 
 
 @dataclass(frozen=True)
@@ -217,7 +193,6 @@ class _CoreSession:
     origenerator_pid: int
     origenerator_taken_over: bool
     origenerator_already_open: bool
-    origenerator_showing_a_slideshow: bool
     main_funestra_status_file: Path
 
 
@@ -344,18 +319,8 @@ def _launch_core_media(
         origenerator_pid=origenerator_pid,
         origenerator_taken_over=launched.origenerator_taken_over,
         origenerator_already_open=launched.origenerator_already_open,
-        origenerator_showing_a_slideshow=launched.origenerator_showing_a_slideshow,
         main_funestra_status_file=main_funestra_status_file,
     )
-
-
-def _start_writing_the_browsers_pages(m: LaunchManifest) -> Future:
-    beside_the_launches = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rfb-pages")
-    writing = beside_the_launches.submit(
-        prepare_random_faves_browser_manifest,
-        m.runtime.config_path, m.random_faves_browser.manifest_file)
-    beside_the_launches.shutdown(wait=False)
-    return writing
 
 
 _UNPROVEN_BANDING_DELAY_S = 1.2
@@ -428,7 +393,6 @@ def _place_the_windows_under_the_loading_screen(
     plan: WindowLayoutPlan,
     portrait_hwnd: int,
     landscape_hwnd: int,
-    rfb_hwnd: int,
     dashboard_pid: int,
 ) -> dict[str, int]:
     _place_unseen(portrait_hwnd, plan.portrait, "portrait satellite")
@@ -436,7 +400,6 @@ def _place_the_windows_under_the_loading_screen(
     logger.info("Core windows positioned, each to show once it draws")
 
     hwnds_by_window = StartupWindows(
-        rfb_hwnd=rfb_hwnd,
         portrait_hwnd=portrait_hwnd,
         landscape_hwnd=landscape_hwnd,
         main_funestra_hwnd=_the_main_funestras_window(),
@@ -465,7 +428,6 @@ def _settle_the_app_under_the_loading_screen(
             plan=plan,
             portrait_hwnd=portrait_hwnd,
             landscape_hwnd=landscape_hwnd,
-            rfb_hwnd=launched.rfb_hwnd,
             dashboard_pid=launched.dashboard_pid,
         )
 
@@ -483,7 +445,6 @@ def _run_startup_phases(
     plan = layout.plan
 
     progress.advance("services")
-    writing_the_browsers_pages = _start_writing_the_browsers_pages(m)
     core = _launch_core_media(m, layout=layout, state_dir=state_dir, launched=launched)
 
     raise_if_a_funestra_died(launched.funestras)
@@ -492,13 +453,6 @@ def _run_startup_phases(
     if not hide_windows:
         with timed_step(logger, "placing the windows"):
             hwnds_by_window = _position_windows_now(plan, env=env)
-
-    writing_the_browsers_pages.result()
-    rfb_hwnd = 0
-    the_browser_opens_once_the_rest_is_up = hide_windows
-    if not the_browser_opens_once_the_rest_is_up:
-        rfb_hwnd, launched.rfb_tab_closer = open_the_browser(m, plan, env=env)
-    launched.rfb_hwnd = rfb_hwnd
 
     progress.advance("companions")
     with timed_step(logger, "launching the dashboard and the sound companion"):
@@ -527,10 +481,8 @@ def _run_startup_phases(
         origenerator_pid=core.origenerator_pid,
         origenerator_taken_over=core.origenerator_taken_over,
         origenerator_already_open=core.origenerator_already_open,
-        origenerator_showing_a_slideshow=core.origenerator_showing_a_slideshow,
         main_mode=core.main_mode,
         hwnds_by_window=hwnds_by_window,
-        rfb_hwnd=rfb_hwnd,
     )
 
 
@@ -585,16 +537,6 @@ def wait_for_the_satellites_drawing(status_files: Sequence[Path], timeout_s: flo
     return False
 
 
-def open_the_browser(m: LaunchManifest, plan: WindowLayoutPlan, *,
-                     env: SessionEnvironment) -> tuple[int, StartupTabCloser | None]:
-    with timed_step(logger, "opening the Random Faves Browser"):
-        rfb_hwnd = _maybe_launch_random_faves_browser(m.random_faves_browser, plan, env=env)
-    if not rfb_hwnd:
-        return 0, None
-    return rfb_hwnd, close_tabs_it_did_not_open_while_it_starts(
-        rfb_hwnd, m.random_faves_browser.manifest_file)
-
-
 def _is_drawing(status: SatelliteStatus) -> bool:
     return status.image or status.position_ms > 0
 
@@ -623,48 +565,3 @@ def _wait_for_main_funestra_loaded(
 
 def _is_past_the_loading_screen_its_window_opens_on(status_file: Path) -> bool:
     return bool(read_main_funestra_status(status_file).video)
-
-
-def _maybe_launch_random_faves_browser(
-    settings: RandomFavesBrowserSettings,
-    plan: WindowLayoutPlan,
-    *,
-    env: SessionEnvironment,
-) -> int:
-    if not settings.enabled:
-        return 0
-
-    shortcut_path = settings.shortcut_path
-    manifest_file = settings.manifest_file
-
-    shortcut = resolve_shortcut(shortcut_path)
-    if not shortcut.target:
-        logger.warning("Random Faves Browser skipped: could not resolve shortcut %s", shortcut_path)
-        return 0
-
-    before_hwnds = find_windows_by_class(CHROME_WINDOW_CLASS)
-
-    result = launch_random_faves_browser(manifest_file, shortcut=shortcut)
-    if not result.should_launch:
-        logger.info("Random Faves Browser skipped: launch plan was empty")
-        return 0
-
-    new_hwnd = _wait_for_new_chrome_window(before_hwnds, timeout_ms=8000)
-    if not new_hwnd:
-        logger.warning("Random Faves Browser skipped: no new Chrome window appeared")
-        return 0
-
-    move_window(new_hwnd, plan.random_faves_browser, activate=not env.integration)
-    dress_as_one_of_the_sessions_windows(new_hwnd)
-    logger.info("Random Faves Browser positioned")
-    return new_hwnd
-
-
-def _wait_for_new_chrome_window(before: set[int], timeout_ms: int = 8000) -> int:
-    deadline = time.monotonic() + timeout_ms / 1000
-    while time.monotonic() < deadline:
-        appeared = find_windows_by_class(CHROME_WINDOW_CLASS) - before
-        if appeared:
-            return next(iter(appeared))
-        time.sleep(0.2)
-    return 0

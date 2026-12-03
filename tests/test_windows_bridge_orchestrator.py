@@ -33,6 +33,7 @@ from fun_time import (
 )
 from fun_time.command_dispatch import dispatch_command
 from fun_time.config import load_config
+from fun_time.core_placeholder import NO_PLACEHOLDER
 from fun_time.crown import Crown
 from fun_time.dashboard_actions import REFERENCE_OPEN_FILENAME
 from fun_time.dashboard_app import load_dashboard_app_config
@@ -75,7 +76,6 @@ from fun_time.overlay_progress import (
     ready_file_for,
 )
 from fun_time.raising_the_loading_screen import open_the_loading_screen
-from fun_time.rfb_modes import RfbMode
 from fun_time.session_end import SESSION_END_MARKER, force_quit_marker_path
 from fun_time.session_ending import TheControls, silence_the_funestras, stop_everything
 from fun_time.session_environment import ORDINARY_SESSION, SessionEnvironment
@@ -97,7 +97,6 @@ from fun_time.shared_state import (
     shared_state_path,
     write_shared_state,
 )
-from fun_time.shortcuts import Shortcut
 from fun_time.sound_wake import READ_THE_FILES_AGAIN, listen_for_the_session
 from fun_time.state_file_names import PREFIX, RETIRED_PREFIX
 from fun_time.unlogged_messages import UNLOGGED_MESSAGE_PORT_FILENAME
@@ -131,13 +130,19 @@ from fun_time.windows_bridge_orchestrator import (
     write_pids_file,
 )
 from fun_time.windows_bridge_sequencer import StartupResult
-from tests.fun_time_window_fakes import HOSTED_HWND, HOSTED_PID, RFB_HWND, lookup_hosted
+from tests.fun_time_window_fakes import HOSTED_HWND, HOSTED_PID, lookup_hosted
 from tests.hosted_shows import an_app_that_opens_each_slideshow_asked_of_it
 from tests.loading_screen_beats import heard_from_again_once_stale
 from tests.sleeps import sleeps_in
 from tests.test_windows_bridge_dispatch_loop import make_config
 
 pytestmark = pytest.mark.usefixtures("hosted_origenerator")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_placeholder_stands_over_cores_place():
+    with patch.object(windows_bridge_orchestrator, "stand_unseen_over", return_value=NO_PLACEHOLDER):
+        yield
 
 
 def _a_session(**kwargs) -> SessionOver:
@@ -486,7 +491,7 @@ def _recorded_children(**overrides: ChildProcess) -> dict[str, ChildProcess]:
 class TestClosingIsOpeningInReverse:
     HWNDS: ClassVar[dict] = {"main_funestra": 11, "portrait": 22, "landscape": 33, "dashboard": 44}
 
-    def _close(self, tmp_path, *, rfb_hwnd: int, show_overlays: bool = True,
+    def _close(self, tmp_path, *, show_overlays: bool = True,
                children: dict[str, ChildProcess] | None = None,
                windows_by_pid: dict[int, set[int]] | None = None) -> list:
         events: list = []
@@ -502,37 +507,37 @@ class TestClosingIsOpeningInReverse:
                 state_dir=tmp_path,
                 manifest=SimpleNamespace(layout=None, runtime=SimpleNamespace(sibling_checkouts=""))),
             hotkeys=None,
-            result=SimpleNamespace(rfb_hwnd=rfb_hwnd, hwnds_by_window=dict(self.HWNDS)),
+            result=SimpleNamespace(hwnds_by_window=dict(self.HWNDS)),
             children=children or {}, show_overlays=show_overlays)
         placeholder = MagicMock(hwnd=55)
         placeholder.take_it_down.side_effect = lambda: events.append("placeholder down")
-        with patch.object(windows_bridge_orchestrator, "screen_layout",
-                          return_value=SimpleNamespace(plan=SimpleNamespace(random_faves_browser="rect"))), \
-             patch.object(windows_bridge_orchestrator, "stand_unseen_over", return_value=placeholder), \
-             patch.object(windows_bridge_orchestrator, "restore_window",
-                          side_effect=lambda hwnd, **_kw: events.append(("shown", hwnd))), \
-             patch.object(windows_bridge_orchestrator, "close_window",
-                          side_effect=lambda hwnd: events.append(("browser closed", hwnd))), \
-             patch.object(windows_bridge_orchestrator, "hide_window",
-                          side_effect=lambda hwnd: events.append(("hidden", hwnd))), \
-             patch.object(windows_bridge_orchestrator, "windows_of_process",
-                          side_effect=lambda pid: windows_by_pid.get(pid, set())), \
-             patch.object(windows_bridge_orchestrator, "closing_screen_on_the_monitors",
-                          side_effect=closing_screen), \
-             ending.closing_screen(None, ""):
+        with (patch.object(windows_bridge_orchestrator, "screen_layout",
+                          return_value=SimpleNamespace(plan=SimpleNamespace(core_place="rect"))),
+              patch.object(windows_bridge_orchestrator, "stand_unseen_over",
+                          side_effect=lambda rect, **_kw: events.append(("stood over", rect))
+                          or placeholder),
+              patch.object(windows_bridge_orchestrator, "restore_window",
+                          side_effect=lambda hwnd, **_kw: events.append(("shown", hwnd))),
+              patch.object(windows_bridge_orchestrator, "hide_window",
+                          side_effect=lambda hwnd: events.append(("hidden", hwnd))),
+              patch.object(windows_bridge_orchestrator, "windows_of_process",
+                          side_effect=lambda pid: windows_by_pid.get(pid, set())),
+              patch.object(windows_bridge_orchestrator, "closing_screen_on_the_monitors",
+                          side_effect=closing_screen),
+              ending.closing_screen(None, "")):
             events.append("the children end")
         return events
 
-    def test_the_browser_closes_under_its_placeholder_then_everything_else_goes_at_once(self, tmp_path):
-        assert self._close(tmp_path, rfb_hwnd=88888) == [
-            ("shown", 55), ("browser closed", 88888), "closing screen up",
+    def test_cores_place_is_covered_then_everything_else_goes_at_once(self, tmp_path):
+        assert self._close(tmp_path) == [
+            ("stood over", "rect"), ("shown", 55), "closing screen up",
             ("hidden", 11), ("hidden", 22), ("hidden", 33), ("hidden", 44), ("hidden", 55),
             "the children end", "placeholder down"]
 
     def test_every_other_window_of_the_session_goes_with_them(self, tmp_path):
         hotkey_reference, satellite_dialog = 4401, 3301
         events = self._close(
-            tmp_path, rfb_hwnd=0,
+            tmp_path,
             children=_recorded_children(dashboard_pid=ChildProcess(pid=600, created_at=1),
                                         landscape_pid=ChildProcess(pid=500, created_at=1)),
             windows_by_pid={600: {44, hotkey_reference}, 500: {satellite_dialog}})
@@ -542,17 +547,10 @@ class TestClosingIsOpeningInReverse:
         assert ("hidden", satellite_dialog) in hidden_before_the_children_end
         assert events.count(("hidden", 44)) == 1
 
-    def test_a_session_with_no_browser_puts_up_no_placeholder(self, tmp_path):
-        events = self._close(tmp_path, rfb_hwnd=0)
+    def test_with_no_closing_screen_no_placeholder_is_stood(self, tmp_path):
+        events = self._close(tmp_path, show_overlays=False)
 
-        assert ("shown", 55) not in events
-        assert not any(event[0] == "browser closed" for event in events if isinstance(event, tuple))
-
-    def test_with_no_closing_screen_the_browser_still_closes(self, tmp_path):
-        events = self._close(tmp_path, rfb_hwnd=88888, show_overlays=False)
-
-        assert ("browser closed", 88888) in events
-        assert "closing screen up" not in events
+        assert events == ["the children end"]
 
 
 class TestTheHeadsetSleepsAsTheQuitBegins:
@@ -777,80 +775,6 @@ class TestRunPythonOrchestratedBridge:
         assert 700 in killed_pids
 
 
-    def test_lets_the_browser_pages_read_the_live_omnipause_state(self, cfg_factory, tmp_path):
-        cfg = load_config(cfg_factory())
-        manifest_path = write_windows_bridge_manifest(
-            cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
-        )
-
-        fake_proc = MagicMock()
-        fake_proc.wait.return_value = 0
-
-        with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                   side_effect=lambda **kwargs: _fake_startup_result()), \
-             patch("fun_time.windows_bridge_orchestrator.subprocess.Popen", return_value=fake_proc), \
-             patch("fun_time.windows_bridge_orchestrator.kill_process_tree"), \
-             patch("fun_time.windows_bridge_orchestrator.DispatchLoopRunner") as mock_runner, \
-             patch("fun_time.windows_bridge_orchestrator.serve_loopback") as mock_serve:
-            _a_session(
-                manifest_path=manifest_path, ahk_exe="ahk.exe", hotkey_script="hotkeys.ahk",
-                state_dir=tmp_path / "state", project_dir=tmp_path,
-            )
-
-        omni_paused = mock_serve.call_args.kwargs["omni_paused"]
-        mock_runner.return_value.answering.state = BridgeState(omni_paused=True)
-        assert omni_paused() is True
-        mock_runner.return_value.answering.state = BridgeState(omni_paused=False)
-        assert omni_paused() is False
-
-    def test_a_session_with_its_own_browser_window_runs_the_slideshow_on_it(self, cfg_factory, tmp_path):
-        cfg = load_config(cfg_factory())
-        manifest_path = write_windows_bridge_manifest(
-            cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
-        )
-        fake_proc = MagicMock()
-        fake_proc.wait.return_value = 0
-
-        with (
-            patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                  side_effect=lambda **kwargs: replace(_fake_startup_result(), rfb_hwnd=55555)),
-            patch("fun_time.windows_bridge_orchestrator.subprocess.Popen", return_value=fake_proc),
-            patch("fun_time.windows_bridge_orchestrator.kill_process_tree"),
-            patch("fun_time.windows_bridge_orchestrator.rfb_slideshow_on") as slideshow_on,
-            patch("fun_time.windows_bridge_orchestrator.DispatchLoopRunner") as mock_runner,
-        ):
-            _a_session(
-                manifest_path=manifest_path, ahk_exe="ahk.exe", hotkey_script="hotkeys.ahk",
-                state_dir=tmp_path / "state", project_dir=tmp_path,
-            )
-
-        slideshow_on.assert_called_once_with(55555)
-        assert mock_runner.call_args.args[2].rfb_slideshow is slideshow_on.return_value
-
-    def test_a_session_without_a_browser_window_has_no_slideshow(self, cfg_factory, tmp_path):
-        cfg = load_config(cfg_factory())
-        manifest_path = write_windows_bridge_manifest(
-            cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
-        )
-        fake_proc = MagicMock()
-        fake_proc.wait.return_value = 0
-
-        with (
-            patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                  side_effect=lambda **kwargs: _fake_startup_result()),
-            patch("fun_time.windows_bridge_orchestrator.subprocess.Popen", return_value=fake_proc),
-            patch("fun_time.windows_bridge_orchestrator.kill_process_tree"),
-            patch("fun_time.windows_bridge_orchestrator.rfb_slideshow_on") as slideshow_on,
-            patch("fun_time.windows_bridge_orchestrator.DispatchLoopRunner") as mock_runner,
-        ):
-            _a_session(
-                manifest_path=manifest_path, ahk_exe="ahk.exe", hotkey_script="hotkeys.ahk",
-                state_dir=tmp_path / "state", project_dir=tmp_path,
-            )
-
-        slideshow_on.assert_not_called()
-        assert mock_runner.call_args.args[2].rfb_slideshow is None
-
     def test_every_session_watches_for_clicks_into_text_fields(self, cfg_factory, tmp_path):
         manifest_path = write_windows_bridge_manifest(
             load_config(cfg_factory()), tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
@@ -860,7 +784,7 @@ class TestRunPythonOrchestratedBridge:
 
         with (
             patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                  side_effect=lambda **kwargs: replace(_fake_startup_result(), rfb_hwnd=0)),
+                  side_effect=lambda **kwargs: _fake_startup_result()),
             patch("fun_time.windows_bridge_orchestrator.subprocess.Popen", return_value=fake_proc),
             patch("fun_time.windows_bridge_orchestrator.kill_process_tree"),
             patch("fun_time.windows_bridge_orchestrator.DispatchLoopRunner") as mock_runner,
@@ -1160,43 +1084,6 @@ class TestLoadingScreenLifecycle:
 
         assert runner.call_args.kwargs["env"] == env
 
-    def test_the_dispatch_loop_is_handed_the_browser_shortcut_the_manifest_names(
-        self, cfg_factory, tmp_path,
-    ):
-        cfg = load_config(cfg_factory({"random_faves_browser": {
-            "enabled": True,
-            "profile_name": "Profile 9",
-            "shortcut_path": str(tmp_path / "browser.lnk"),
-        }}))
-        manifest_path = write_windows_bridge_manifest(
-            cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
-        )
-        fake_ahk_proc = MagicMock()
-        fake_ahk_proc.wait.return_value = 0
-        shortcut = Shortcut(target=r"C:\Browser\browser.exe", work_dir=r"C:\Browser",
-                            arguments='--profile-directory="Profile 9"')
-
-        with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                   return_value=_fake_startup_result()), \
-             patch("fun_time.windows_bridge_orchestrator.subprocess.Popen",
-                   return_value=fake_ahk_proc), \
-             patch("fun_time.windows_bridge_orchestrator.resolve_shortcut",
-                   return_value=shortcut) as resolve, \
-             patch("fun_time.windows_bridge_orchestrator.DispatchLoopRunner") as runner, \
-             patch("fun_time.windows_bridge_orchestrator.kill_process_tree"):
-            _a_session(
-                manifest_path=manifest_path,
-                ahk_exe="ahk.exe",
-                hotkey_script="hotkeys.ahk",
-                state_dir=tmp_path / "state",
-                project_dir=tmp_path,
-                env=SessionEnvironment(integration=True, show_overlays=False),
-            )
-
-        resolve.assert_called_once_with(
-            LaunchManifest.read(manifest_path).random_faves_browser.shortcut_path)
-        assert runner.call_args.args[2].rfb_shortcut == shortcut
-
     @pytest.mark.parametrize("already_open", [True, False])
     def test_the_dispatch_loop_is_told_whether_the_hosted_app_was_already_open(
         self, cfg_factory, tmp_path, already_open,
@@ -1225,35 +1112,6 @@ class TestLoadingScreenLifecycle:
             )
 
         assert runner.call_args.args[2].origenerator_already_open is already_open
-
-    @pytest.mark.parametrize("showing_a_slideshow", [True, False])
-    def test_the_dispatch_loop_is_told_whether_the_hosted_app_was_showing_a_slideshow(
-        self, cfg_factory, tmp_path, showing_a_slideshow,
-    ):
-        cfg = load_config(cfg_factory())
-        manifest_path = write_windows_bridge_manifest(
-            cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
-        )
-        fake_ahk_proc = MagicMock()
-        fake_ahk_proc.wait.return_value = 0
-
-        with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                   return_value=replace(_fake_startup_result(),
-                                        origenerator_showing_a_slideshow=showing_a_slideshow)), \
-             patch("fun_time.windows_bridge_orchestrator.subprocess.Popen",
-                   return_value=fake_ahk_proc), \
-             patch("fun_time.windows_bridge_orchestrator.DispatchLoopRunner") as runner, \
-             patch("fun_time.windows_bridge_orchestrator.kill_process_tree"):
-            _a_session(
-                manifest_path=manifest_path,
-                ahk_exe="ahk.exe",
-                hotkey_script="hotkeys.ahk",
-                state_dir=tmp_path / "state",
-                project_dir=tmp_path,
-                env=SessionEnvironment(integration=True, show_overlays=False),
-            )
-
-        assert runner.call_args.args[2].origenerator_showing_a_slideshow is showing_a_slideshow
 
 
 class TestKeepingTheHostedApp:
@@ -1572,7 +1430,7 @@ def _run_a_session(cfg_factory, tmp_path, run: SessionRun | None = None):
          patch("fun_time.windows_bridge_orchestrator.process_started",
                side_effect=lambda pid: pid * 10), \
          patch("fun_time.windows_bridge_orchestrator.close_window",
-               side_effect=lambda hwnd: events.append("close_browser")), \
+               side_effect=lambda hwnd: events.append("close_window")), \
          patch("fun_time.windows_bridge_orchestrator.kill_process_tree", side_effect=end):
         _a_session(
             manifest_path=manifest_path,
@@ -2050,7 +1908,7 @@ def _cancel_a_launch_arriving_from_vr(config_path, tmp_path, *, word, popen=None
         before(state_dir)
 
     with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-               side_effect=StartupCancelled(launched_pids=[300], rfb_hwnd=0)), \
+               side_effect=StartupCancelled(launched_pids=[300])), \
          patch("fun_time.windows_bridge_orchestrator.subprocess.Popen", side_effect=popen), \
          patch("fun_time.windows_bridge_orchestrator.wait_for_window_by_title",
                return_value=0), \
@@ -2182,15 +2040,13 @@ class TestStartupCancellation:
             return fake_ahk_proc
 
         def cancel_sequence(**kwargs):
-            raise StartupCancelled(launched_pids=[300, 400, 200], rfb_hwnd=1234)
+            raise StartupCancelled(launched_pids=[300, 400, 200])
 
         killed: list[int] = []
-        closed: list[int] = []
 
         with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence", side_effect=cancel_sequence), \
              patch("fun_time.windows_bridge_orchestrator.subprocess.Popen", side_effect=fake_popen), \
              patch("fun_time.windows_bridge_orchestrator.kill_process_tree", side_effect=killed.append), \
-             patch("fun_time.windows_bridge_orchestrator.close_window", side_effect=closed.append), \
              patch("fun_time.windows_bridge_orchestrator.DispatchLoopRunner") as mock_runner:
             ended = _a_session(
                 manifest_path=manifest_path, ahk_exe="ahk.exe", hotkey_script="hotkeys.ahk",
@@ -2199,7 +2055,6 @@ class TestStartupCancellation:
 
         assert ended == SessionOver(0)
         assert {300, 400, 200} <= set(killed)
-        assert 1234 in closed
         assert len([c for c in popen_cmds if "ahk.exe" in str(c)]) == 1
         assert (state_dir / "ahk_cmd.txt").read_text(encoding="utf-8") == "exit"
         fake_ahk_proc.wait.assert_called()
@@ -2219,18 +2074,16 @@ class TestStartupCancellation:
             events.append("loading screen down")
 
         with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                   side_effect=StartupCancelled(launched_pids=[300, 200], rfb_hwnd=1234)), \
+                   side_effect=StartupCancelled(launched_pids=[300, 200])), \
              patch("fun_time.windows_bridge_orchestrator.subprocess.Popen"), \
              patch("fun_time.windows_bridge_orchestrator.kill_process_tree",
                    side_effect=lambda pid: events.append(f"kill:{pid}")), \
-             patch("fun_time.windows_bridge_orchestrator.close_window",
-                   side_effect=lambda hwnd: events.append("close_browser")), \
              patch.object(PhaseProgress, "finish", finished):
             _a_session(manifest_path=manifest_path, ahk_exe="ahk.exe",
                        hotkey_script="hotkeys.ahk", state_dir=tmp_path / "state",
                        project_dir=tmp_path)
 
-        assert events == ["kill:300", "kill:200", "close_browser", "loading screen down"]
+        assert events == ["kill:300", "kill:200", "loading screen down"]
 
     def test_a_part_slow_to_end_does_not_let_the_loading_screen_take_itself_down(
             self, cfg_factory, tmp_path):
@@ -2245,11 +2098,10 @@ class TestStartupCancellation:
                     state_dir / PROGRESS_FILENAME, stale_after_s=STALE_TIMEOUT_S))
 
         with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
-                   side_effect=StartupCancelled(launched_pids=[300, 200], rfb_hwnd=0)), \
+                   side_effect=StartupCancelled(launched_pids=[300, 200])), \
              patch("fun_time.windows_bridge_orchestrator.subprocess.Popen"), \
              patch("fun_time.windows_bridge_orchestrator.kill_process_tree",
-                   side_effect=the_main_funestra_takes_its_time), \
-             patch("fun_time.windows_bridge_orchestrator.close_window"):
+                   side_effect=the_main_funestra_takes_its_time):
             _a_session(manifest_path=manifest_path, ahk_exe="ahk.exe",
                        hotkey_script="hotkeys.ahk", state_dir=state_dir, project_dir=tmp_path)
 
@@ -2704,7 +2556,6 @@ class TestPostLoadingWindowState:
         result_with_hwnds = StartupResult(
             main_funestra_pid=200, portrait_pid=300, landscape_pid=400,
             dashboard_pid=500, audio_pid=700,
-                rfb_hwnd=55555,
         )
 
         fake_ahk_proc = MagicMock()
@@ -2739,7 +2590,7 @@ class TestPostLoadingWindowState:
             )
 
         promoted = [h for h, v in topmost_calls if v]
-        assert {DASH_HWND, 2020, 3030, 4040, 55555} <= set(promoted), (
+        assert {DASH_HWND, 2020, 3030, 4040} <= set(promoted), (
             f"Wrong promotions: {topmost_calls}"
         )
 
@@ -3302,13 +3153,13 @@ class TestTheSatellitesAreWaitedForOnceOrigeneratorHasThem:
             activate_origenerator=lambda *, wait_for_the_app: events.append(
                 "Origenerator took the Satellites"),
             answering=SimpleNamespace(
-                state=SimpleNamespace(rfb_mode=RfbMode.RFB),
                 config=SimpleNamespace(origenerator=SimpleNamespace(
                     status_file=tmp_path / "origenerator_status.txt"))),
             window_work=SimpleNamespace(windows=SimpleNamespace(
                 pids=SimpleNamespace(origenerator=0))),
             satellites_status_files=lambda: [
                 tmp_path / "portrait_status.txt", tmp_path / "landscape_status.txt"],
+            core_holds_its_place=lambda: True,
         )
 
         def wait(status_files, _timeout_s):
@@ -3337,6 +3188,16 @@ class TestTheSatellitesAreWaitedForOnceOrigeneratorHasThem:
         assert "A Satellite drew nothing within 25s of Origenerator taking it" in caplog.text
 
 
+class _APlaceholderThatSaysWhatItDoes:
+    hwnd = 0
+
+    def __init__(self, events: list[str]) -> None:
+        self.events = events
+
+    def take_it_down(self) -> None:
+        self.events.append("placeholder down")
+
+
 class TestARoomLeftInOrigeneratorMode:
     def _run(self, cfg_factory, tmp_path, *, the_app_answers: bool) -> list[str]:
         return self._session(cfg_factory, tmp_path, the_app_answers=the_app_answers)[0]
@@ -3349,7 +3210,6 @@ class TestARoomLeftInOrigeneratorMode:
         )
         manifest = LaunchManifest.read(manifest_path)
         state_dir = tmp_path / "state"
-        write_shared_state(shared_state_path(state_dir), BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
         if not the_app_answers:
             Path(manifest.commands.origenerator_status_file).unlink()
 
@@ -3362,21 +3222,18 @@ class TestARoomLeftInOrigeneratorMode:
         def fake_popen(cmd, **kwargs):
             return fake_loading_proc if "loading_screen" in str(cmd) else fake_ahk_proc
 
-        def the_post_loading_pass(_result, *, rfb_mode=RfbMode.RFB, **_kwargs):
-            events.append(f"post-loading pass with {rfb_mode} in the browser's place")
-            return {"rfb": RFB_HWND}
-
-        def a_band(hwnd, on, **_kwargs):
-            if hwnd == RFB_HWND:
-                events.append("rfb in the band" if on else "rfb out of the band")
+        def stand_over(rect, **_kwargs):
+            events.append(f"placeholder up over {rect}")
+            return _APlaceholderThatSaysWhatItDoes(events)
 
         with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
                    return_value=_fake_startup_result()), \
              patch("fun_time.windows_bridge_orchestrator.subprocess.Popen",
                    side_effect=fake_popen), \
              patch("fun_time.windows_bridge_orchestrator._fix_post_loading_windows",
-                   side_effect=the_post_loading_pass), \
-             patch("fun_time.windows_bridge_sequencer.set_always_on_top", side_effect=a_band), \
+                   return_value={}), \
+             patch("fun_time.windows_bridge_orchestrator.stand_unseen_over",
+                   side_effect=stand_over), \
              patch("fun_time.windows_bridge_orchestrator.release_the_funestras"), \
              patch("fun_time.runtime_flow.append_command",
                    side_effect=an_app_that_opens_each_slideshow_asked_of_it(
@@ -3392,17 +3249,40 @@ class TestARoomLeftInOrigeneratorMode:
             )
         return events, over
 
-    def test_the_app_is_shown_with_the_browser_under_origenerator(self, cfg_factory, tmp_path):
-        events = self._run(cfg_factory, tmp_path, the_app_answers=True)
+    def _reveal(self, cfg_factory, tmp_path, *, core_holds_its_place: bool):
+        manifest = LaunchManifest.read(write_windows_bridge_manifest(
+            load_config(cfg_factory()), tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME))
+        events: list[str] = []
+        loading_screen = MagicMock(progress_file=tmp_path / "progress.txt")
+        loading_screen.take_it_down.side_effect = lambda: events.append("loading screen gone")
 
-        assert "post-loading pass with origenerator in the browser's place" in events
-        assert "rfb out of the band" in events
-        assert "rfb in the band" not in events
+        def stand_over(rect, **_kwargs):
+            events.append("placeholder up")
+            return _APlaceholderThatSaysWhatItDoes(events)
 
-    def test_the_bands_are_set_again_once_the_loading_screen_has_gone(self, cfg_factory, tmp_path):
-        events = self._run(cfg_factory, tmp_path, the_app_answers=True)
+        with patch.object(windows_bridge_orchestrator, "stand_unseen_over", side_effect=stand_over), \
+             patch.object(windows_bridge_orchestrator, "_fix_post_loading_windows", return_value={}), \
+             patch.object(windows_bridge_orchestrator, "seat_the_secondary_monitor"), \
+             patch.object(windows_bridge_orchestrator, "release_the_funestras"), \
+             patch.object(windows_bridge_orchestrator, "release_the_headset"), \
+             patch.object(windows_bridge_orchestrator,
+                          "_band_again_after_the_overlay_hands_activation_on"):
+            placeholder = windows_bridge_orchestrator._reveal_the_app(
+                _fake_startup_result(), manifest=manifest, loading_screen=loading_screen,
+                before_the_loading_screen_goes=lambda: core_holds_its_place)
+        return events, placeholder
 
-        assert events.index("loading screen gone") < events.index("rfb out of the band")
+    def test_cores_place_is_covered_before_the_loading_screen_goes_while_core_is_not_ready(
+            self, cfg_factory, tmp_path):
+        events, placeholder = self._reveal(cfg_factory, tmp_path, core_holds_its_place=False)
+
+        assert events == ["placeholder up", "loading screen gone"]
+        assert isinstance(placeholder, _APlaceholderThatSaysWhatItDoes)
+
+    def test_a_core_already_in_its_place_needs_no_cover(self, cfg_factory, tmp_path):
+        events, placeholder = self._reveal(cfg_factory, tmp_path, core_holds_its_place=True)
+
+        assert (events, placeholder) == (["loading screen gone"], NO_PLACEHOLDER)
 
     def test_the_slideshows_are_asked_for_before_the_loading_screen_comes_down(self, cfg_factory, tmp_path):
         events = self._run(cfg_factory, tmp_path, the_app_answers=True)

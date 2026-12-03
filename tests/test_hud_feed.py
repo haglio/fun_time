@@ -134,7 +134,7 @@ class TestHudPublishing:
         assert (portrait.facts.crowned, portrait.facts.has_osr2) == (True, True)
         assert portrait.rows == hud_rows(HudKind.SATELLITE, portrait.facts)
 
-    def test_core_hidden_behind_the_browser_shows_its_job_queue_on_the_satellites_hud(self, tmp_path):
+    def test_core_not_yet_in_its_place_shows_its_job_queue_on_the_satellites_hud(self, tmp_path):
         feed = make_feed(tmp_path, config=make_config(tmp_path))
         foot = PaintedFoot(file=str(tmp_path / "origenerator_portrait_hud_foot_a1.png"),
                            width=200, height=40, stamp="a1",

@@ -24,7 +24,7 @@ A_PLAN_PARSED_BUT_NEVER_PLACED = WindowLayoutPlan(
     portrait=WindowRect(2560, 3, 1440, 1720),
     landscape=WindowRect(2560, 1723, 1440, 1720),
     dashboard=WindowRect(0, 0, 854, 208),
-    random_faves_browser=WindowRect(0, 208, 854, 1202),
+    core_place=WindowRect(0, 208, 854, 1202),
 )
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]

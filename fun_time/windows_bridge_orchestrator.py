@@ -11,7 +11,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Future
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
@@ -25,13 +25,12 @@ from voice_core.whisper_reader import WhisperReader
 
 from . import preview_marker
 from .append_only import append_line
-from .browser_placeholder import BrowserPlaceholder, stand_unseen_over
 from .calls_in_turn import AtOnce
 from .checkout_overrides import sibling_checkouts_kwargs
 from .child_launch import no_child_log, no_console_window
-from .chrome_tabs import StartupTabCloser
 from .command_bell import ring as ring_the_bell
 from .config import load_config
+from .core_placeholder import NO_PLACEHOLDER, CorePlaceholder, stand_unseen_over
 from .crown import majority_now
 from .dashboard_actions import REFERENCE_OPEN_FILENAME
 from .desktop_session import (
@@ -94,8 +93,6 @@ from .overlay_progress import (
 from .process_identity import NAMER
 from .process_tree import kill_process_tree
 from .raising_the_loading_screen import OFF_THE_MONITORS_WAIT_S, RaisedLoadingScreen
-from .rfb_modes import RfbMode
-from .rfb_slideshow import rfb_slideshow_on
 from .session_end import (
     describe_session_end,
     force_quit_asked,
@@ -125,7 +122,6 @@ from .session_handoff import (
     release_the_headset,
 )
 from .shared_state import read_shared_state, shared_state_path
-from .shortcuts import Shortcut, resolve_shortcut
 from .standalone_origenerator import RELEASE
 from .state_file_names import take_up_the_retired_state_file_names
 from .unlogged_messages import UNLOGGED_MESSAGE_PORT_FILENAME
@@ -145,7 +141,6 @@ from .win32 import (
 from .win32_events import ForegroundPicks, PressAndCaretWatch
 from .win32_process import is_process_alive
 from .window_layout import SecondaryMonitorRects, screen_layout, secondary_monitor_rects
-from .window_names import window_is_topmost
 from .window_waits import THE_LOOPS_THREAD
 from .windows_bridge_dispatch_loop import (
     DispatchLoopRunner,
@@ -160,7 +155,6 @@ from .windows_bridge_sequencer import (
     StartupWindows,
     apply_startup_window_state,
     apply_topmost_bands,
-    open_the_browser,
     release_the_funestras,
     run_startup_sequence,
     wait_for_the_satellites_drawing,
@@ -445,7 +439,6 @@ def _take_down_the_startup(
         if not see_the_hosted_app_out(state_dir, child, taken.command_file,
                                       keep=False, taken_over=True):
             kill_recorded_child(child)
-    close_window(launched.rfb_hwnd)
     if back_to is not None:
         turn_back(state_dir, back_to, sibling_checkouts=launch.manifest.runtime.sibling_checkouts,
                   wait_for_it=True)
@@ -519,12 +512,8 @@ def hide_them_at_once(hwnds: Sequence[int]) -> None:
             hide_window(hwnd)
 
 
-_NO_PLACEHOLDER = BrowserPlaceholder(None, 0)
-
-
 def _fix_post_loading_windows(result: StartupResult, *, overlay_hwnd: int = 0,
-                              rfb_mode: RfbMode = RfbMode.RFB,
-                              placeholder: BrowserPlaceholder = _NO_PLACEHOLDER) -> dict[str, int]:
+                              placeholder: CorePlaceholder = NO_PLACEHOLDER) -> dict[str, int]:
     dash_hwnd = 0
     if result.dashboard_pid:
         dash_hwnd = find_window_by_pid(result.dashboard_pid)
@@ -538,13 +527,11 @@ def _fix_post_loading_windows(result: StartupResult, *, overlay_hwnd: int = 0,
     landscape_hwnd = _a_funestra_not_yet_shown(result.landscape_pid, SATELLITE_LANDSCAPE_TITLE)
     hwnds_by_window = apply_startup_window_state(
         StartupWindows(
-            rfb_hwnd=result.rfb_hwnd,
             portrait_hwnd=portrait_hwnd,
             landscape_hwnd=landscape_hwnd,
             main_funestra_hwnd=main_funestra_hwnd,
             dashboard_hwnd=dash_hwnd),
         beneath=overlay_hwnd,
-        rfb_mode=rfb_mode,
     )
     logger.info("Post-loading window state corrected")
     _show_them_at_once((main_funestra_hwnd, portrait_hwnd, landscape_hwnd, placeholder.hwnd))
@@ -632,49 +619,36 @@ def seat_the_secondary_monitor(manifest: LaunchManifest, hwnds_by_window: dict[s
                    calls=AtOnce()).seat(rects(majority=most))
 
 
-@dataclass(frozen=True)
-class OpenedBrowser:
-    hwnd: int = 0
-    tab_closer: StartupTabCloser | None = None
-
-
 def _reveal_the_app(
     result: StartupResult,
     *,
     manifest: LaunchManifest,
     loading_screen: RaisedLoadingScreen,
-    before_the_loading_screen_goes: Callable[[], RfbMode] = lambda: RfbMode.RFB,
-    env: SessionEnvironment = ORDINARY_SESSION,
-) -> OpenedBrowser:
-    rfb_mode = before_the_loading_screen_goes()
-    plan = screen_layout(manifest.layout).plan
-    placeholder = (stand_unseen_over(plan.random_faves_browser,
-                                     sibling_checkouts=manifest.runtime.sibling_checkouts)
-                   if manifest.random_faves_browser.enabled else _NO_PLACEHOLDER)
+    before_the_loading_screen_goes: Callable[[], bool] = lambda: False,
+) -> CorePlaceholder:
+    core_holds_its_place = before_the_loading_screen_goes()
+    placeholder = NO_PLACEHOLDER if core_holds_its_place else _cover_cores_place(manifest)
     loading_screen.progress.advance("finalizing")
 
     hwnds_by_window = _fix_post_loading_windows(
-        result, overlay_hwnd=loading_screen.visible_window(), rfb_mode=rfb_mode,
-        placeholder=placeholder)
+        result, overlay_hwnd=loading_screen.visible_window(), placeholder=placeholder)
     seat_the_secondary_monitor(manifest, hwnds_by_window)
 
     loading_screen.take_it_down()
 
     release_the_funestras(manifest, result.main_mode)
     release_the_headset(loading_screen.progress_file.parent)
-    _band_again_after_the_overlay_hands_activation_on(hwnds_by_window, rfb_mode)
-    try:
-        rfb_hwnd, tab_closer = open_the_browser(manifest, plan, env=env)
-        if rfb_hwnd:
-            set_always_on_top(rfb_hwnd, window_is_topmost("rfb", rfb_mode), under=placeholder.hwnd)
-    finally:
-        placeholder.take_it_down()
-    return OpenedBrowser(rfb_hwnd, tab_closer)
+    _band_again_after_the_overlay_hands_activation_on(hwnds_by_window)
+    return placeholder
 
 
-def _band_again_after_the_overlay_hands_activation_on(
-        hwnds_by_window: dict[str, int], rfb_mode: RfbMode) -> None:
-    apply_topmost_bands(hwnds_by_window, rfb_mode=rfb_mode)
+def _cover_cores_place(manifest: LaunchManifest) -> CorePlaceholder:
+    return stand_unseen_over(screen_layout(manifest.layout).plan.core_place,
+                             sibling_checkouts=manifest.runtime.sibling_checkouts)
+
+
+def _band_again_after_the_overlay_hands_activation_on(hwnds_by_window: dict[str, int]) -> None:
+    apply_topmost_bands(hwnds_by_window)
     _settle_the_funestras(
         _funestras_to_settle(
             portrait_hwnd=hwnds_by_window.get("portrait", 0),
@@ -685,9 +659,9 @@ def _band_again_after_the_overlay_hands_activation_on(
     )
 
 
-def _serve_loopback(port: int, dispatch_runner: DispatchLoopRunner) -> ThreadingHTTPServer | None:
+def _serve_loopback(port: int) -> ThreadingHTTPServer | None:
     try:
-        server = serve_loopback(port=port, omni_paused=lambda: dispatch_runner.answering.state.omni_paused)
+        server = serve_loopback(port=port)
     except OSError:
         logger.warning("Loopback server not started (port %d busy)", port, exc_info=True)
         return None
@@ -813,9 +787,9 @@ def activate_origenerator_under_the_loading_screen(
     runner: DispatchLoopRunner,
     *,
     progress: ProgressReporter,
-) -> RfbMode:
+) -> bool:
     if not runner.opening.activates:
-        return runner.answering.state.rfb_mode
+        return runner.core_holds_its_place()
     started = time.monotonic()
     pid = runner.window_work.windows.pids.origenerator
     status_file = runner.answering.config.origenerator.status_file
@@ -838,7 +812,7 @@ def activate_origenerator_under_the_loading_screen(
 
     progress.announce(ACTIVATING_ORIGENERATOR.key)
     runner.activate_origenerator(wait_for_the_app=wait_for_the_app)
-    return runner.answering.state.rfb_mode
+    return runner.core_holds_its_place()
 
 
 def finish_under_the_loading_screen(
@@ -846,11 +820,11 @@ def finish_under_the_loading_screen(
     voice_controller: VoiceController | None,
     *,
     progress: ProgressReporter,
-) -> RfbMode:
-    rfb_mode = activate_origenerator_under_the_loading_screen(runner, progress=progress)
+) -> bool:
+    core_holds_its_place = activate_origenerator_under_the_loading_screen(runner, progress=progress)
     wait_for_the_satellites_origenerator_took(runner, progress=progress)
     wait_for_voice_under_the_loading_screen(voice_controller, progress=progress)
-    return rfb_mode
+    return core_holds_its_place
 
 
 def wait_for_the_satellites_origenerator_took(
@@ -872,10 +846,6 @@ def _build_the_dispatch_loop(
     env: SessionEnvironment,
 ) -> tuple[DispatchLoopRunner, threading.Thread]:
     manifest = launch.manifest
-    rfb_shortcut = Shortcut()
-    if manifest.random_faves_browser.enabled:
-        rfb_shortcut = resolve_shortcut(manifest.random_faves_browser.shortcut_path)
-
     return DispatchLoopRunner(
         launch.bridge_config,
         SessionFiles(
@@ -892,15 +862,11 @@ def _build_the_dispatch_loop(
                     dashboard=result.dashboard_pid,
                     origenerator=result.origenerator_pid,
                 ),
-                rfb_hwnd=result.rfb_hwnd,
                 hwnds_seen_while_visible=result.hwnds_by_window,
             ),
-            rfb_shortcut=rfb_shortcut,
-            rfb_slideshow=rfb_slideshow_on(result.rfb_hwnd) if result.rfb_hwnd else None,
             press_and_caret_watch=PressAndCaretWatch(),
             foreground_picks=ForegroundPicks(),
-            origenerator_already_open=result.origenerator_already_open,
-            origenerator_showing_a_slideshow=result.origenerator_showing_a_slideshow),
+            origenerator_already_open=result.origenerator_already_open),
         Publishing(
             dashboard_enabled=manifest.dashboard_enabled,
             hud_publisher=hud_publisher,
@@ -998,7 +964,7 @@ class _TheDesktopsEnding:
     @contextlib.contextmanager
     def closing_screen(self, crossing: HandoffTarget | None, hint: str,
                        ) -> Iterator[ProgressReporter]:
-        placeholder = self._the_browser_goes_first()
+        placeholder = self._cover_cores_place()
         try:
             if not self.show_overlays:
                 yield NullProgress()
@@ -1012,15 +978,11 @@ class _TheDesktopsEnding:
         finally:
             placeholder.take_it_down()
 
-    def _the_browser_goes_first(self) -> BrowserPlaceholder:
-        rfb_hwnd = self.result.rfb_hwnd
-        if not rfb_hwnd:
-            return _NO_PLACEHOLDER
-        placeholder = (stand_unseen_over(
-            screen_layout(self.launch.manifest.layout).plan.random_faves_browser,
-            sibling_checkouts=self._sibling_checkouts) if self.show_overlays else _NO_PLACEHOLDER)
+    def _cover_cores_place(self) -> CorePlaceholder:
+        if not self.show_overlays:
+            return NO_PLACEHOLDER
+        placeholder = _cover_cores_place(self.launch.manifest)
         _show_them_at_once((placeholder.hwnd,))
-        close_window(rfb_hwnd)
         return placeholder
 
     def _every_window_of_the_session(self) -> tuple[int, ...]:
@@ -1087,12 +1049,9 @@ def _open_the_session(
                      progress=loading_screen.progress)
 
     if env.show_overlays:
-        browser = _reveal_the_app(result, manifest=manifest, loading_screen=loading_screen,
-                                  before_the_loading_screen_goes=finish, env=env)
-        if browser.hwnd:
-            dispatch_runner.the_browser_opened(
-                browser.hwnd, slideshow=rfb_slideshow_on(browser.hwnd), tab_closer=browser.tab_closer)
-            result = replace(result, rfb_hwnd=browser.hwnd)
+        dispatch_runner.the_placeholder_holds_cores_place(_reveal_the_app(
+            result, manifest=manifest, loading_screen=loading_screen,
+            before_the_loading_screen_goes=finish))
     else:
         finish()
 
@@ -1100,7 +1059,7 @@ def _open_the_session(
     write_pids_file(pids_file, children)
 
     dispatch_thread = _start_the_dispatch_loop(dispatch_runner)
-    loopback_server = _serve_loopback(manifest.loopback_port, dispatch_runner)
+    loopback_server = _serve_loopback(manifest.loopback_port)
     return result, RunningSession(children, TheControls(
         dispatch_runner, dispatch_thread, voice_controller, voice_thread, loopback_server))
 
@@ -1164,7 +1123,7 @@ def run_session(
     except StartupCancelled as cancelled:
         return _take_down_the_startup(
             StartupEnd("Startup cancelled by user", canceled=True),
-            LaunchedSoFar(cancelled.launched_pids, cancelled.rfb_hwnd,
+            LaunchedSoFar(cancelled.launched_pids,
                           taken_over_origenerator(
                               launch, pid=cancelled.origenerator_pid,
                               taken_over=cancelled.origenerator_taken_over)),
@@ -1172,7 +1131,7 @@ def run_session(
     except FunestraDied as died:
         _take_down_the_startup(
             StartupEnd(str(died)),
-            LaunchedSoFar(died.launched_pids, died.rfb_hwnd,
+            LaunchedSoFar(died.launched_pids,
                           taken_over_origenerator(
                               launch, pid=died.origenerator_pid,
                               taken_over=died.origenerator_taken_over)),
@@ -1183,7 +1142,7 @@ def run_session(
 
     launched = [getattr(result, key) for key in _CHILD_PID_KEYS
                 if not (key == "origenerator_pid" and result.origenerator_taken_over)]
-    started = LaunchedSoFar(launched, result.rfb_hwnd, taken_over_origenerator(
+    started = LaunchedSoFar(launched, taken_over_origenerator(
         launch, pid=result.origenerator_pid, taken_over=result.origenerator_taken_over))
 
     esc_landed_after_the_last_checkpoint = progress.cancelled
