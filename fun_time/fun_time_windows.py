@@ -201,6 +201,15 @@ class FunTimeWindows:
 
         return self.in_turn("bring_forward_with", bring_them)
 
+    def the_dashboard_came_to_the_front(self, rfb_mode: RfbMode) -> threading.Event | None:
+        dashboard = self.hwnd("dashboard")
+        others, _ = self._others_among(self._family(visible_windows(rfb_mode)).present())
+        if not others:
+            logger.info("The Dashboard came to the front with no other program's window among "
+                        "Fun Time's, so nothing else moves")
+            return None
+        return self.bring_forward_with(dashboard, rfb_mode)
+
     def raised_above(self, in_front: int, rfb_mode: RfbMode) -> int:
         windows = self._the_windows()
         in_front = windows.root_of(in_front) if in_front else 0
@@ -215,13 +224,15 @@ class FunTimeWindows:
         highest = windows.top_to_bottom([used, *ours])[0]
         return highest if highest != used else 0
 
-    def _log_what_sits_among(self, fun_times: list[int], picked_name: str) -> None:
+    def _others_among(self, fun_times: list[int]) -> tuple[int, int]:
         stack = [hwnd for hwnd in (self._stack or windows_in_order)() if hwnd]
         places = [stack.index(hwnd) for hwnd in fun_times if hwnd in stack]
         between = stack[min(places):max(places) + 1] if places else []
-        others = sum(1 for hwnd in between if hwnd not in fun_times)
+        return sum(1 for hwnd in between if hwnd not in fun_times), len(places)
+
+    def _log_what_sits_among(self, fun_times: list[int], picked_name: str) -> None:
         logger.info("You picked %s, and %d other program's window still sits among Fun Time's %d "
-                    "windows", what_the_record_calls(picked_name), others, len(places))
+                    "windows", what_the_record_calls(picked_name), *self._others_among(fun_times))
 
     def _minimize_for_the_mode(self, hwnd: int) -> None:
         self._minimized_for_the_mode.add(hwnd)

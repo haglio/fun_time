@@ -23,9 +23,10 @@ def _every_window_named_is_open():
         yield
 
 
-def _fun_times_windows(windows: StandInWindows) -> FunTimeWindows:
+def _fun_times_windows(windows: StandInWindows, *, stack: list[int] | None = None) -> FunTimeWindows:
     return FunTimeWindows(pids=ChildPids(), rfb_hwnd=BROWSER, hwnds_seen_while_visible=SEEN,
-                          calls=AtOnce(), windows=windows)
+                          calls=AtOnce(), windows=windows,
+                          stack=None if stack is None else lambda: stack)
 
 
 def _brought_forward(windows: StandInWindows) -> set[int]:
@@ -232,7 +233,17 @@ def test_with_no_watch_the_loop_does_nothing():
     together.stop()
 
 
-def test_the_dashboard_saying_it_came_to_the_front_brings_every_window_showing_with_it():
+def test_the_dashboard_brought_in_front_of_another_program_brings_every_window_showing_with_it():
     windows = StandInWindows()
-    LOOP_COMMANDS[DASHBOARD_CAME_TO_THE_FRONT](_Answering(_fun_times_windows(windows)), None)
+    fun_time = _fun_times_windows(
+        windows, stack=[DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    LOOP_COMMANDS[DASHBOARD_CAME_TO_THE_FRONT](_Answering(fun_time), None)
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
+
+
+def test_the_dashboard_coming_to_the_front_with_nothing_else_among_fun_times_windows_moves_nothing():
+    windows = StandInWindows()
+    fun_time = _fun_times_windows(
+        windows, stack=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    LOOP_COMMANDS[DASHBOARD_CAME_TO_THE_FRONT](_Answering(fun_time), None)
+    assert windows.stacking() == []
