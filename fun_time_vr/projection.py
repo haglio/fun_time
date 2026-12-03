@@ -7,8 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from app_support.vr_videos import VR_FILENAME_TOKENS, is_vr_video
+
 from fun_time.media_metadata import load_metadata, metadata_path_for, recorded_for
-from fun_time.vr_videos import VR_FILENAME_TOKENS, is_vr_video
 
 from .frame_shape import FISHEYE_CIRCLE
 
