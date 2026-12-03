@@ -18,7 +18,7 @@ from app_support import osr2_hold
 from funestra.channel_manifest import channel_flag
 from funestra.modes import MainMode
 from funestra.playlist import read_playlist
-from funestra.program.launch import launch_command
+from funestra.program.launch import Asked, launch_command
 from funestra.program.placement import WindowPlacement
 from funestra.robot_hand import FULL_INTENSITY
 from shared_ui.preview import Preview
@@ -879,6 +879,7 @@ _MANIFEST_FIELDS_OF_A_MAIN_FUNESTRA = {
     "metadata_dir": ("regen", "metadata_root"),
     "origenerator_dir": ("runtime", "origenerator_dir"),
     "origenerator_cmd_file": ("commands", "origenerator_cmd_file"),
+    "vr_library_dirs": ("media", "vr_library_dirs"),
 }
 _GENAU_STARTS = {"genau_start_flick": "start_flick", "genau_latest": "latest",
                  "genau_favorites": "favorites", "genau_enhanced": "enhanced",
@@ -892,7 +893,7 @@ def _a_main_funestra_launch(tmp_path: Path, **overrides) -> dict:
         status_file="status", console_file="console.json",
         dashboard_cmd_file="dash_cmd.txt", notice_file="", osr2_port="", flicks_dir="",
         metadata_dir="", sibling_checkouts="", state_dir="a-state-dir",
-        origenerator_dir="", origenerator_cmd_file="",
+        origenerator_dir="", origenerator_cmd_file="", vr_library_dirs="",
         main_funestra_x=0, main_funestra_y=0, main_funestra_width=100, main_funestra_height=100,
         log_file=tmp_path / "main_funestra.log", **GENAUS_FILES)
     launch.update(overrides)
@@ -928,6 +929,15 @@ def test_the_line_it_builds_parses_in_the_main_funestras_own_parser(tmp_path: Pa
     args = main_funestra_parser({}).parse_args(command[command.index("-m") + 2:])
 
     assert args.metadata_dir == (Path(metadata_dir) if metadata_dir else None)
+
+
+def test_the_main_funestra_is_told_the_vr_folders_whose_videos_it_never_zooms(tmp_path: Path):
+    command = _launched_main_funestra(
+        tmp_path, vr_library_dirs="C:/example/vr | C:/example/more vr")
+
+    args = main_funestra_parser({}).parse_args(command[command.index("-m") + 2:])
+
+    assert args.vr_folder == [Path("C:/example/vr"), Path("C:/example/more vr")]
 
 
 def test_genaus_files_are_named_by_the_session_never_found_by_genau(tmp_path: Path):
@@ -2138,6 +2148,22 @@ def test_only_the_portrait_funestra_is_launched_to_tile(tmp_path):
         )
 
     assert [call.kwargs["placement"].tiles for call in launch.call_args_list] == [True, False]
+
+
+def test_each_satellite_is_told_the_vr_folders_whose_videos_it_never_zooms(tmp_path):
+    state_dir = tmp_path / "state"
+    rect = WindowRect(x=0, y=0, width=10, height=10)
+    with patch("fun_time.windows_bridge_startup.launch_satellite",
+               side_effect=[202, 303]) as launch:
+        launch_core_apps(
+            _a_session_manifest(tmp_path, media={"vr_library_dirs": "C:/example/vr|C:/example/more vr"}),
+            _launch(FunTimeFunestra.PORTRAIT, state_dir, rect),
+            _launch(FunTimeFunestra.LANDSCAPE, state_dir, rect),
+            tmp_path / "core_apps.ini",
+        )
+
+    assert [call.kwargs["asked"] for call in launch.call_args_list] == [
+        Asked(hidden=True, vr_folders=(Path("C:/example/vr"), Path("C:/example/more vr")))] * 2
 
 
 def test_a_satellite_launched_to_tile_is_told_so_on_its_command_line():
