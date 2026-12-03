@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
+from app_support.window_family import KEEP_OUT_OF_ALT_TAB_EVERY_S
+
 if TYPE_CHECKING:
     from .command_answering import CommandAnswering
-
-KEEP_OUT_OF_ALT_TAB_EVERY_S = 1.0
 
 
 class ForegroundPicks(Protocol):

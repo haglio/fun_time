@@ -4,13 +4,14 @@ from unittest.mock import patch
 
 import pytest
 from app_support.testing import StandInWindows
+from app_support.window_family import KEEP_OUT_OF_ALT_TAB_EVERY_S
 
 from fun_time.calls_in_turn import AtOnce
 from fun_time.command_answering import LOOP_COMMANDS
 from fun_time.dashboard_actions import DASHBOARD_CAME_TO_THE_FRONT
 from fun_time.fun_time_windows import ChildPids, FunTimeWindows
 from fun_time.rfb_modes import RfbMode
-from fun_time.windows_together import KEEP_OUT_OF_ALT_TAB_EVERY_S, WindowsTogether
+from fun_time.windows_together import WindowsTogether
 
 DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, BROWSER, CORE, STRANGER = 1, 2, 3, 4, 5, 6, 99
 SEEN = {"dashboard": DASHBOARD, "main_funestra": MAIN, "portrait": PORTRAIT,
