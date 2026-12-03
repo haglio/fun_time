@@ -17,7 +17,7 @@ from pathlib import Path
 
 from app_support import copyable_alert
 from app_support.subprocess_utils import tie_to_this_process
-from app_support.threading_utils import wait_until
+from app_support.threading_utils import start_daemon_thread, wait_until
 from app_support.win32 import process_started
 from funestra.file_channel import append_command
 from voice_core.listener import why_unavailable
@@ -59,6 +59,7 @@ from .funestra_deaths import (
     part_closed_message,
 )
 from .funestra_status import origenerator_start_failure
+from .headset_power import put_the_headset_to_sleep
 from .hosted_contract import (
     ASKING_BUDGET_S,
     CLOSE_SLIDESHOWS,
@@ -474,7 +475,7 @@ class _AppendOnWriteHandler(logging.Handler):
 def log_into_the_hotkey_scripts_log(log_path: Path) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     handler = _AppendOnWriteHandler(log_path)
-    for name in ("fun_time", *LOGGERS_THE_LISTENER_KEEPS_UNDER_ITS_OWN_NAME):
+    for name in ("fun_time", "fun_time_vr", *LOGGERS_THE_LISTENER_KEEPS_UNDER_ITS_OWN_NAME):
         lg = logging.getLogger(name)
         lg.setLevel(EVERYTHING_THE_DIAL_CAN_SHOW)
         lg.addHandler(handler)
@@ -1021,6 +1022,9 @@ class _TheDesktopsEnding:
                          hint: str) -> None:
         logger.info("The session is over — shutting down child processes")
         parking = crossing is not None or esc_called_the_quit_off(self._state_dir, crossing, hint)
+        sleeping = None if parking else start_daemon_thread(
+            target=put_the_headset_to_sleep, args=(self._state_dir,),
+            kwargs={"crossing": False}, name="headset-sleep")
         taken_over = self.result.origenerator_taken_over
         _shutdown_children(
             self.children, shutdown, state_dir=self._state_dir,
@@ -1029,6 +1033,8 @@ class _TheDesktopsEnding:
                               if parking or taken_over else None),
                 keep=parking, taken_over=taken_over),
         )
+        if sleeping is not None:
+            sleeping.join()
 
     def stop_the_keys(self) -> None:
         stop_hotkey_script(self.hotkeys.proc, self.hotkeys.cmd_file)

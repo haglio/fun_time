@@ -537,6 +537,51 @@ class TestClosingIsOpeningInReverse:
         assert "closing screen up" not in events
 
 
+class TestTheHeadsetSleepsAsTheQuitBegins:
+    def _end_the_children(self, tmp_path, *, crossing=None, parking=False) -> list:
+        events: list = []
+        children_ended = threading.Event()
+        ending = windows_bridge_orchestrator._TheDesktopsEnding(
+            launch=SimpleNamespace(
+                state_dir=tmp_path,
+                manifest=SimpleNamespace(runtime=SimpleNamespace(sibling_checkouts="")),
+                bridge_config=SimpleNamespace(origenerator=SimpleNamespace(cmd_file="cmd"))),
+            hotkeys=None, result=SimpleNamespace(origenerator_taken_over=False),
+            children={}, show_overlays=True)
+
+        def sleeping(state_dir, *, crossing):
+            events.append(("headset going to sleep", state_dir, crossing))
+            children_ended.wait()
+            events.append("headset asleep")
+
+        def children_ending(*_args, **_kwargs):
+            events.append("the children end")
+            children_ended.set()
+
+        with patch.object(windows_bridge_orchestrator, "put_the_headset_to_sleep",
+                          side_effect=sleeping), \
+             patch.object(windows_bridge_orchestrator, "_shutdown_children",
+                          side_effect=children_ending), \
+             patch.object(windows_bridge_orchestrator, "esc_called_the_quit_off",
+                          return_value=parking):
+            ending.end_the_children(NullProgress(), crossing, "")
+        return events
+
+    def test_a_quit_puts_the_headset_to_sleep_while_the_children_end(self, tmp_path):
+        assert self._end_the_children(tmp_path) == [
+            ("headset going to sleep", tmp_path, False), "the children end", "headset asleep"]
+
+    def test_a_crossing_into_vr_keeps_the_headset_awake(self, tmp_path):
+        events = self._end_the_children(tmp_path, crossing=SimpleNamespace())
+
+        assert events == ["the children end"]
+
+    def test_a_quit_called_off_with_esc_keeps_the_headset_awake(self, tmp_path):
+        events = self._end_the_children(tmp_path, parking=True)
+
+        assert events == ["the children end"]
+
+
 class TestShutdownChildren:
 
     def test_kills_the_recorded_children_but_never_a_recycled_pid(self, tmp_path):
@@ -2926,6 +2971,18 @@ class TestOpenEventLog:
                     handlers, level = before.get(name, ([], logging.NOTSET))
                     logging.getLogger(name).handlers[:] = handlers
                     logging.getLogger(name).setLevel(level)
+
+    def test_how_the_headset_was_put_to_sleep_reaches_the_bridge_log(self, tmp_path):
+        runtime_logger = logging.getLogger("fun_time_vr")
+        original = (list(runtime_logger.handlers), runtime_logger.level)
+        try:
+            log_into_the_hotkey_scripts_log(tmp_path / "bridge.log")
+            logging.getLogger("fun_time_vr.vr_runtime").info("Quitting VR runtime service: Example")
+            assert "Quitting VR runtime service: Example" in (
+                tmp_path / "bridge.log").read_text(encoding="utf-8")
+        finally:
+            runtime_logger.handlers[:] = original[0]
+            runtime_logger.setLevel(original[1])
 
     def test_what_the_familys_listener_says_is_this_sessions_record_too(self, tmp_path):
         listener_logger = logging.getLogger("voice_core")

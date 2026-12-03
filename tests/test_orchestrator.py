@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import configparser
+import logging
 import threading
 from contextlib import ExitStack, contextmanager
 from functools import partial
@@ -342,6 +343,27 @@ class TestTheEventLog:
             main(["--config", str(cfg_path)])
 
         assert order == ["emptied", "session"]
+
+
+class TestTheOrchestratorLog:
+    def test_how_the_headset_was_woken_and_put_to_sleep_reaches_it(self, tmp_path):
+        loggers = [logging.getLogger(name) for name in ("fun_time.orchestrator", "fun_time_vr")]
+        original = [(list(lg.handlers), lg.level, lg.propagate) for lg in loggers]
+        try:
+            orchestrator.set_up_logging(
+                SimpleNamespace(log_file=lambda name: tmp_path / f"{name}.log"))
+            logging.getLogger("fun_time_vr.vr_runtime").info("Starting VR runtime: Example")
+            for handler in loggers[0].handlers:
+                handler.flush()
+            assert "Starting VR runtime: Example" in (
+                tmp_path / "orchestrator.log").read_text(encoding="utf-8")
+        finally:
+            for lg, (handlers, level, propagate) in zip(loggers, original, strict=True):
+                for handler in set(lg.handlers) - set(handlers):
+                    handler.close()
+                lg.handlers[:] = handlers
+                lg.setLevel(level)
+                lg.propagate = propagate
 
 
 class TestBrokerHelpers:
