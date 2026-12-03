@@ -33,7 +33,7 @@ from shared_ui.icons import icon_pixmap
 from shared_ui.palette import LOADING_ACCENT, PREVIEW_INK, as_hex
 from shared_ui.preview import Preview
 from shared_ui.reference import REFERENCE_WINDOW_TITLE
-from shared_ui.spacing import BUTTON_ICON_INSET, BUTTON_RADIUS_HUD, MARGIN_STANDARD
+from shared_ui.spacing import BUTTON_GAP, BUTTON_ICON_INSET, BUTTON_RADIUS_HUD, MARGIN_STANDARD
 from shared_ui.testing import appending_to, icons_lacking, questions_answered
 from voice_core.commands import Recognition
 from voice_core.listening import Heard
@@ -76,7 +76,6 @@ from fun_time.dashboard_bridge import (
 )
 from fun_time.dashboard_controls import BarState
 from fun_time.dashboard_layout import (
-    GAP,
     GROUP_GAP,
     LOG_LIST_HEIGHT,
     RFB_MODE_SELECTOR_HEIGHT,
@@ -242,7 +241,7 @@ def test_the_every_funestra_pair_and_the_crossing_each_stand_in_a_group_of_their
 def test_reset_all_stands_beside_favorites_in_its_group():
     layout = compute_dashboard_bar_layout()
 
-    assert layout.reset_all_button.x - (layout.favorites_button.x + layout.favorites_button.width) == GAP
+    assert layout.reset_all_button.x - (layout.favorites_button.x + layout.favorites_button.width) == BUTTON_GAP
 
 
 def test_the_bars_reset_all_resets_every_funestra():
