@@ -73,8 +73,7 @@ the crown, which does come back, and the shape of what the Main Funestra shows,
 whether that is a video or one of Genau's flicks.
 
 Every session opens with the app holding both Satellite
-Funestras (Satellite mode, their one mode), and with Origenerator back in the Random
-Faves Browser's place if the last session left it there, and both happen UNDER THE
+Funestras (Satellite mode, their one mode), and that happens UNDER THE
 LOADING SCREEN: rearranging the Funestras once Fun Time is already his, under
 whatever he had started, was tried and rejected. The phase before the loading
 screen's last, read on it as "Activating Origenerator...", comes after the room is
@@ -82,26 +81,16 @@ built and banded and waits for the hosted Origenerator to publish its status —
 re-written while it waits, since a loading screen takes itself down on a progress
 file nothing has touched for a minute (`overlay_progress`). The moment the app
 answers, the session asks it for both Satellites' slideshows, and the loading
-screen comes down only once the app has taken both Satellites. The browser's
-place, when it is owed to Origenerator, does not hold the loading screen: the
-session opens with the Random Faves Browser there and gives the place to
-Origenerator Core the moment Core is ready (once ComfyUI has answered), unless he
-has picked either button of that pair in the meantime. An app that was already
-open is ready at once.
+screen comes down only once the app has taken both Satellites. Core's place
+does not hold the loading screen: the session opens with a blank panel there and
+gives the place to Origenerator Core the moment Core is ready (once ComfyUI has
+answered). An app that was already open is ready at once.
 
 The wait is given up on after `ORIGENERATOR_BOOT_BUDGET_S`, because an app that
 died on its way up would otherwise hold Fun Time shut; a session that gave up
 ends its startup with the reason, and the state file is left as it was. An
 Origenerator that was already open when the session began — one he opened himself
 and the session took over, or one a crossing kept — has no boot to wait out.
-
-A session also opens with Origenerator in the browser's place, whatever the last
-one was left in, when the Origenerator it takes over is showing a slideshow: he
-was watching it (his calls, 2026-10-13 and 2026-10-17). The app holds the show
-through the takeover and plays each Satellite's part there when that Satellite's
-show is asked for. It says it is showing one beside its offer, in
-`fun_time_showing.txt`, naming its own process the way the offer does, so the
-mark of an app that has since closed is never believed.
 
 An older Fun Time kept a Satellite's own list beside its playlist while the app
 held it (`portrait_playlist.kept.tsv`, `landscape_playlist.kept.tsv`) and put it
