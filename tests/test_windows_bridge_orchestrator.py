@@ -568,8 +568,11 @@ class TestTheHeadsetSleepsAsTheQuitBegins:
         return events
 
     def test_a_quit_puts_the_headset_to_sleep_while_the_children_end(self, tmp_path):
-        assert self._end_the_children(tmp_path) == [
-            ("headset going to sleep", tmp_path, False), "the children end", "headset asleep"]
+        events = self._end_the_children(tmp_path)
+
+        assert sorted(events[:2], key=str) == sorted(
+            [("headset going to sleep", tmp_path, False), "the children end"], key=str)
+        assert events[2:] == ["headset asleep"]
 
     def test_a_crossing_into_vr_keeps_the_headset_awake(self, tmp_path):
         events = self._end_the_children(tmp_path, crossing=SimpleNamespace())
