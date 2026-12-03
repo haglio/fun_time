@@ -45,7 +45,7 @@ from fun_time.manifest import (
     write_manifest_data,
 )
 from fun_time.mode_plan import show_verb
-from fun_time.modes import VideoShapes
+from fun_time.modes import VideoShapes, sources_spec
 from fun_time.origenerator_opening import OrigeneratorNeverCameUp
 from fun_time.overlay_progress import (
     CANCEL_FILENAME,
@@ -969,17 +969,12 @@ def test_an_error_that_ends_fun_time_vr_puts_the_runtime_fun_time_woke_to_sleep(
 
 
 class TestGenausRoleInTheManifest:
-    def test_genaus_flicks_folder_rides_whole(self, config):
-        vr = build_vr_manifest(config)["vr"]
-
-        assert vr["flicks_folder"] == str(config.paths.flicks_dir)
-
     def test_the_dispatch_loop_is_told_which_folder_holds_the_vr_flicks(self, config, tmp_path):
         def bridge_config(session_config):
             path = write_manifest_data(build_vr_manifest(session_config), tmp_path / "launch.ini")
             return build_bridge_config_from_manifest(LaunchManifest.read(path), vr_main_funestra=True)
 
-        assert bridge_config(config).genau_vr_flicks == str(config.paths.flicks_dir / "VR")
+        assert bridge_config(config).genau_vr_flicks == sources_spec(config.paths.vr_flicks_dirs)
 
     def test_the_companions_address_is_fun_times_own(self, config):
         vr = build_vr_manifest(config)["vr"]
@@ -1002,7 +997,8 @@ class TestGenausRoleInTheManifest:
 
         settings = VrSettings.read(path)
 
-        assert settings.flicks_folder == config.paths.flicks_dir
+        assert (settings.flat_flicks_folders, settings.vr_flicks_folders) == (
+            config.paths.flat_flicks_dirs, config.paths.vr_flicks_dirs)
         assert (settings.notify_host, settings.notify_port) == ("127.0.0.1", 50556)
         assert settings.genau == GenauSettings()
 

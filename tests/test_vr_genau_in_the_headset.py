@@ -76,7 +76,7 @@ class World:
         self.notice_file = state / "notice.txt"
         self.genau = GenauInTheHeadset(
             FlicksInTheHeadset(
-                self.flicks_folder,
+                (self.flicks_folder / "2D",), (self.vr_dir,),
                 metadata_root=self.metadata_root,
                 gallery=Gallery([a_row(f"gen {name}", name, favorite=1) for name in setup.gallery_favorites]),
                 clock=lambda: self.now,

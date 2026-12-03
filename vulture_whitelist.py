@@ -34,7 +34,6 @@ dwSize  # PROCESSENTRY32, for Toolhelp32
 # --- Read from a sibling package, which is a scan of its own ---
 tell_origenerator_it_went  # main_funestra.library_flicks tells Origenerator where a trashed flick went
 format_pressed_command  # fun_time_vr.funestras stamps each headset press with it
-_._folders  # main_funestra.library_flicks asks the headset's own for its flicks folders
 _.raise_it  # fun_time.session_ending's closing screen asks the headset's painter to start
 _.still_up  # fun_time.session_ending's closing screen waits while the headset can still paint
 _.take_it_down  # fun_time.session_ending's closing screen hands the headset's painter its end
@@ -54,6 +53,7 @@ _.lets_through
 _.put_up_next
 to_argv  # main_funestra.contract; the session's Main Funestra launcher
 compositor_layers  # fun_time_vr/orchestrator.py
+vr_flicks_dirs  # fun_time_vr/orchestrator.py
 process_running  # win32_process; fun_time_vr's shutdown asks it whether the VR runtime is up
 GalleryFlips  # main_funestra.library_flicks hands it to Genau as where an AI flick's flip is kept
 # funestra's Genau asks each of these of main_funestra.library_flicks, its FlickSource.
@@ -63,7 +63,6 @@ _.opening
 _.listed
 _.name_of
 _.trash
-_.folder_for
 _.went
 _.up_next
 _.keeps  # funestra's FlickFlip asks GalleryFlips whether it keeps a flick's flip

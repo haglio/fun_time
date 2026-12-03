@@ -85,7 +85,7 @@ class TestGenauRunsOnItToo:
         outputs = _keywords(_call(_function("_genau"), "GenauOutputs"))
         channels = _keywords(_call(_function("_genau"), "GenauChannels"))
 
-        assert [_said(arg) for arg in listed.args] == ["args.flicks_dir"]
+        assert [_said(arg) for arg in listed.args] == ["args.genau_folders"]
         assert given["settings"] == "GenauSettings.read(args.config)"
         assert outputs["notifier"] == "GenauNotifier(args.notify_host, args.notify_port)"
         assert outputs["tcode_sink"] == "Osr2Sender(ROBOT_HAND, port=args.osr2_port)"

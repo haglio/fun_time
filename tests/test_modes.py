@@ -101,6 +101,29 @@ def test_collect_video_files_reads_the_folder_and_asks_no_file_about_itself(tmp_
     assert sorted(found) == [str(d / "clip.mp4"), str(d / "deeper" / "other.mkv")]
 
 
+FILED = "videos/2D/landscape/non_AI/full/other"
+
+
+def test_a_video_of_a_reorganized_library_names_its_funscript_in_the_funscripts_tree(tmp_path: Path):
+    video = tmp_path / "items/originals" / FILED / "video one.mp4"
+
+    assert build_mirrored_funscript_path(str(video)) == str(
+        tmp_path / "funscripts/non_trash" / FILED / "video one.funscript")
+
+
+def test_of_a_reorganized_library_only_the_videos_kino_plays_are_collected(tmp_path: Path):
+    made_by_a_model = "videos/2D/portrait/AI/origenerator/A_Workflow"
+    wanted = [tmp_path / "items/originals" / FILED / "video one.mp4",
+              tmp_path / "items/enhanced" / made_by_a_model / "video two.mp4"]
+    for video in (*wanted, tmp_path / "items/originals" / made_by_a_model / "video two.mp4",
+                  tmp_path / "items/originals" / made_by_a_model / "video three.mp4"):
+        _touch_with_mtime(video, 1)
+
+    collected = collect_video_files(f"{tmp_path / 'items/enhanced/videos'}|{tmp_path / 'items/originals/videos'}")
+
+    assert sorted(collected) == sorted(str(video) for video in wanted)
+
+
 def test_a_video_outside_the_mirrored_tree_names_no_funscript():
     assert build_mirrored_funscript_path(r"C:\other\path\clip.mp4") == ""
 

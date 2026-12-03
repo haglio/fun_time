@@ -21,7 +21,6 @@ from app_support.threading_utils import start_daemon_thread
 from app_support.written_file import ReadWhenChanged
 from funestra.channel_manifest import channel_flag
 from funestra.file_channel import append_command
-from funestra.flick_folder import vr_flicks_in
 from funestra.funestra import Funestra
 from funestra.funestra_setup import FunestraSetup
 from funestra.genau import ROBOT_HAND, STANDARD_SEAMS, GenauOutputs, seams_that_zoom
@@ -212,14 +211,15 @@ class VrSettings:
     library_dirs: tuple[Path, ...]
     audio_device: str
     compositor_layers: bool
-    flicks_folder: Path | None = None
+    flat_flicks_folders: tuple[Path, ...] = ()
+    vr_flicks_folders: tuple[Path, ...] = ()
     notify_host: str = "127.0.0.1"
     notify_port: int = ports.AUDIO_COMPANION
     genau: GenauSettings = field(default_factory=GenauSettings)
 
     @property
-    def vr_flicks_folders(self) -> tuple[Path, ...]:
-        return () if self.flicks_folder is None else (vr_flicks_in(self.flicks_folder),)
+    def plays_genau(self) -> bool:
+        return bool(self.flat_flicks_folders or self.vr_flicks_folders)
 
     @property
     def vr_video_folders(self) -> tuple[Path, ...]:
@@ -236,7 +236,8 @@ class VrSettings:
             audio_device=parser.get("vr", "audio_device", fallback=""),
             compositor_layers=parser.get(
                 "vr", "compositor_layers", fallback="0").strip() == "1",
-            flicks_folder=Path(vr["flicks_folder"]) if vr.get("flicks_folder") else None,
+            flat_flicks_folders=tuple(source_roots(vr.get("flat_flicks_folders", ""))),
+            vr_flicks_folders=tuple(source_roots(vr.get("vr_flicks_folders", ""))),
             notify_host=vr.get("notify_host", "127.0.0.1"),
             notify_port=int(vr.get("notify_port", ports.AUDIO_COMPANION)),
             genau=GenauSettings.from_manifest(vr),
@@ -419,8 +420,6 @@ class _TheLibrary:
                 channel_flag("playlist"), commands.main_funestra_playlist_file,
                 "--state-dir", commands.state_dir,
                 channel_flag("notice"), commands.main_funestra_notice_file]
-        if vr.flicks_folder is not None:
-            argv += ["--flicks-dir", str(vr.flicks_folder)]
         metadata_root = manifest.regen.metadata_folder
         if metadata_root is not None:
             argv += ["--metadata-dir", str(metadata_root)]
@@ -616,13 +615,13 @@ class _MainUnit(_VideoUnit):
 def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, kino,
            zoom: ZoomToFit | ZoomsNothing):
     users = {MainMode.KINO: kino}
-    if vr.flicks_folder is None:
+    if not vr.plays_genau:
         return users
     commands = manifest.commands
     resumed = read_shared_state(shared_state_path(Path(commands.state_dir))) or BridgeState()
     users[MainMode.GENAU] = lambda _playback: GenauInTheHeadset(
         FlicksInTheHeadset(
-            vr.flicks_folder,
+            vr.flat_flicks_folders, vr.vr_flicks_folders,
             favorites=resumed.genau_favorites_filter,
             enhanced=resumed.genau_enhanced_filter,
             orientations=(resumed.genau_plays_portrait, resumed.genau_plays_landscape),

@@ -62,12 +62,28 @@ def silenced_for_a_hidden_or_test_run() -> bool:
     return os.environ.get("FUN_TIME_MUTE_AUDIO") == "1" or on_hidden_desktop()
 
 
-def find_audio(audio_folder: Path, stem: str) -> Path | None:
-    for ext in SUPPORTED_EXTS:
-        path = audio_folder / f"{stem}{ext}"
-        if path.exists():
-            return path
-    return None
+def _preferred_first(sound: Path) -> int:
+    suffix = sound.suffix.lower()
+    return SUPPORTED_EXTS.index(suffix) if suffix in SUPPORTED_EXTS else len(SUPPORTED_EXTS)
+
+
+class SoundsIn:
+    def __init__(self, folder: Path) -> None:
+        self._folder = folder
+        self._by_stem: dict[str, Path] = {}
+
+    def named(self, stem: str) -> Path | None:
+        if stem not in self._by_stem:
+            self._by_stem = self._read()
+        return self._by_stem.get(stem)
+
+    def _read(self) -> dict[str, Path]:
+        found: dict[str, Path] = {}
+        for folder, _folders, names in os.walk(self._folder):
+            for sound in sorted((Path(folder, name) for name in names), key=_preferred_first):
+                if sound.suffix.lower() in SUPPORTED_EXTS:
+                    found.setdefault(sound.stem, sound)
+        return found
 
 
 @dataclass
@@ -91,6 +107,10 @@ class AudioPlaybackController:
     measure_aside: Callable[[Callable[[], None]], None] = field(
         default=lambda measure: start_daemon_thread(target=measure, name="sound-length"))
     being_measured: set[Path] = field(default_factory=set)
+    sounds: SoundsIn = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.sounds = SoundsIn(self.audio_folder)
 
     def get_clip_length(self, path: Path) -> float | None:
         if path in self.clip_lengths:
@@ -223,7 +243,7 @@ class AudioPlaybackController:
     def handle_udp_line(self, line: str) -> None:
         if line.startswith("FLICK "):
             stem = line[len("FLICK "):].strip()
-            path = find_audio(self.audio_folder, stem)
+            path = self.sounds.named(stem)
 
             if path is not None:
                 self.logger.info("Switching audio clip to %s", path.name)

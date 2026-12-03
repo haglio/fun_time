@@ -68,7 +68,7 @@ def _genau(args, zoom: ZoomToFit | ZoomsNothing):
         status=args.genau_status_file, drive=args.drive)
     return lambda _playback: Genau(
         LibraryFlicks(
-            args.flicks_dir,
+            args.genau_folders,
             favorites=args.genau_favorites,
             enhanced=args.genau_enhanced,
             orientations=orientations_from(args.genau_orientations),

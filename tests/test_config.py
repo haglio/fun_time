@@ -18,7 +18,7 @@ from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.loopback_server import LOOPBACK_PORT
 from fun_time.project_paths import PROJECT_DIR, PROJECT_ICON
 from fun_time.single_instance import MUTEX_ORCHESTRATOR
-from tests.made_up_genau import point_the_shared_settings_at
+from tests.made_up_genau import point_the_shared_settings_at, the_library_is_reorganized
 
 
 class TestLoadConfig:
@@ -318,8 +318,8 @@ class TestGenausFolders:
 
         cfg = load_config(cfg_path)
 
-        assert (cfg.paths.genau_dir, cfg.paths.flicks_dir, cfg.paths.genau_audio_dir) == (
-            genau, genau / "made_up_name", audio)
+        assert (cfg.paths.flat_flicks_dirs, cfg.paths.vr_flicks_dirs, cfg.paths.genau_audio_dir) == (
+            (genau / "made_up_name" / "2D",), (genau / "made_up_name" / "VR",), audio)
 
     def test_a_genau_folder_with_nothing_laid_out_in_it_is_refused_in_the_rooms_own_word(
             self, cfg_path: Path, tmp_path: Path, monkeypatch):
@@ -333,7 +333,7 @@ class TestGenausFolders:
         cfg = load_config(cfg_path)
 
         with pytest.raises(FileNotFoundError, match="is laid out as Genau's pips are"):
-            _ = cfg.paths.flicks_dir
+            _ = cfg.paths.flat_flicks_dirs
 
     def test_a_genau_dir_left_in_the_config_file_is_not_where_genau_is(
             self, cfg_factory, genaus_folder: Path, tmp_path: Path):
@@ -343,6 +343,57 @@ class TestGenausFolders:
         cfg = load_config(cfg_factory({"paths": {"genau_dir": str(old)}}))
 
         assert cfg.paths.genau_dir == genaus_folder
+
+
+class TestAReorganizedLibrary:
+    @pytest.fixture
+    def library(self, cfg_path: Path, tmp_path: Path, monkeypatch) -> Path:
+        return the_library_is_reorganized(monkeypatch, tmp_path / "library")
+
+    def test_genau_plays_the_flat_flicks_that_were_enhanced_and_the_ones_that_were_not(
+            self, cfg_path: Path, library: Path):
+        cfg = load_config(cfg_path)
+
+        assert cfg.paths.flat_flicks_dirs == (library / "items/enhanced/flicks/2D",
+                                              library / "items/originals/flicks/2D")
+
+    def test_the_headsets_genau_plays_the_vr_flicks_as_they_were_made(
+            self, cfg_path: Path, library: Path):
+        cfg = load_config(cfg_path)
+
+        assert cfg.paths.vr_flicks_dirs == (library / "items/originals/flicks/VR",)
+
+    def test_kino_plays_the_videos_that_were_enhanced_and_the_ones_that_were_not(
+            self, cfg_path: Path, library: Path):
+        cfg = load_config(cfg_path)
+
+        assert cfg.paths.main_funestra_library_dirs == (library / "items/enhanced/videos",
+                                                        library / "items/originals/videos")
+
+    def test_the_satellites_play_the_enhanced_flat_videos_of_their_orientation(
+            self, cfg_path: Path, library: Path):
+        cfg = load_config(cfg_path)
+
+        assert (cfg.paths.portrait_dirs, cfg.paths.landscape_dirs) == (
+            (library / "items/enhanced/videos/2D/portrait",),
+            (library / "items/enhanced/videos/2D/landscape",))
+
+    def test_genaus_sounds_are_the_ones_kept_out_of_the_trash(self, cfg_path: Path, library: Path):
+        cfg = load_config(cfg_path)
+
+        assert cfg.paths.genau_audio_dir == library / "audio/non_trash/flicks"
+
+    def test_the_headsets_kino_plays_the_vr_videos_as_they_were_made(
+            self, cfg_path: Path, library: Path):
+        cfg = load_config(cfg_path)
+
+        assert cfg.vr.library_dirs == (library / "items/originals/videos/VR",)
+
+    def test_the_records_are_read_from_the_librarys_metadata_tree(
+            self, cfg_path: Path, library: Path):
+        cfg = load_config(cfg_path)
+
+        assert cfg.regen.metadata_root == library / "metadata"
 
 
 class TestProjectConfigProperties:

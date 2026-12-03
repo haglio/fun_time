@@ -61,6 +61,15 @@ def point_the_shared_settings_at(monkeypatch, genau: Path, audio: Path | None = 
     monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
 
 
+def the_library_is_reorganized(monkeypatch, library: Path) -> Path:
+    settings = library.parent / "reorganized_settings.json"
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text(json.dumps({**haglio_settings.load(), "library_root": str(library),
+                                    "library_reorganized": True}), encoding="utf-8")
+    monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
+    return library
+
+
 def the_flicks_are_called_pips(monkeypatch, folder: Path) -> None:
     settings = folder / SETTINGS_NAME
     settings.write_text(json.dumps({**haglio_settings.load(),

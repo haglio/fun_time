@@ -99,7 +99,7 @@ class World:
         self.clock = Clock()
         self.genau = Genau(
             LibraryFlicks(
-                self.flicks_folder,
+                (self.flicks_folder / "2D",),
                 favorites=setup.favorites_only,
                 orientations=setup.orientations,
                 metadata_root=self.metadata_root,
@@ -168,6 +168,50 @@ class TestTheFlickOnScreen:
         landed = trash_folder_in(tmp_path) / "2D" / "non_AI" / "alpha one.mp4"
         assert commands.read_text(encoding="utf-8").splitlines() == [
             f"TRASH_FILE|{world.flat_dir / 'alpha one.mp4'}|{landed}"]
+
+
+FILED = "flicks/2D/portrait/AI/origenerator/A_Workflow"
+
+
+class TestTakingAFlickToTheTrash:
+    def test_a_flick_of_todays_layout_lands_in_the_pile_beside_its_folder(self, tmp_path):
+        flick = tmp_path / "flicks" / "2D" / "AI" / "flick one.mp4"
+        flick.parent.mkdir(parents=True)
+        flick.write_bytes(b"flick")
+
+        landed = LibraryFlicks((tmp_path / "flicks" / "2D",)).trash.take(flick)
+
+        assert landed == trash_folder_in(tmp_path) / "2D" / "AI" / "flick one.mp4"
+        assert (landed.is_file(), flick.exists()) == (True, False)
+
+    def test_a_flick_filed_in_a_reorganized_library_is_bound_for_the_same_place_in_its_trash(
+            self, tmp_path):
+        flick = tmp_path / "items/enhanced" / FILED / "flick one.mp4"
+
+        bound_for = LibraryFlicks((tmp_path / "items/enhanced/flicks/2D",)).trash.folder_for(flick)
+
+        assert bound_for == tmp_path / "items/trash" / FILED
+
+    def test_a_flick_filed_in_a_reorganized_library_goes_to_its_trash_with_its_sound(self, tmp_path):
+        flick = tmp_path / "items/enhanced" / FILED / "flick one.mp4"
+        sound = tmp_path / "audio/non_trash" / FILED / "flick one.mp3"
+        for kept in (flick, sound):
+            kept.parent.mkdir(parents=True)
+            kept.write_bytes(b"kept")
+
+        landed = LibraryFlicks((tmp_path / "items/enhanced/flicks/2D",)).trash.take(flick)
+
+        assert landed == tmp_path / "items/trash" / FILED / "flick one.mp4"
+        assert (landed.is_file(), flick.exists()) == (True, False)
+        assert (tmp_path / "audio/trash" / FILED / "flick one.mp3").is_file()
+
+    def test_a_flick_of_a_reorganized_library_that_is_already_gone_lands_nowhere(self, tmp_path):
+        gone = tmp_path / "items/enhanced" / FILED / "flick one.mp4"
+
+        landed = LibraryFlicks((tmp_path / "items/enhanced/flicks/2D",)).trash.take(gone)
+
+        assert landed is None
+        assert not (tmp_path / "metadata").exists()
 
 
 class TestWhatArrivesInItsFolder:

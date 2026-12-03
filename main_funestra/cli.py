@@ -14,6 +14,7 @@ from funestra.play_points import play_points_filename
 from funestra.playlist import PlaylistItem, read_playlist
 from shared_ui.orientation import ORIENTATIONS
 
+from fun_time.modes import source_roots
 from fun_time.win32_desktop import on_hidden_desktop
 
 from .clip_nav import ClipNav
@@ -41,8 +42,8 @@ def build_parser(config: dict) -> argparse.ArgumentParser:
                    help="Fun Time's config file, whose main_player section supplies "
                         "the defaults below and whose genau section tunes Genau's engine")
     p.add_argument("--videos-dir", type=Path, default=main_funestra.get("videos_dir"))
-    p.add_argument("--flicks-dir", type=Path,
-                   help="Genau's delivery folder, which Genau mode plays from")
+    p.add_argument("--genau-folders", type=lambda spec: tuple(source_roots(spec)), default=(),
+                   help="The folders Genau mode plays from, with | between them")
     p.add_argument("--state-dir", type=Path,
                    help="Where the compilation it is in and the point it left each "
                         "video at are kept")

@@ -875,7 +875,7 @@ _MANIFEST_FIELDS_OF_A_MAIN_FUNESTRA = {
     "genau_command_file": ("commands", "genau_cmd_file"),
     "genau_paused_file": ("commands", "genau_paused_file"),
     "genau_status_file": ("commands", "genau_status_file"),
-    "flicks_dir": ("media", "genau_flicks"),
+    "genau_folders": ("media", "genau_flat_flicks"),
     "metadata_dir": ("regen", "metadata_root"),
     "origenerator_dir": ("runtime", "origenerator_dir"),
     "origenerator_cmd_file": ("commands", "origenerator_cmd_file"),
@@ -891,7 +891,7 @@ def _a_main_funestra_launch(tmp_path: Path, **overrides) -> dict:
         python_exe="python.exe", main_funestra_module="main_funestra", config_path="cfg.json",
         playlist_file="pl.tsv", command_file="cmd", paused_file="paused",
         status_file="status", console_file="console.json",
-        dashboard_cmd_file="dash_cmd.txt", notice_file="", osr2_port="", flicks_dir="",
+        dashboard_cmd_file="dash_cmd.txt", notice_file="", osr2_port="", genau_folders="",
         metadata_dir="", sibling_checkouts="", state_dir="a-state-dir",
         origenerator_dir="", origenerator_cmd_file="", vr_library_dirs="",
         main_funestra_x=0, main_funestra_y=0, main_funestra_width=100, main_funestra_height=100,
@@ -1143,7 +1143,7 @@ def test_launch_main_funestra_omits_metadata_dir_when_absent(tmp_path: Path):
     assert "--metadata-dir" not in popen.call_args.args[0]
 
 
-def test_launch_main_funestra_forwards_flicks_dir_when_given(tmp_path: Path):
+def test_launch_main_funestra_forwards_genaus_folders_when_given(tmp_path: Path):
     class FakeProc:
         def __init__(self, pid: int):
             self.pid = pid
@@ -1168,14 +1168,15 @@ def test_launch_main_funestra_forwards_flicks_dir_when_given(tmp_path: Path):
             main_funestra_y=0,
             main_funestra_width=100,
             main_funestra_height=100,
-            flicks_dir="C:/videos/genau/flicks",
+            genau_folders="C:/videos/genau/flicks/2D|C:/videos/more/flicks/2D",
         ))
 
     command = popen.call_args.args[0]
-    assert command[command.index("--flicks-dir") + 1] == "C:/videos/genau/flicks"
+    assert command[command.index("--genau-folders") + 1] == (
+        "C:/videos/genau/flicks/2D|C:/videos/more/flicks/2D")
 
 
-def test_launch_main_funestra_omits_flicks_dir_when_absent(tmp_path: Path):
+def test_launch_main_funestra_omits_genaus_folders_when_absent(tmp_path: Path):
     class FakeProc:
         def __init__(self, pid: int):
             self.pid = pid
@@ -1202,7 +1203,7 @@ def test_launch_main_funestra_omits_flicks_dir_when_absent(tmp_path: Path):
             main_funestra_height=100,
         ))
 
-    assert "--flicks-dir" not in popen.call_args.args[0]
+    assert "--genau-folders" not in popen.call_args.args[0]
 
 
 def test_launch_main_funestra_hands_it_fun_times_icon(tmp_path: Path):

@@ -8,7 +8,14 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from app_support import haglio_settings, kino_folder, ports, state_files
+from app_support import (
+    haglio_settings,
+    kino_folder,
+    library_layout,
+    library_plays,
+    ports,
+    state_files,
+)
 from app_support.config_reader import (
     optional_section,
     require_path,
@@ -17,7 +24,7 @@ from app_support.config_reader import (
     require_value,
     resolve_path,
 )
-from app_support.flick_folder import flicks_folder_in
+from app_support.flick_folder import flat_flicks_in, flicks_folder_in, vr_flicks_in
 
 from .fun_time_funestras import FunTimeFunestra
 from .loopback_server import LOOPBACK_PORT
@@ -32,6 +39,20 @@ SIBLING_CHECKOUTS_KEY = "sibling_checkouts"
 SIBLING_CHECKOUTS_KEY_BEFORE_THE_RENAME = "genau_project_dirs"
 RANDOM_FAVES_BROWSER_KEY = "random_faves_browser"
 RANDOM_FAVES_BROWSER_KEY_BEFORE_THE_RENAME = "random_favs_browser"
+
+
+def _flicks() -> str:
+    return haglio_settings.value("genau_flick_words", "many")
+
+
+def _the_library_if_reorganized() -> Path | None:
+    if not haglio_settings.library_is_reorganized():
+        return None
+    return Path(haglio_settings.value("library_root"))
+
+
+def _vr_as_it_was_made(library: Path, item_type: str) -> Path:
+    return Path(library, library_layout.ITEMS, library_layout.ORIGINALS, item_type, library_layout.VR)
 
 
 @dataclass(frozen=True)
@@ -50,13 +71,27 @@ class PathsConfig:
     broker_tray_launcher: Path | None = None
     origenerator_dir: Path | None = None
     origenerator_python_exe: Path | None = None
+    reorganized_library: Path | None = None
 
     @property
-    def flicks_dir(self) -> Path:
+    def flat_flicks_dirs(self) -> tuple[Path, ...]:
+        if self.reorganized_library is not None:
+            return tuple(folder / library_layout.FLAT for folder in
+                         library_plays.folders_played(self.reorganized_library, _flicks()))
+        return (flat_flicks_in(self._flicks_folder_of_todays_layout),)
+
+    @property
+    def vr_flicks_dirs(self) -> tuple[Path, ...]:
+        if self.reorganized_library is not None:
+            return (_vr_as_it_was_made(self.reorganized_library, _flicks()),)
+        return (vr_flicks_in(self._flicks_folder_of_todays_layout),)
+
+    @property
+    def _flicks_folder_of_todays_layout(self) -> Path:
         found = flicks_folder_in(self.genau_dir)
         if found is None:
             raise FileNotFoundError(f"No folder in {self.genau_dir} is laid out as Genau's "
-                                    f"{haglio_settings.value('genau_flick_words', 'many')} are")
+                                    f"{_flicks()} are")
         return found
 
     @property
@@ -264,6 +299,19 @@ def _resolve_config_path(config_path: str | Path | None, project_dir: Path) -> P
     return path
 
 
+def _a_satellites_videos(reorganized_library: Path | None) -> Path:
+    if reorganized_library is None:
+        return kino_folder.upscales_in(kino_folder.kino_dir())
+    enhanced, _as_made = library_plays.folders_played(reorganized_library, library_layout.VIDEOS)
+    return enhanced / library_layout.FLAT
+
+
+def _genaus_sounds(reorganized_library: Path | None) -> Path:
+    if reorganized_library is None:
+        return Path(haglio_settings.value("genau_audio_dir"))
+    return Path(reorganized_library, library_layout.AUDIO, library_layout.NON_TRASH, _flicks())
+
+
 def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir: Path) -> PathsConfig:
     main_funestra_library_dirs_raw = require_value(paths_raw, "main_player_library_dirs", source_path, context="config.paths")
     if not isinstance(main_funestra_library_dirs_raw, list):
@@ -272,15 +320,18 @@ def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir
         raise ValueError("paths.main_player_library_dirs must include at least one folder path")
 
     state_dir = require_path(paths_raw, "state_dir", source_path, base=project_dir, context="config.paths")
+    library = _the_library_if_reorganized()
     return PathsConfig(
         ahk_exe=require_path(paths_raw, "ahk_exe", source_path, base=project_dir, context="config.paths"),
         python_exe=require_path(paths_raw, "python_exe", source_path, base=project_dir, context="config.paths"),
-        main_funestra_library_dirs=tuple(resolve_path(project_dir, str(value)) for value in main_funestra_library_dirs_raw),
-        portrait_dirs=(kino_folder.upscales_in(kino_folder.kino_dir()) / "portrait",),
-        landscape_dirs=(kino_folder.upscales_in(kino_folder.kino_dir()) / "landscape",),
+        main_funestra_library_dirs=(
+            tuple(resolve_path(project_dir, str(value)) for value in main_funestra_library_dirs_raw)
+            if library is None else library_plays.folders_played(library, library_layout.VIDEOS)),
+        portrait_dirs=(_a_satellites_videos(library) / "portrait",),
+        landscape_dirs=(_a_satellites_videos(library) / "landscape",),
         trash_dir=kino_folder.trash_folder_in(kino_folder.kino_dir()),
         genau_dir=Path(haglio_settings.value("genau_dir")),
-        genau_audio_dir=Path(haglio_settings.value("genau_audio_dir")),
+        genau_audio_dir=_genaus_sounds(library),
         state_dir=state_dir,
         broker_state_dir=resolve_path(project_dir, paths_raw["broker_state_dir"]) if paths_raw.get("broker_state_dir") else state_dir,
         sibling_checkouts=tuple(
@@ -290,6 +341,7 @@ def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir
         broker_tray_launcher=resolve_path(project_dir, paths_raw["broker_tray_launcher"]) if paths_raw.get("broker_tray_launcher") else None,
         origenerator_dir=resolve_path(project_dir, paths_raw["origenerator_dir"]) if paths_raw.get("origenerator_dir") else None,
         origenerator_python_exe=resolve_path(project_dir, paths_raw["origenerator_python_exe"]) if paths_raw.get("origenerator_python_exe") else None,
+        reorganized_library=library,
     )
 
 
@@ -334,7 +386,8 @@ def _load_random_faves_browser_config(
 def _load_regen_config(raw: dict[str, Any] | None, project_dir: Path) -> RegenConfig:
     values = raw or {}
     media_root = values.get("media_root")
-    metadata_root = values.get("metadata_root")
+    library = _the_library_if_reorganized()
+    metadata_root = values.get("metadata_root") if library is None else library / library_layout.METADATA
     return RegenConfig(
         generate_video_url=str(values.get("generate_video_url", "https://example.com/video")),
         generate_image_url=str(values.get("generate_image_url", "https://example.com/create")),
@@ -356,6 +409,9 @@ def _load_voice_control_config(voice_raw: dict[str, Any] | None) -> VoiceControl
 
 
 def _the_vr_folder_all_of_haglio_shares() -> tuple[Path, ...]:
+    library = _the_library_if_reorganized()
+    if library is not None:
+        return (_vr_as_it_was_made(library, library_layout.VIDEOS),)
     try:
         return (Path(haglio_settings.value("vr_videos_dir")),)
     except haglio_settings.MissingSetting:

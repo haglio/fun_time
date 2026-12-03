@@ -9,7 +9,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from funestra import funestra_controls
-from funestra.flick_folder import flat_flicks_in
+from funestra.flick_folder import flat_flicks_in, vr_flicks_in
 from funestra.funestra import Channels, Funestra
 from funestra.funestra_controls import FunestraControls
 from funestra.funestra_controls import apply_command as apply_satellite_command
@@ -153,7 +153,7 @@ def _genau_in_the_headset(tmp_path: Path) -> GenauInTheHeadset:
     (flat / "made up flick.mp4").write_bytes(b"flick")
     state = tmp_path / "genau"
     return GenauInTheHeadset(
-        FlicksInTheHeadset(flicks), settings=GenauSettings(shuffle_on_load=False),
+        FlicksInTheHeadset((flat,), (vr_flicks_in(flicks),)), settings=GenauSettings(shuffle_on_load=False),
         channels=GenauChannels(command=state / "genau_cmd.txt", paused=state / "genau_paused.txt",
                                status=state / "genau_status.txt", drive=state / "genau_drive.txt"),
         outputs=GenauOutputs(notifier=FakeNotifier(), tcode_sink=FakeSink()),

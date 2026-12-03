@@ -39,7 +39,7 @@ _KEYS_EVERY_READER_SPELLS_VERBATIM: dict[str, set[str]] = {
     "executables": {"python_exe", "origenerator_python_exe"},
     "media": {
         "main_funestra_library_sources", "trash_dir",
-        "genau_flicks", "genau_audio", "vr_library_dirs", "genau_vr_flicks",
+        "genau_flat_flicks", "genau_audio", "vr_library_dirs", "genau_vr_flicks",
     },
     "modules": {
         "main_funestra_module", "satellite_module", "audio_module",
@@ -148,12 +148,12 @@ class TestReadingItBack:
     def test_a_value_reaches_a_childs_command_line_as_the_writer_wrote_it(self, cfg_path, tmp_path):
         raw = build_windows_bridge_manifest(load_config(cfg_path))
         one_a_path_round_trip_would_rewrite = "C:/example/films/|D:\\example\\more\\"
-        raw["media"]["genau_flicks"] = one_a_path_round_trip_would_rewrite
+        raw["media"]["genau_flat_flicks"] = one_a_path_round_trip_would_rewrite
         path = write_manifest_data(raw, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME)
 
         manifest = LaunchManifest.read(path)
 
-        assert manifest.media.genau_flicks == one_a_path_round_trip_would_rewrite
+        assert manifest.media.genau_flat_flicks == one_a_path_round_trip_would_rewrite
         assert manifest.commands.main_funestra_cmd_file == raw["commands"]["main_funestra_cmd_file"]
         assert manifest.media.main_funestra_library_sources == raw["media"]["main_funestra_library_sources"]
         assert manifest.executables.python_exe == raw["executables"]["python_exe"]

@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from app_support import funscript
+from app_support import funscript, library_layout, library_plays
 from app_support.mirrored_tree import LIBRARY_DIR_NAME, PCLOUDS_MARK_ON_A_CONFLICTED_COPY
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
 from funestra.playlist import PlaylistItem, write_playlist
@@ -37,6 +37,10 @@ def source_roots(source_spec: str) -> list[Path]:
     return [Path(part.strip()) for part in source_spec.split("|") if part.strip()]
 
 
+def sources_spec(roots: Iterable[Path]) -> str:
+    return "|".join(str(root) for root in roots)
+
+
 def collect_video_files(source_spec: str) -> list[str]:
     return videos_in(source_roots(source_spec))
 
@@ -51,7 +55,7 @@ def videos_in(roots: Iterable[Path]) -> list[str]:
                 continue
             seen.add(key)
             files.append(video)
-    return files
+    return library_plays.played(files)
 
 
 def _videos_under(root: Path) -> Iterator[str]:
@@ -79,6 +83,9 @@ def _library_folder_of(video: Path) -> Path | None:
 
 def build_mirrored_funscript_path(video_path: str, metadata_root: Path | None = None) -> str:
     video = Path(video_path)
+    in_a_reorganized_library = library_layout.funscript_of(video)
+    if in_a_reorganized_library is not None:
+        return str(in_a_reorganized_library)
     library = _library_folder_of(video)
     if library is None:
         return ""
