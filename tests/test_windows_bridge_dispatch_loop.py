@@ -10,7 +10,7 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
 from app_support.site_pages import page_address
@@ -40,7 +40,6 @@ from fun_time.dashboard_actions import (
     HEADSET_OFF,
     HEADSET_ON,
     ORIGENERATOR_ACTIVATE,
-    RFB_ACTIVATE,
 )
 from fun_time.dashboard_runtime import load_dashboard_snapshot
 from fun_time.dispatch_loop_setup import Publishing, SessionStart
@@ -66,15 +65,12 @@ from fun_time.media_metadata import (
 from fun_time.mode_switches import PLAY_IN_KINO
 from fun_time.modes import scripted_item
 from fun_time.origenerator_opening import OrigeneratorNeverCameUp
-from fun_time.rfb_modes import RfbMode
-from fun_time.rfb_slideshow import RfbSlideshow
 from fun_time.session_environment import SessionEnvironment
 from fun_time.session_handoff import DESKTOP, VR, take_handoff_request
 from fun_time.session_resume import resume_shared_state
 from fun_time.shared_state import BridgeState, SatelliteState, read_shared_state, write_shared_state
-from fun_time.shortcuts import Shortcut
 from fun_time.text_field_clicks import Seen, Sighting
-from fun_time.voice_commands import VOICE_COMMANDS, format_spoken_command, parse_command_line
+from fun_time.voice_commands import format_spoken_command, parse_command_line
 from fun_time.voice_control import VoiceController
 from fun_time.watch_stats import load_watch_stats
 from fun_time.window_layout import MonitorRect, secondary_monitor_rects
@@ -95,7 +91,6 @@ from tests.fun_time_window_fakes import (
     MAIN_FUNESTRA_PID,
     PORTRAIT_HWND,
     PORTRAIT_PID,
-    RFB_HWND,
     TOPMOST_HWNDS,
     HandDrivenClock,
     lookup_hosted,
@@ -154,14 +149,12 @@ def make_runner(tmp_path, *, config=None, **kwargs) -> DispatchLoopRunner:
             dashboard=kwargs.pop("dashboard_pid", DASHBOARD_PID),
             origenerator=kwargs.pop("origenerator_pid", 0),
         ),
-        rfb_hwnd=kwargs.pop("rfb_hwnd", 0),
         hwnds_seen_while_visible=kwargs.pop("hwnds_by_window", None),
         **({"clock": kwargs.pop("clock")} if "clock" in kwargs else {}),
         calls=kwargs.pop("calls", AtOnce()),
     )
     start = {name: kwargs.pop(name) for name in (
-        "rfb_shortcut", "rfb_slideshow", "press_and_caret_watch", "origenerator_already_open",
-        "origenerator_showing_a_slideshow") if name in kwargs}
+        "press_and_caret_watch", "origenerator_already_open") if name in kwargs}
     publishing = {name: kwargs.pop(name) for name in (
         "dashboard_enabled", "hud_publisher", "sync_interval_ms", "secondary_rects")
         if name in kwargs}
@@ -387,7 +380,7 @@ class TestDispatchLoopRunner:
         assert "main_nudge_next" in commands
 
     def test_omnipause_enter_via_tick_drops_topmost_on_all_managed_windows(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         (tmp_path / "dashboard_cmd.txt").write_text("omnipause_toggle", encoding="utf-8")
 
         topmost_calls: list[tuple[int, bool]] = []
@@ -404,7 +397,7 @@ class TestDispatchLoopRunner:
     def test_omnipause_leave_via_tick_restores_topmost_and_refocuses_primary_funestra(
         self, tmp_path,
     ):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         runner.answering.state = BridgeState(omni_paused=True)
         (tmp_path / "dashboard_cmd.txt").write_text("omnipause_toggle", encoding="utf-8")
 
@@ -425,7 +418,7 @@ class TestDispatchLoopRunner:
 
     def test_the_loop_answers_the_next_command_while_a_window_has_not_answered_the_last(
             self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND, calls=CallsInTurn(lambda _key: "made-up"))
+        runner = make_runner(tmp_path, calls=CallsInTurn(lambda _key: "made-up"))
         commands = tmp_path / "dashboard_cmd.txt"
         a_window_answers = threading.Event()
         bands: list[tuple[int, bool]] = []
@@ -445,7 +438,7 @@ class TestDispatchLoopRunner:
             runner.answering.window_work.windows.in_turn("the test's own look", lambda: None).wait()
 
         assert answered_before_any_window == (False, [])
-        assert [on_top for _hwnd, on_top in bands] == [False] * 5 + [True] * 5
+        assert [on_top for _hwnd, on_top in bands] == [False] * 4 + [True] * 4
 
     def test_omnipause_toggle_updates_state_and_writes_shared_state(self, tmp_path):
         runner = make_runner(tmp_path)
@@ -628,7 +621,7 @@ class TestDispatchLoopRunner:
         assert take_handoff_request(tmp_path).target is VR
 
     def test_omniminimize_minimizes_only_mode_visible_windows(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         cmd_file = tmp_path / "dashboard_cmd.txt"
         cmd_file.write_text("omniminimize", encoding="utf-8")
 
@@ -640,12 +633,12 @@ class TestDispatchLoopRunner:
             runner.tick()
 
         assert {h for h, _ in minimized} == {
-            RFB_HWND, PORTRAIT_HWND, LANDSCAPE_HWND, DASHBOARD_HWND, MAIN_FUNESTRA_HWND,
+            PORTRAIT_HWND, LANDSCAPE_HWND, DASHBOARD_HWND, MAIN_FUNESTRA_HWND,
         }
         assert all(kw.get("activate_the_next_window") is False for _, kw in minimized)
 
     def test_omniminimize_in_genau_mode_includes_the_main_funestra_too(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         runner.answering.state = BridgeState(main_mode=MainMode.GENAU)
         cmd_file = tmp_path / "dashboard_cmd.txt"
         cmd_file.write_text("omniminimize", encoding="utf-8")
@@ -658,11 +651,11 @@ class TestDispatchLoopRunner:
             runner.tick()
 
         assert set(minimized) == {
-            RFB_HWND, PORTRAIT_HWND, LANDSCAPE_HWND, DASHBOARD_HWND, MAIN_FUNESTRA_HWND,
+            PORTRAIT_HWND, LANDSCAPE_HWND, DASHBOARD_HWND, MAIN_FUNESTRA_HWND,
         }
 
     def test_omniminimize_skips_windows_that_are_not_found(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=0)
+        runner = make_runner(tmp_path)
         cmd_file = tmp_path / "dashboard_cmd.txt"
         cmd_file.write_text("omniminimize", encoding="utf-8")
 
@@ -674,7 +667,7 @@ class TestDispatchLoopRunner:
         assert minimized == []
 
     def test_omnirestore_restores_exactly_the_minimized_windows(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         cmd_file = tmp_path / "dashboard_cmd.txt"
 
         minimized_hwnds: list[int] = []
@@ -701,7 +694,7 @@ class TestDispatchLoopRunner:
         assert [h for h, _ in restored] == minimized_hwnds
 
     def test_a_hud_button_is_how_a_borderless_satellite_is_parked_alone(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         cmd_file = tmp_path / "dashboard_cmd.txt"
         cmd_file.write_text("portrait_minimize", encoding="utf-8")
 
@@ -718,7 +711,7 @@ class TestDispatchLoopRunner:
 
     def test_a_huds_minimize_button_parks_the_window_still_showing_its_video(self, tmp_path):
         clock = HandDrivenClock()
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND, clock=clock)
+        runner = make_runner(tmp_path, clock=clock)
         cmd_file = tmp_path / "dashboard_cmd.txt"
         cmd_file.write_text("landscape_minimize", encoding="utf-8")
 
@@ -736,7 +729,7 @@ class TestDispatchLoopRunner:
 
     def test_the_main_funestras_main_hud_button_parks_the_main_funestras_window_in_either_mode(self, tmp_path):
         for mode, wanted in (("genau", [MAIN_FUNESTRA_HWND]), ("kino", [MAIN_FUNESTRA_HWND])):
-            runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+            runner = make_runner(tmp_path)
             write_shared_state(tmp_path / "shared_state.ini", BridgeState(main_mode=mode))
             cmd_file = tmp_path / "dashboard_cmd.txt"
             cmd_file.write_text("main_minimize", encoding="utf-8")
@@ -751,7 +744,7 @@ class TestDispatchLoopRunner:
             assert minimized == wanted, mode
 
     def test_leaving_omnipause_brings_back_every_window_a_button_parked(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         write_shared_state(tmp_path / "shared_state.ini", BridgeState(omni_paused=True))
         cmd_file = tmp_path / "dashboard_cmd.txt"
 
@@ -780,7 +773,7 @@ class TestDispatchLoopRunner:
         assert [h for h, _ in restored] == [PORTRAIT_HWND, LANDSCAPE_HWND]
 
     def test_a_huds_minimize_button_says_nothing_to_ahk(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         cmd_file = tmp_path / "dashboard_cmd.txt"
         cmd_file.write_text("portrait_minimize", encoding="utf-8")
         ahk_cmd_file = tmp_path / "ahk_cmd.txt"
@@ -1047,7 +1040,7 @@ class TestABareLineInTheHostedAppsWords:
         runner = make_runner(tmp_path, config=make_config(tmp_path))
         _the_hosted_app_answers(tmp_path)
         runner.answering.state = replace(runner.answering.state, active_funestra=FunTimeFunestra.PORTRAIT,
-                               core_named_last=True, rfb_mode=RfbMode.ORIGENERATOR)
+                               core_named_last=True, origenerator_core_ready=True)
 
         TestABareHudPhraseAfterANamedOne._say(
             runner, tmp_path, "active_say_populate_on", "populate on")
@@ -1237,238 +1230,6 @@ def test_a_word_the_app_hears_as_a_lock_locks_a_satellite_showing_the_hosted_app
         "portrait_lock_on_led_by_the_session"]
 
 
-class TestOpenRfbTab:
-    @staticmethod
-    def _rfb_patches(calls: list[tuple[str, object]], *, alive: bool = True):
-        return (
-            patch(
-                "fun_time.window_work.window_exists",
-                side_effect=lambda hwnd: bool(hwnd) and alive,
-            ),
-            patch(
-                "fun_time.window_work.force_foreground_window",
-                side_effect=lambda hwnd: calls.append(("activate", hwnd)) or True,
-            ),
-            patch(
-                "fun_time.window_work.open_rfb_tab",
-                side_effect=lambda **kwargs: calls.append(("open", kwargs)),
-            ),
-        )
-
-    def test_open_rfb_tab_op_calls_open_rfb_tab_when_rfb_running(self, tmp_path):
-        runner = make_runner(
-            tmp_path,
-                        rfb_hwnd=12345,
-            rfb_shortcut=Shortcut(
-                target=r"C:\Chrome\chrome.exe",
-                work_dir=r"C:\Chrome",
-                arguments='--profile-directory="Profile 2"'),
-        )
-
-        calls: list[tuple[str, object]] = []
-        exists, activate, open_tab = self._rfb_patches(calls)
-        rfb_op = WindowOp(op="open_rfb_tab", key="https://example.com")
-        with patch("fun_time.command_answering.dispatch_command") as mock_dispatch, \
-             exists, activate, open_tab:
-            mock_dispatch.return_value = (runner.answering.state, [rfb_op])
-            runner.answering.dispatch(parse_command("portrait_lock"))
-
-        assert calls == [
-            ("activate", 12345),
-            ("open", {
-                "urls": ["https://example.com"],
-                "shortcut": Shortcut(
-                    target=r"C:\Chrome\chrome.exe",
-                    work_dir=r"C:\Chrome",
-                    arguments='--profile-directory="Profile 2"'),
-            }),
-        ]
-
-    def test_rfb_window_is_activated_before_the_handoff(self, tmp_path):
-        runner = make_runner(
-            tmp_path,
-                        rfb_hwnd=777,
-            rfb_shortcut=Shortcut(
-                target=r"C:\Chrome\chrome.exe",
-                work_dir=r"C:\Chrome",
-                arguments='--profile-directory="Profile 2"'),
-        )
-
-        calls: list[tuple[str, object]] = []
-        exists, activate, open_tab = self._rfb_patches(calls)
-        rfb_op = WindowOp(op="open_rfb_tab", key="https://example.com")
-        with patch("fun_time.command_answering.dispatch_command") as mock_dispatch, \
-             exists, activate, open_tab:
-            mock_dispatch.return_value = (runner.answering.state, [rfb_op])
-            runner.answering.dispatch(parse_command("portrait_lock"))
-
-        assert [name for name, _ in calls] == ["activate", "open"]
-
-    def test_a_tab_chrome_would_open_in_a_window_of_his_own_is_dropped(self, tmp_path):
-        runner = make_runner(
-            tmp_path,
-                        rfb_hwnd=12345,
-            rfb_shortcut=Shortcut(
-                target=r"C:\Chrome\chrome.exe",
-                work_dir=r"C:\Chrome",
-                arguments='--profile-directory="Profile 2"'),
-        )
-
-        calls: list[tuple[str, object]] = []
-        exists, activate, open_tab = self._rfb_patches(calls, alive=False)
-        rfb_op = WindowOp(op="open_rfb_tab", key="https://example.com")
-        with patch("fun_time.command_answering.dispatch_command") as mock_dispatch, \
-             exists, activate, open_tab:
-            mock_dispatch.return_value = (runner.answering.state, [rfb_op])
-            runner.answering.dispatch(parse_command("portrait_lock"))
-
-        assert calls == []
-
-    def test_open_rfb_tab_op_skipped_when_rfb_not_running(self, tmp_path):
-        runner = make_runner(
-            tmp_path,
-                        rfb_hwnd=0,
-            rfb_shortcut=Shortcut(
-                target=r"C:\Chrome\chrome.exe",
-                work_dir=r"C:\Chrome",
-                arguments='--profile-directory="Profile 2"'),
-        )
-
-        calls: list[tuple[str, object]] = []
-        exists, activate, open_tab = self._rfb_patches(calls)
-        rfb_op = WindowOp(op="open_rfb_tab", key="https://example.com")
-        with patch("fun_time.command_answering.dispatch_command") as mock_dispatch, \
-             exists, activate, open_tab:
-            mock_dispatch.return_value = (runner.answering.state, [rfb_op])
-            runner.answering.dispatch(parse_command("portrait_lock"))
-
-        assert calls == []
-
-    def test_open_rfb_tab_op_skipped_when_no_shortcut_target(self, tmp_path):
-        runner = make_runner(
-            tmp_path,
-                        rfb_hwnd=12345,
-        )
-
-        calls: list[tuple[str, object]] = []
-        exists, activate, open_tab = self._rfb_patches(calls)
-        rfb_op = WindowOp(op="open_rfb_tab", key="https://example.com")
-        with patch("fun_time.command_answering.dispatch_command") as mock_dispatch, \
-             exists, activate, open_tab:
-            mock_dispatch.return_value = (runner.answering.state, [rfb_op])
-            runner.answering.dispatch(parse_command("portrait_lock"))
-
-        assert calls == []
-
-    def test_two_locks_never_make_two_launches_racing_for_chromes_one_instance(self, tmp_path):
-        runner = make_runner(
-            tmp_path,
-                        rfb_hwnd=12345,
-            rfb_shortcut=Shortcut(
-                target=r"C:\Chrome\chrome.exe",
-                work_dir=r"C:\Chrome",
-                arguments='--profile-directory="Profile 2"'),
-        )
-        runner.answering.state = BridgeState()
-        (tmp_path / "dashboard_cmd.txt").write_text("satellites_lock_on", encoding="utf-8")
-
-        def fake_dispatch(cmd, state, config, target_path="", given_at=None, hosted=None):
-            if cmd.text == "portrait_lock_on":
-                return state, [WindowOp(op="open_rfb_tab", key="http://p")]
-            if cmd.text == "landscape_lock_on":
-                return state, [WindowOp(op="open_rfb_tab", key="http://l")]
-            return state, []
-
-        calls: list[tuple[str, object]] = []
-        exists, activate, open_tab = self._rfb_patches(calls)
-        with patch("fun_time.command_answering.dispatch_command", side_effect=fake_dispatch), \
-             exists, activate, open_tab:
-            runner.tick()
-
-        assert calls == [
-            ("activate", 12345),
-            ("open", {
-                "urls": ["http://p", "http://l"],
-                "shortcut": Shortcut(
-                    target=r"C:\Chrome\chrome.exe",
-                    work_dir=r"C:\Chrome",
-                    arguments='--profile-directory="Profile 2"'),
-            }),
-        ]
-
-    @pytest.mark.parametrize(("window_alive", "line"), [
-        (True, "Opened 2 RFB tab(s)"),
-        (False, "2 RFB tab(s) skipped: no Random Faves Browser window to open into"),
-    ])
-    def test_the_log_counts_a_locks_tabs_and_never_names_their_links(
-            self, tmp_path, caplog, window_alive, line):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND,
-                             rfb_shortcut=Shortcut(target="chrome.exe", work_dir="", arguments=""))
-        runner.window_work.pending_rfb_urls = [LINK_CARRYING_A_PROMPT, LINK_CARRYING_A_PROMPT]
-
-        exists, activate, open_tab = self._rfb_patches([], alive=window_alive)
-        with exists, activate, open_tab, \
-             caplog.at_level(logging.DEBUG, logger="fun_time.window_work"):
-            runner.window_work.flush_rfb_tabs(runner.answering.state)
-
-        assert line in caplog.messages
-        assert not [message for message in caplog.messages if "#ft=" in message]
-
-
-class TestTheRfbSlideshow:
-    def test_each_tick_moves_the_slideshow_on_while_the_app_plays(self, tmp_path):
-        slideshow = Mock(spec=RfbSlideshow)
-        runner = make_runner(tmp_path, rfb_slideshow=slideshow)
-
-        runner.tick()
-
-        assert slideshow.tick.call_args.kwargs["held"] is False
-
-    def test_omnipause_holds_the_slideshow(self, tmp_path):
-        slideshow = Mock(spec=RfbSlideshow)
-        runner = make_runner(tmp_path, rfb_slideshow=slideshow)
-        write_shared_state(tmp_path / "shared_state.ini", BridgeState(omni_paused=True))
-
-        runner.tick()
-
-        assert slideshow.tick.call_args.kwargs["held"] is True
-
-    def test_origenerator_in_the_browsers_place_holds_the_slideshow_under_it(self, tmp_path):
-        slideshow = Mock(spec=RfbSlideshow)
-        config = make_config(tmp_path)
-        runner = make_runner(tmp_path, config=config, origenerator_pid=700,
-                             origenerator_already_open=True, rfb_slideshow=slideshow)
-        write_shared_state(tmp_path / "shared_state.ini",
-                           BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
-
-        runner.tick()
-
-        assert slideshow.tick.call_args.kwargs["held"] is True
-
-    def test_a_tab_a_lock_opened_gets_the_slideshows_full_interval(self, tmp_path):
-        slideshow = Mock(spec=RfbSlideshow)
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND, rfb_slideshow=slideshow,
-                             rfb_shortcut=Shortcut(target="chrome.exe", work_dir="", arguments=""))
-        runner.window_work.pending_rfb_urls = ["file:///tab.html"]
-
-        with (
-            patch("fun_time.window_work.window_exists", return_value=True),
-            patch("fun_time.window_work.force_foreground_window", return_value=True),
-            patch("fun_time.window_work.open_rfb_tab"),
-        ):
-            runner.window_work.flush_rfb_tabs(runner.answering.state)
-
-        slideshow.restart.assert_called_once()
-
-    def test_the_slideshow_ends_with_the_session(self, tmp_path):
-        slideshow = Mock(spec=RfbSlideshow)
-        runner = make_runner(tmp_path, rfb_slideshow=slideshow)
-
-        runner.close()
-
-        slideshow.stop.assert_called_once()
-
-
 class _Sightings:
     def __init__(self, *seen: Seen) -> None:
         self._seen = list(seen)
@@ -1495,36 +1256,38 @@ def _a_click_into_a_text_field(window: int, process: int = 0) -> _Sightings:
     )
 
 
-class TestAClickIntoATextField:
-    def test_one_in_the_rfb_enters_omnipause(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND,
-                             press_and_caret_watch=_a_click_into_a_text_field(RFB_HWND))
+_ORIGENERATORS_PROCESS, _ITS_OTHER_WINDOW = 9009, 8002
 
-        runner.tick()
+
+def _clicked_into_origenerator(tmp_path) -> DispatchLoopRunner:
+    return make_runner(
+        tmp_path, config=make_config(tmp_path), origenerator_pid=HOSTED_PID,
+        press_and_caret_watch=_a_click_into_a_text_field(_ITS_OTHER_WINDOW,
+                                                          _ORIGENERATORS_PROCESS))
+
+
+def _origenerators_windows():
+    return (
+        patch("fun_time.fun_time_windows.find_window_for_process", side_effect=lookup_hosted),
+        patch("fun_time.fun_time_windows.window_process",
+              side_effect={HOSTED_HWND: _ORIGENERATORS_PROCESS}.get),
+    )
+
+
+class TestAClickIntoATextField:
+    def test_one_in_any_window_of_the_hosted_origenerator_enters_omnipause(self, tmp_path):
+        runner = _clicked_into_origenerator(tmp_path)
+        finds, owns = _origenerators_windows()
+
+        with finds, owns:
+            runner.tick()
 
         assert runner.answering.state.omni_paused
         assert "suspend_hotkeys" in _mailbox(runner)
 
-    def test_one_in_any_window_of_the_hosted_origenerator_enters_omnipause(self, tmp_path):
-        origenerator_process, its_other_window = 9009, 8002
-        config = make_config(tmp_path)
-        runner = make_runner(
-            tmp_path, config=config, origenerator_pid=HOSTED_PID,
-            press_and_caret_watch=_a_click_into_a_text_field(its_other_window,
-                                                              origenerator_process))
-
-        with (
-            patch("fun_time.fun_time_windows.find_window_for_process", side_effect=lookup_hosted),
-            patch("fun_time.fun_time_windows.window_process",
-                  side_effect={HOSTED_HWND: origenerator_process}.get),
-        ):
-            runner.tick()
-
-        assert runner.answering.state.omni_paused
-
     def test_one_in_a_chrome_window_of_his_own_leaves_the_app_playing(self, tmp_path):
         his_own_window = 55555
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND,
+        runner = make_runner(tmp_path,
                              press_and_caret_watch=_a_click_into_a_text_field(his_own_window))
 
         runner.tick()
@@ -1532,21 +1295,21 @@ class TestAClickIntoATextField:
         assert not runner.answering.state.omni_paused
 
     def test_one_while_the_app_is_paused_asks_the_dashboard_nothing(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND,
-                             press_and_caret_watch=_a_click_into_a_text_field(RFB_HWND))
+        runner = _clicked_into_origenerator(tmp_path)
         write_shared_state(tmp_path / "shared_state.ini", BridgeState(omni_paused=True))
+        finds, owns = _origenerators_windows()
 
-        with patch.object(runner.answering, "echo_the_press_best_effort") as press:
+        with finds, owns, patch.object(runner.answering, "echo_the_press_best_effort") as press:
             runner.tick()
 
         press.assert_not_called()
         assert runner.answering.state.omni_paused
 
     def test_the_log_says_what_paused_the_app(self, tmp_path, caplog):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND,
-                             press_and_caret_watch=_a_click_into_a_text_field(RFB_HWND))
+        runner = _clicked_into_origenerator(tmp_path)
+        finds, owns = _origenerators_windows()
 
-        with caplog.at_level(logging.INFO):
+        with finds, owns, caplog.at_level(logging.INFO):
             runner.tick()
 
         assert "A click into a text field enters OmniPause" in caplog.messages
@@ -1860,7 +1623,7 @@ class TestIdempotentVoiceCommands:
         assert runner.answering.state.omni_paused is True
 
     def test_enter_omnipause_removes_topmost(self, tmp_path):
-        runner = make_runner(tmp_path, rfb_hwnd=RFB_HWND)
+        runner = make_runner(tmp_path)
         runner.answering.state = BridgeState(omni_paused=False)
         cmd_file = tmp_path / "dashboard_cmd.txt"
         cmd_file.write_text("enter_omnipause", encoding="utf-8")
@@ -1962,17 +1725,6 @@ class TestIdempotentVoiceCommands:
         publish_the_show(runner.answering.config, FunTimeFunestra.LANDSCAPE, nothing_to_reset=False)
         runner.answering.update_dashboard()
         assert load_dashboard_snapshot(runner.answering.config.dashboard_state_file).nothing_to_reset is False
-
-    def test_the_dashboard_is_told_what_holds_the_browsers_place_and_whether_origenerator_is_up(
-            self, tmp_path):
-        runner = make_runner(tmp_path, dashboard_enabled=True, config=make_config(tmp_path))
-        runner.answering.state = replace(runner.answering.state, rfb_mode=RfbMode.ORIGENERATOR,
-                               origenerator_core_ready=True)
-
-        runner.answering.update_dashboard()
-
-        snapshot = load_dashboard_snapshot(runner.answering.config.dashboard_state_file)
-        assert (snapshot.rfb_mode, snapshot.origenerator_core_ready) == (RfbMode.ORIGENERATOR, True)
 
     def test_a_slideshow_that_has_shown_no_hud_yet_leaves_the_reset_light_to_the_rest(
             self, tmp_path):
@@ -2470,7 +2222,7 @@ class TestAGenauLockTakesTheGalleryToTheFlick:
         runner = make_runner(tmp_path, config=make_config(tmp_path), origenerator_pid=700)
         _the_hosted_app_answers(tmp_path)
         runner.answering.state = replace(runner.answering.state, main_mode=MainMode.GENAU,
-                               rfb_mode=RfbMode.ORIGENERATOR, origenerator_core_ready=True)
+                               origenerator_core_ready=True)
         return runner
 
     def test_the_gallery_goes_to_the_flick_genau_moved_on_to_before_locking(self, tmp_path):
@@ -2516,17 +2268,6 @@ class TestAGenauLockTakesTheGalleryToTheFlick:
 
         assert _what_the_gallery_heard(tmp_path) == [f"GO_TO|{self.FIRST}"]
 
-    def test_a_lock_asks_origenerator_to_go_to_the_flick_with_the_browser_in_its_place(
-            self, tmp_path):
-        runner = self._genau_beside_the_gallery(tmp_path)
-        runner.answering.state = replace(runner.answering.state, rfb_mode=RfbMode.RFB)
-        _genau_publishes(tmp_path, locked=True, flick=self.FIRST)
-
-        runner.answering.dispatch(parse_command("main_lock_on"))
-        runner.tick()
-
-        assert _what_the_gallery_heard(tmp_path) == [f"GO_TO|{self.FIRST}"]
-
     def test_the_flick_genau_holds_goes_in_the_favorites_as_a_satellites_lock_does(
             self, tmp_path):
         runner = self._genau_beside_the_gallery(tmp_path)
@@ -2552,7 +2293,7 @@ class TestAMainFunestraLockInKinoOpensWhereMoreOfItIsMade:
         runner = make_runner(tmp_path, config=make_config(tmp_path), origenerator_pid=700)
         _the_hosted_app_answers(tmp_path)
         runner.answering.state = replace(runner.answering.state, main_mode=MainMode.KINO,
-                               rfb_mode=RfbMode.RFB, origenerator_core_ready=True)
+                               origenerator_core_ready=True)
         return runner
 
     def test_origenerator_is_asked_to_go_to_the_video_at_the_press_and_only_once(
@@ -2597,28 +2338,16 @@ class TestAMainFunestraLockInKinoOpensWhereMoreOfItIsMade:
         stats = load_watch_stats(tmp_path / "watch_stats.json")
         assert stats[normalize_path_key(self.MADE_HERE)]["locks"] == 1
 
-    def test_a_video_a_website_made_opens_its_page_with_the_browser_put_back_in_its_place(
-            self, tmp_path):
-        runner = make_runner(
-            tmp_path, config=make_config(tmp_path), origenerator_pid=700, rfb_hwnd=12345,
-            rfb_shortcut=Shortcut(target=r"C:\Chrome\chrome.exe", work_dir=r"C:\Chrome",
-                                  arguments=""))
-        _the_hosted_app_answers(tmp_path)
-        runner.answering.state = replace(runner.answering.state, main_mode=MainMode.KINO,
-                               rfb_mode=RfbMode.ORIGENERATOR, origenerator_core_ready=True)
+    def test_a_video_a_website_made_is_shown_in_core_like_any_other(self, tmp_path):
+        runner = self._kino_beside_origenerator(tmp_path)
         made_by_a_website = rf"C:\videos\{load_web_providers()[0].marker}\abc_123.mp4"
         _the_main_funestra_publishes(tmp_path, locked=False, video=made_by_a_website)
-        calls: list[tuple[str, object]] = []
-        exists, activate, open_tab = TestOpenRfbTab._rfb_patches(calls)
 
-        with exists, activate, open_tab:
-            runner.answering.dispatch(parse_command("main_lock"))
-            _the_main_funestra_publishes(tmp_path, locked=True, video=made_by_a_website)
-            runner.tick()
+        runner.answering.dispatch(parse_command("main_lock"))
+        _the_main_funestra_publishes(tmp_path, locked=True, video=made_by_a_website)
+        runner.tick()
 
-        assert runner.answering.state.rfb_mode is RfbMode.RFB
-        assert [what for what, _ in calls] == ["activate", "open"]
-        assert _what_the_gallery_heard(tmp_path) == []
+        assert _what_the_gallery_heard(tmp_path) == [f"GO_TO|{made_by_a_website}"]
 
 
 class TestASatelliteLockOpensWhereMoreOfItIsMadeAtThePress:
@@ -2627,8 +2356,7 @@ class TestASatelliteLockOpensWhereMoreOfItIsMadeAtThePress:
     def _a_satellite_beside_origenerator(self, tmp_path):
         runner = make_runner(tmp_path, config=make_config(tmp_path), origenerator_pid=700)
         _the_hosted_app_answers(tmp_path)
-        runner.answering.state = replace(runner.answering.state, rfb_mode=RfbMode.ORIGENERATOR,
-                                         origenerator_core_ready=True)
+        runner.answering.state = replace(runner.answering.state, origenerator_core_ready=True)
         return runner
 
     def _the_satellite_shows(self, runner, *, locked: bool) -> None:
@@ -2668,22 +2396,14 @@ def test_press_hints_share_one_socket_instead_of_leaving_one_open_each(tmp_path,
 
 
 class TestASessionThatHostsNoOrigenerator:
-    def test_the_browsers_place_left_to_origenerator_goes_back_to_the_browser(self, tmp_path):
+    def test_core_left_ready_by_the_last_session_is_not_ready_in_this_one(self, tmp_path):
         runner = make_runner(tmp_path)
-        write_shared_state(tmp_path / "shared_state.ini", BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
+        write_shared_state(tmp_path / "shared_state.ini",
+                           BridgeState(origenerator_core_ready=True))
 
         runner.tick()
 
-        assert runner.answering.state.rfb_mode is RfbMode.RFB
-
-    def test_with_an_origenerator_that_is_up_the_browsers_place_stands(self, tmp_path):
-        runner = make_runner(tmp_path, config=make_config(tmp_path))
-        _the_hosted_app_answers(tmp_path)
-        write_shared_state(tmp_path / "shared_state.ini", BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
-
-        runner.tick()
-
-        assert runner.answering.state.rfb_mode is RfbMode.ORIGENERATOR
+        assert runner.answering.state.origenerator_core_ready is False
 
 
 def _handed_over(state: BridgeState, *_funestras: FunTimeFunestra) -> BridgeState:
@@ -2731,7 +2451,7 @@ class TestOrigeneratorCoreIsReadyWhenTheAppSaysSo:
         runner = make_runner(tmp_path, config=make_config(tmp_path))
         _the_hosted_app_answers(tmp_path)
         write_shared_state(tmp_path / "shared_state.ini", _handed_over(
-            BridgeState(rfb_mode=RfbMode.ORIGENERATOR), FunTimeFunestra.LANDSCAPE))
+            BridgeState(), FunTimeFunestra.LANDSCAPE))
         runner.tick()
 
         (tmp_path / "origenerator_status.txt").unlink()
@@ -2784,7 +2504,7 @@ class TestTheRoomKeepsWhatItsFunestrasHold:
 
     def test_a_funestra_that_has_reported_nothing_leaves_what_the_app_remembers(self, tmp_path):
         state_file = tmp_path / "shared_state.ini"
-        remembered = replace(shifted_state(BridgeState()), rfb_mode=RfbMode.RFB)
+        remembered = shifted_state(BridgeState())
         write_shared_state(state_file, remembered)
         runner = make_runner(tmp_path)
         for status_file in (runner.answering.config.main_funestra.status_file,
@@ -2840,10 +2560,7 @@ class TestOpeningOrigenerator:
         with pytest.raises(OrigeneratorNeverCameUp):
             runner.activate_origenerator(wait_for_the_app=self._the_app_answers)
 
-    def test_the_browsers_place_goes_back_to_origenerator_when_the_last_session_left_it_there(
-            self, tmp_path):
-        write_shared_state(tmp_path / "shared_state.ini",
-                           BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
+    def test_core_takes_its_place_as_the_app_opens_with_core_ready(self, tmp_path):
         config = make_config(tmp_path)
         runner = make_runner(tmp_path, config=config)
         _the_hosted_app_answers(tmp_path)
@@ -2852,13 +2569,11 @@ class TestOpeningOrigenerator:
             wait_for_the_app=_the_app_takes_each_satellite_asked_of_it(config))
 
         assert not runner.hand_overs.still_going()
-        assert runner.answering.state.rfb_mode is RfbMode.ORIGENERATOR
+        assert runner.core_holds_its_place()
         assert (tmp_path / "origenerator_cmd.txt").read_text(encoding="utf-8").split() == [
             "portrait_open_slideshow", "landscape_open_slideshow"]
 
-    def _left_to_origenerator_while_core_waits(self, tmp_path):
-        write_shared_state(tmp_path / "shared_state.ini",
-                           BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
+    def _opened_while_core_waits(self, tmp_path):
         config = make_config(tmp_path)
         runner = make_runner(tmp_path, config=config)
         _the_hosted_app_answers(tmp_path, core_ready="0")
@@ -2866,59 +2581,48 @@ class TestOpeningOrigenerator:
             wait_for_the_app=_the_app_takes_each_satellite_asked_of_it(config))
         return runner
 
-    def test_a_place_left_to_origenerator_opens_on_the_browser_while_core_waits(self, tmp_path):
+    def test_while_core_waits_its_place_stays_under_the_placeholder(self, tmp_path):
         with patch("fun_time.command_answering.flash_message") as flashed:
-            runner = self._left_to_origenerator_while_core_waits(tmp_path)
+            runner = self._opened_while_core_waits(tmp_path)
 
         assert not runner.hand_overs.still_going()
-        assert runner.answering.state.rfb_mode is RfbMode.RFB
+        assert not runner.core_holds_its_place()
         flashed.assert_not_called()
 
-    def test_the_place_goes_to_origenerator_the_moment_core_is_ready(self, tmp_path):
-        runner = self._left_to_origenerator_while_core_waits(tmp_path)
+    def test_core_takes_its_place_the_moment_it_is_ready(self, tmp_path):
+        runner = self._opened_while_core_waits(tmp_path)
 
         _the_hosted_app_answers(tmp_path, core_ready="1")
         runner.tick()
 
-        assert runner.answering.state.rfb_mode is RfbMode.ORIGENERATOR
+        assert runner.core_holds_its_place()
         assert runner.answering.state.core_named_last is False
 
-    def test_the_place_goes_to_origenerator_once(self, tmp_path):
-        runner = self._left_to_origenerator_while_core_waits(tmp_path)
+    def test_core_takes_its_place_once(self, tmp_path):
+        runner = self._opened_while_core_waits(tmp_path)
         _the_hosted_app_answers(tmp_path, core_ready="1")
-        runner.tick()
 
-        runner.answering.answer(RFB_ACTIVATE)
-        runner.tick()
+        with patch.object(runner.window_work, "core_has_its_place",
+                          wraps=runner.window_work.core_has_its_place) as took:
+            runner.tick()
+            runner.tick()
 
-        assert runner.answering.state.rfb_mode is RfbMode.RFB
+        took.assert_called_once()
 
-    @pytest.mark.parametrize("picked", [RFB_ACTIVATE, ORIGENERATOR_ACTIVATE])
-    def test_his_own_pick_while_core_waits_cancels_the_switch_owed(self, tmp_path, picked):
-        runner = self._left_to_origenerator_while_core_waits(tmp_path)
-        runner.answering.answer(picked)
-
-        _the_hosted_app_answers(tmp_path, core_ready="1")
-        runner.tick()
-
-        assert runner.answering.state.rfb_mode is RfbMode.RFB
-
-    @pytest.mark.parametrize("said", ["rfb", "r f b", "are eff bee", "random faves",
-                                      "random faves browser"])
-    def test_naming_the_browser_aloud_while_core_waits_cancels_the_switch_owed(
-            self, tmp_path, said):
-        runner = self._left_to_origenerator_while_core_waits(tmp_path)
-        runner.answering.answer(VOICE_COMMANDS[said], spoken_at=123.0)
+    def test_core_picked_while_it_waits_still_takes_its_place_once_ready(self, tmp_path):
+        runner = self._opened_while_core_waits(tmp_path)
+        runner.answering.answer(ORIGENERATOR_ACTIVATE)
+        picked_early = runner.core_holds_its_place()
 
         _the_hosted_app_answers(tmp_path, core_ready="1")
         runner.tick()
 
-        assert runner.answering.state.rfb_mode is RfbMode.RFB
+        assert (picked_early, runner.core_holds_its_place()) == (False, True)
 
     def test_every_setting_the_app_was_left_in_comes_back_with_it(self, tmp_path):
         state_file = tmp_path / "shared_state.ini"
         write_shared_state(state_file, _handed_over(
-            replace(shifted_state(BridgeState()), rfb_mode=RfbMode.ORIGENERATOR)))
+            shifted_state(BridgeState())))
         left_in = resume_shared_state(state_file)
         config = make_config(tmp_path)
         runner = make_runner(tmp_path, config=config)
@@ -2927,21 +2631,6 @@ class TestOpeningOrigenerator:
         runner.activate_origenerator(wait_for_the_app=_the_app_takes_each_satellite_asked_of_it(config))
 
         assert remembered_values(read_shared_state(state_file)) == remembered_values(left_in)
-
-    def test_a_slideshow_taken_over_puts_the_browsers_place_on_origenerator(
-            self, tmp_path):
-        config = make_config(tmp_path)
-        runner = make_runner(tmp_path, config=config,
-                             origenerator_already_open=True,
-                             origenerator_showing_a_slideshow=True)
-
-        runner.activate_origenerator(
-            wait_for_the_app=_the_app_takes_each_satellite_asked_of_it(config))
-
-        assert not runner.hand_overs.still_going()
-        assert runner.answering.state.rfb_mode is RfbMode.ORIGENERATOR
-        assert (tmp_path / "origenerator_cmd.txt").read_text(encoding="utf-8").split() == [
-            "portrait_open_slideshow", "landscape_open_slideshow"]
 
     def test_a_session_left_with_its_satellites_in_kino_opens_both_in_the_hosted_app(
             self, tmp_path):
@@ -2953,14 +2642,13 @@ class TestOpeningOrigenerator:
         runner.activate_origenerator(wait_for_the_app=_the_app_takes_each_satellite_asked_of_it(config))
 
         assert not runner.hand_overs.still_going()
-        assert runner.answering.state.rfb_mode is RfbMode.RFB
         assert (tmp_path / "origenerator_cmd.txt").read_text(encoding="utf-8").split() == [
             "portrait_open_slideshow", "landscape_open_slideshow"]
 
     def test_an_app_the_wait_gave_up_on_stops_the_session_opening_and_leaves_what_was_saved(
             self, tmp_path):
         state_file = tmp_path / "shared_state.ini"
-        left_in = BridgeState(rfb_mode=RfbMode.ORIGENERATOR)
+        left_in = BridgeState(main_mode=MainMode.GENAU)
         write_shared_state(state_file, left_in)
         config = make_config(tmp_path)
         runner = make_runner(tmp_path, config=config)

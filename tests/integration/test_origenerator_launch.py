@@ -107,8 +107,8 @@ def test_the_command_under_test_is_the_one_production_builds(tmp_path):
 
     assert command[1:3] == ["-m", "origenerator"]
     assert "--fun-time" in command
-    the_browsers_rect_which_core_takes = A_PLAN_PARSED_BUT_NEVER_PLACED.random_faves_browser
-    assert command[command.index("--width") + 1] == str(the_browsers_rect_which_core_takes.width)
+    cores_place = A_PLAN_PARSED_BUT_NEVER_PLACED.core_place
+    assert command[command.index("--width") + 1] == str(cores_place.width)
     assert command[command.index("--portrait-playlist") + 1] == str(
         tmp_path / "portrait_playlist.tsv")
     assert command[command.index("--landscape-hud-file") + 1] == str(

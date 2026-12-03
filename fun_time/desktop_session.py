@@ -63,7 +63,6 @@ class StartupEnd:
 @dataclass(frozen=True)
 class LaunchedSoFar:
     pids: list[int]
-    rfb_hwnd: int
     taken_over_origenerator: TakenOverOrigenerator | None = None
 
 

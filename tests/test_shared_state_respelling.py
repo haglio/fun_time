@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from funestra.modes import MainMode
 
-from fun_time.rfb_modes import RfbMode
 from fun_time.session_resume import resume_shared_state
 from fun_time.shared_state import (
     SHARED_STATE_FILENAME,
@@ -39,13 +39,17 @@ class TestTheSharedStateFile:
             "the old F-mode kept the well funscripted videos, so it never comes back as Favorites")
         assert (state.volume, state.muted) == (40, True)
 
-    def test_the_mode_selector_under_the_log_keeps_its_mode_under_its_new_key(self, tmp_path: Path):
+    @pytest.mark.parametrize("left_by_the_browser", [
+        "rfb_mode = origenerator", "rfb_slot = origenerator", "satellites_mode = origenerator"])
+    def test_what_the_browser_left_in_the_file_is_dropped_and_the_rest_loads(
+            self, tmp_path: Path, left_by_the_browser):
         state_file = tmp_path / SHARED_STATE_FILENAME
-        state_file.write_text("[state]\nrfb_slot = origenerator\n", encoding="utf-8")
+        state_file.write_text(f"[state]\n{left_by_the_browser}\nvolume = 40\n", encoding="utf-8")
 
         migrate_shared_state(state_file)
 
-        assert read_shared_state(state_file).rfb_mode is RfbMode.ORIGENERATOR
+        assert read_shared_state(state_file) == BridgeState(volume=40)
+        assert left_by_the_browser.split(" = ")[0] not in state_file.read_text(encoding="utf-8")
 
     def test_the_old_keys_are_gone_from_the_file_afterwards(self, tmp_path: Path):
         state_file = tmp_path / SHARED_STATE_FILENAME
@@ -66,7 +70,7 @@ class TestTheSharedStateFile:
         rewritten = state_file.read_text(encoding="utf-8")
         assert "main_mode = hybrid" in rewritten
         state = read_shared_state(state_file)
-        assert (state.main_mode, state.rfb_mode) == (MainMode.KINO, RfbMode.RFB)
+        assert state.main_mode == MainMode.KINO
 
     def test_the_reader_knows_no_old_key_before_the_rewrite(self, tmp_path: Path):
         state_file = tmp_path / SHARED_STATE_FILENAME
@@ -76,19 +80,6 @@ class TestTheSharedStateFile:
 
         assert state.active_funestra == 1
         assert state.main_favorites_filter is False
-
-    def test_a_satellites_mode_left_on_origenerator_comes_back_as_origenerator_in_the_browsers_place(
-            self, tmp_path: Path):
-        state_file = tmp_path / SHARED_STATE_FILENAME
-        state_file.write_text("[state]\nsatellites_mode = origenerator\n", encoding="utf-8")
-
-        migrate_shared_state(state_file)
-
-        assert read_shared_state(state_file) == BridgeState(rfb_mode=RfbMode.ORIGENERATOR)
-        written = state_file.read_text(encoding="utf-8")
-        assert "satellites_mode" not in written
-        assert "portrait_mode" not in written
-        assert "landscape_mode" not in written
 
     def test_a_file_already_in_todays_spelling_is_left_untouched(self, tmp_path: Path):
         state_file = tmp_path / SHARED_STATE_FILENAME

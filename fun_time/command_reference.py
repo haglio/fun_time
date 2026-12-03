@@ -552,8 +552,7 @@ _SECTIONS: tuple[_Section, ...] = (
         (
             _Group("", (
                 _Row(
-                    "Origenerator mode — Origenerator Core shares real estate with the Random "
-                    "Faves Browser",
+                    "Origenerator mode — brings Origenerator Core to the front",
                     commands=("origenerator_activate",),
                     voice_display=("origenerator", "origenerator mode"),
                 ),
@@ -566,18 +565,6 @@ _SECTIONS: tuple[_Section, ...] = (
         ),
         note=_ORIGENERATOR_NOTE,
         merge_scopes=True,
-    ),
-    _Section(
-        "Random Faves Browser",
-        (
-            _Group("", (
-                _Row(
-                    "Random Faves Browser",
-                    commands=("rfb_activate",),
-                    voice_display=("RFB", "random faves", "random faves browser"),
-                ),
-            )),
-        ),
     ),
 )
 

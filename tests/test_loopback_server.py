@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import threading
 import urllib.error
 import urllib.request
@@ -14,9 +13,7 @@ from fun_time import loopback_server
 from fun_time.loopback_server import (
     EXAMPLE_USERSCRIPT_NAME,
     LOOPBACK_PORT,
-    OMNIPAUSE_PATH,
     USERSCRIPT_NAME,
-    PauseWatch,
     make_server,
 )
 
@@ -106,101 +103,12 @@ def test_other_paths_are_404(tmp_path):
         server.shutdown()
 
 
-def test_a_tab_page_frozen_by_a_pause_hears_it_end_at_its_next_ask(tmp_path):
-    script = tmp_path / USERSCRIPT_NAME
-    script.write_text("// x\n", encoding="utf-8")
-    paused = False
-    server = make_server(port=0, script_path=script, omni_paused=lambda: paused)
-    port = _serve(server)
-    try:
-        with _get(port, OMNIPAUSE_PATH) as resp:
-            assert json.loads(resp.read()) == {"omni_paused": False}
-        paused = True
-        with _get(port, OMNIPAUSE_PATH) as resp:
-            assert json.loads(resp.read()) == {"omni_paused": True}
-        paused = False
-        with _get(port, OMNIPAUSE_PATH) as resp:
-            assert json.loads(resp.read()) == {"omni_paused": False}
-    finally:
-        server.shutdown()
-
-
-def test_a_tab_page_asking_with_what_it_knows_is_answered_the_moment_the_pause_differs():
-    paused = [False]
-    looks = []
-
-    def look_again():
-        looks.append(paused[0])
-        paused[0] = True
-
-    watch = PauseWatch(lambda: paused[0], look_again=look_again, looks=1000)
-
-    assert (watch.once_it_differs_from(False), looks) == (True, [False])
-
-
-def test_a_pause_that_never_changes_is_answered_after_the_longest_wait():
-    looks = []
-    watch = PauseWatch(lambda: True, look_again=lambda: looks.append(1), looks=3)
-
-    assert (watch.once_it_differs_from(True), len(looks)) == (True, 3)
-
-
-def test_a_page_that_says_nothing_of_the_pause_is_answered_at_once():
-    watch = PauseWatch(lambda: True, look_again=lambda: pytest.fail("waited"), looks=3)
-
-    assert watch.once_it_differs_from(None) is True
-
-
-def test_a_tab_page_asking_over_http_is_held_until_the_pause_differs(tmp_path):
-    script = tmp_path / USERSCRIPT_NAME
-    script.write_text("// x\n", encoding="utf-8")
-    paused = [False]
-
-    def look_again():
-        paused[0] = True
-
-    server = make_server(port=0, script_path=script,
-                         watch=PauseWatch(lambda: paused[0], look_again=look_again))
-    port = _serve(server)
-    try:
-        with _get(port, f"{OMNIPAUSE_PATH}?was=0") as resp:
-            assert json.loads(resp.read()) == {"omni_paused": True}
-    finally:
-        server.shutdown()
-
-
-def test_omnipause_is_readable_from_a_file_uri_page(tmp_path):
-    # The tab pages are file:// documents, so they fetch this as origin `null`.
-    # Chrome drops the response without a header opting that origin in.
-    script = tmp_path / USERSCRIPT_NAME
-    script.write_text("// x\n", encoding="utf-8")
-    server = make_server(port=0, script_path=script)
-    port = _serve(server)
-    try:
-        with _get(port, OMNIPAUSE_PATH) as resp:
-            assert resp.headers.get("Access-Control-Allow-Origin") == "*"
-    finally:
-        server.shutdown()
-
-
 def test_the_example_userscript_points_its_updates_at_this_server():
     text = (Path(loopback_server.__file__).parent / "static" / EXAMPLE_USERSCRIPT_NAME).read_text(encoding="utf-8")
     endpoint = f"http://127.0.0.1:{LOOPBACK_PORT}/{USERSCRIPT_NAME}"
     assert "@updateURL" in text
     assert "@downloadURL" in text
     assert endpoint in text
-
-
-def test_a_server_not_wired_to_a_session_reports_one_that_is_playing(tmp_path):
-    script = tmp_path / USERSCRIPT_NAME
-    script.write_text("// x\n", encoding="utf-8")
-    server = make_server(port=0, script_path=script)
-    port = _serve(server)
-    try:
-        with _get(port, OMNIPAUSE_PATH) as resp:
-            assert json.loads(resp.read()) == {"omni_paused": False}
-    finally:
-        server.shutdown()
 
 
 @pytest.mark.parametrize("gone", [ConnectionAbortedError, ConnectionResetError, BrokenPipeError])

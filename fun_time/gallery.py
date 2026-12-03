@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sqlite3
 import subprocess
 from collections.abc import Callable
@@ -12,40 +11,16 @@ from app_support import (
     gallery_rows,
     haglio_settings,
     kino_folder,
-    library_layout,
-    library_plays,
     siblings,
 )
 from app_support.gallery_records import FLIPPED, GENAU_SECTION, RECORD_COLUMNS, GalleryReading
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
-from .config import flicks_word
-from .modes import could_be_a_finished_video
-
 logger = logging.getLogger(__name__)
 
 CONTRACT_FILE = "origenerator_gallery_contract.json"
 _COLUMNS = ("prompt_id", "output_files")
-_OPTIONAL = (*(column for column in RECORD_COLUMNS if column not in _COLUMNS), "web_url")
-
-
-def ai_videos_of_the_library() -> list[Path]:
-    return [video for folder in _folders_holding_ai_videos() if folder.is_dir()
-            for video in sorted(_files_under(folder))
-            if gallery_rows.is_video_name(video.name) and could_be_a_finished_video(video.name)
-            and kino_folder.is_ai_video(video)]
-
-
-def _folders_holding_ai_videos() -> tuple[Path, ...]:
-    library = haglio_settings.the_library_if_reorganized()
-    if library is not None:
-        return (*library_plays.folders_played(library, library_layout.VIDEOS),
-                *library_plays.folders_played(library, flicks_word()))
-    return (kino_folder.upscales_in(kino_folder.kino_dir()), Path(haglio_settings.value("genau_dir")))
-
-
-def _files_under(folder: Path) -> list[Path]:
-    return [Path(walked, name) for walked, _folders, files in os.walk(folder) for name in files]
+_OPTIONAL = tuple(column for column in RECORD_COLUMNS if column not in _COLUMNS)
 
 
 def the_librarys_origenerator() -> Path:
@@ -125,9 +100,6 @@ class Gallery:
 
     def is_favorite(self, video: str | Path) -> bool:
         return bool(self._row(video).get(gallery_rows.FAVORITE))
-
-    def page_of(self, video: str | Path) -> str:
-        return str(self._row(video).get("web_url") or "")
 
     def record_of(self, video: str | Path) -> dict:
         row = self._reading.row_of(video)

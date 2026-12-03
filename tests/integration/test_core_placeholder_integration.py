@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from fun_time.browser_placeholder import TITLE, stand_unseen_over
+from fun_time.core_placeholder import TITLE, stand_unseen_over
 from fun_time.win32 import find_window_by_title, is_window_topmost, restore_window, window_rect
 from fun_time.window_layout import WindowRect
 from tests.integration.integration_support import ended_within, seen_within, this_checkouts_siblings
@@ -22,7 +22,7 @@ pytestmark = [
 RECT = WindowRect(x=40, y=30, width=320, height=240)
 
 
-def test_the_placeholder_stands_unseen_over_the_browsers_place_until_shown_and_then_ends():
+def test_the_placeholder_stands_unseen_over_cores_place_until_shown_and_then_ends():
     placeholder = stand_unseen_over(RECT, sibling_checkouts=this_checkouts_siblings())
     try:
         assert placeholder.hwnd, "the placeholder's window never came up"

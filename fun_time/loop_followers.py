@@ -21,11 +21,8 @@ from .hud_feed import HudFeed
 from .latest_arrivals import LatestArrivals
 from .lock import a_lock_holds
 from .mode_plan import kino_shows
-from .mode_switches import genau_comes_up_once_the_flick_is_whole
+from .mode_switches import core_comes_forward, genau_comes_up_once_the_flick_is_whole
 from .origenerator_opening import OrigeneratorOpening
-from .rfb_mode import switch_the_rfb_mode
-from .rfb_modes import RfbMode
-from .rfb_slideshow import RfbSlideshow
 from .satellite_speeds import SatelliteSpeeds
 from .shared_state import BridgeState, read_shared_state, write_shared_state
 from .text_field_clicks import TypingWatch
@@ -61,11 +58,12 @@ class Every:
             follower.tick(now, answering)
 
 
-def give_core_the_browsers_place_if_owed(opening: OrigeneratorOpening,
-                                         answering: CommandAnswering) -> None:
-    if opening.gives_core_the_browsers_place_now(answering.state):
-        answering.take(*switch_the_rfb_mode(RfbMode.ORIGENERATOR, answering.state,
-                                            answering.config))
+def give_core_its_place_if_owed(opening: OrigeneratorOpening,
+                                answering: CommandAnswering) -> None:
+    if opening.gives_core_its_place_now(answering.state):
+        logger.info("Origenerator Core takes its place")
+        answering.take(answering.state, core_comes_forward())
+        answering.window_work.core_has_its_place()
 
 
 class WhatTheSessionRemembers:
@@ -81,7 +79,7 @@ class WhatTheSessionRemembers:
         if shared is not None:
             answering.state = shared
         answering.state = self._opening.app_as_it_is(answering.state)
-        give_core_the_browsers_place_if_owed(self._opening, answering)
+        give_core_its_place_if_owed(self._opening, answering)
         answering.state = self._reporting.recorded(answering.state, answering.config, now=now)
         if shared is not None and shared != answering.state:
             write_shared_state(answering.shared_state_file, answering.state)
@@ -96,9 +94,8 @@ class DashboardCommands:
         self._cmd_file = cmd_file
 
     def tick(self, now: float, answering: CommandAnswering) -> None:
-        with answering.window_work.holding_a_ticks_tabs_for_one_chrome_launch():
-            for line in poll_dashboard_commands(self._cmd_file):
-                answering.handle_line(parse_command_line(line))
+        for line in poll_dashboard_commands(self._cmd_file):
+            answering.handle_line(parse_command_line(line))
 
 
 class ClicksIntoATextField:
@@ -143,16 +140,6 @@ class GenauWhenTheFlickIsWhole:
             answering.take(state, ops)
 
 
-class TheBrowsersSlideshow:
-    def __init__(self, slideshow: RfbSlideshow) -> None:
-        self._slideshow = slideshow
-
-    def tick(self, now: float, answering: CommandAnswering) -> None:
-        state = answering.state
-        self._slideshow.tick(now=now, held=state.omni_paused
-                             or state.rfb_mode is RfbMode.ORIGENERATOR)
-
-
 @dataclass(frozen=True)
 class LoopParts:
     config: BridgeConfig
@@ -162,7 +149,6 @@ class LoopParts:
     typing: TypingWatch
     latest_arrivals: LatestArrivals
     hud: HudFeed
-    rfb_slideshow: RfbSlideshow | None
     together: WindowsTogether | None = None
 
 
@@ -180,7 +166,6 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
         EachTick(lambda now, answering: answering.arbiter.follow(answering.state)),
         DashboardCommands(parts.files.dashboard_cmd),
         ClicksIntoATextField(parts.typing),
-        EachTick(lambda now, answering: answering.window_work.flush_rfb_tabs(answering.state)),
         EachTick(lambda now, answering: answering.window_work.windows.flush_pending_hides()),
         TheCrownsSeat(seating),
         EachTick(lambda now, answering: answering.voice.suspend_as_the_app_is(
@@ -198,6 +183,5 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
             now=now, omni_paused=answering.state.omni_paused,
             genau_on_screen=not kino_shows(answering.state.main_mode))),
         EachTick(lambda now, answering: parts.hud.publish_due(answering.state, now=now)),
-        *((TheBrowsersSlideshow(parts.rfb_slideshow),) if parts.rfb_slideshow is not None else ()),
         *((parts.together,) if parts.together is not None else ()),
     )

@@ -36,15 +36,16 @@ class WindowsTogether:
         if self._picks is None:
             return
         windows = answering.window_work.windows
+        core_shows = answering.state.origenerator_core_ready
         if now >= self._next_keep:
             self._next_keep = now + KEEP_OUT_OF_ALT_TAB_EVERY_S
             windows.keep_out_of_alt_tab()
         picked = self._picks.take_all()
         for foreground in picked:
-            windows.bring_forward_with(foreground, answering.state.rfb_mode)
+            windows.bring_forward_with(foreground, core_shows=core_shows)
         if picked:
             return
-        raised = windows.raised_above(self._picks.now_in_front(), answering.state.rfb_mode)
+        raised = windows.raised_above(self._picks.now_in_front(), core_shows=core_shows)
         if raised and raised != self._raised:
-            windows.bring_forward_with(raised, answering.state.rfb_mode)
+            windows.bring_forward_with(raised, core_shows=core_shows)
         self._raised = raised

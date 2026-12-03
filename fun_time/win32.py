@@ -113,12 +113,6 @@ def _every_window(match: Callable[[int], bool]) -> set[int]:
     return found
 
 
-def window_class(hwnd: int) -> str:
-    name = ctypes.create_unicode_buffer(256)
-    _user32.GetClassNameW(hwnd, name, 256)
-    return name.value
-
-
 def window_title(hwnd: int) -> str:
     length = _user32.GetWindowTextLengthW(hwnd)
     if length <= 0:
@@ -130,15 +124,6 @@ def window_title(hwnd: int) -> str:
 
 def _has_a_title(hwnd: int) -> bool:
     return _user32.GetWindowTextLengthW(hwnd) > 0
-
-
-def find_windows_by_class(substring: str) -> set[int]:
-    # A browser window carries the page's title and its launcher handed the URL to a running Chrome,
-    # so only the window class finds it.
-    return _every_window(
-        lambda hwnd: bool(_user32.IsWindowVisible(hwnd))
-        and _has_a_title(hwnd)
-        and substring in window_class(hwnd))
 
 
 def find_window_by_pid(pid: int, *, include_hidden: bool = False) -> int:
@@ -242,16 +227,6 @@ def _without_hanging(call, hwnd, *args, what: str, waits: WindowWaits | None = N
         "carrying on without it", what, STALLED_WINDOW_TIMEOUT_S,
     )
     return False
-
-
-def on_the_record[T](call: Callable[[int], T], hwnd: int, *, what: str,
-                     waits: WindowWaits | None = None,
-                     clock: Callable[[], float] = time.perf_counter) -> T:
-    asked_at = clock()
-    try:
-        return call(hwnd)
-    finally:
-        (waits or _WINDOW_WAITS).waited(what, clock() - asked_at, answered=True, hwnd=hwnd)
 
 
 _ONE_CALL_AT_A_TIME = CallsInTurn(lambda hwnd: f"win32-calls-to-{hwnd}")
@@ -397,29 +372,6 @@ def activate_window(hwnd: int) -> None:
 
 _user32.SetForegroundWindow.argtypes = [ctypes.wintypes.HWND]
 _user32.SetForegroundWindow.restype = ctypes.wintypes.BOOL
-_user32.GetForegroundWindow.restype = ctypes.wintypes.HWND
-
-
-def foreground_window() -> int:
-    return int(_user32.GetForegroundWindow() or 0)
-
-
-GA_ROOT = 2
-_user32.GetCursorPos.argtypes = [ctypes.POINTER(ctypes.wintypes.POINT)]
-_user32.GetCursorPos.restype = ctypes.wintypes.BOOL
-_user32.WindowFromPoint.argtypes = [ctypes.wintypes.POINT]
-_user32.WindowFromPoint.restype = ctypes.wintypes.HWND
-_user32.GetAncestor.argtypes = [ctypes.wintypes.HWND, ctypes.wintypes.UINT]
-_user32.GetAncestor.restype = ctypes.wintypes.HWND
-
-
-def window_under_cursor() -> int:
-    cursor = ctypes.wintypes.POINT()
-    if not _user32.GetCursorPos(ctypes.byref(cursor)):
-        return 0
-    return int(_user32.GetAncestor(_user32.WindowFromPoint(cursor), GA_ROOT) or 0)
-
-
 # argtypes matter on 64-bit: without them ctypes marshals the HWND as a 32-bit
 # c_int and truncates the handle, and the process-id out-param pointer must be a
 # real pointer (same reasoning as the SetWindowPos/OpenProcess declarations).

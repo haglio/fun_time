@@ -27,10 +27,6 @@ def _is_on_unless_blank_or_spelled_off(flag: str) -> bool:
     return flag.strip() not in {"", _SWITCHED_OFF, "false", "False"}
 
 
-def _is_on_only_as_the_writer_spells_it(flag: str) -> bool:
-    return flag == _SWITCHED_ON
-
-
 def _parser_keeping_every_keys_spelling() -> configparser.ConfigParser:
     parser = configparser.ConfigParser()
     parser.optionxform = str
@@ -107,11 +103,6 @@ def build_windows_bridge_manifest(
             "secondary_monitor": str(layout.secondary_monitor),
             "main_top_ratio": str(layout.main_top_ratio),
             "landscape_width_ratio": str(layout.landscape_width_ratio),
-        },
-        "random_faves_browser": {
-            "enabled": _as_written(config.random_faves_browser.enabled),
-            "shortcut_path": str(config.random_faves_browser.shortcut_path),
-            "manifest_file": str(config.random_faves_browser_manifest_file),
         },
         "regen": {
             "generate_video_url": config.regen.generate_video_url,
@@ -206,13 +197,6 @@ class CommandFiles:
 
 
 @dataclass(frozen=True)
-class RandomFavesBrowserSettings:
-    enabled: bool
-    shortcut_path: str
-    manifest_file: str
-
-
-@dataclass(frozen=True)
 class RegenSettings:
     generate_video_url: str = RegenConfig.generate_video_url
     generate_image_url: str = RegenConfig.generate_image_url
@@ -245,7 +229,6 @@ class LaunchManifest:
     dashboard_enabled: bool
     loopback_port: int
     layout: LayoutConfig
-    random_faves_browser: RandomFavesBrowserSettings
     regen: RegenSettings
     portrait: SatelliteChannel
     landscape: SatelliteChannel
@@ -285,12 +268,6 @@ class LaunchManifest:
                for funestra in FunTimeFunestra.SATELLITES},
             dashboard_enabled=_is_on_unless_blank_or_spelled_off(flag("dashboard", "enabled")),
             loopback_port=int(flag("loopback", "port")),
-            random_faves_browser=RandomFavesBrowserSettings(
-                enabled=_is_on_only_as_the_writer_spells_it(
-                    flag("random_faves_browser", "enabled")),
-                shortcut_path=flag("random_faves_browser", "shortcut_path"),
-                manifest_file=flag("random_faves_browser", "manifest_file"),
-            ),
             layout=LayoutConfig(
                 primary_monitor=int(flag("layout", "primary_monitor")),
                 secondary_monitor=int(flag("layout", "secondary_monitor")),

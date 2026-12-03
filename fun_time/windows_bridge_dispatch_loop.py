@@ -10,10 +10,10 @@ from app_support.threading_utils import start_daemon_thread
 
 from .arrivals import keep_looking
 from .bridge_records import BridgeConfig
-from .chrome_tabs import StartupTabCloser
 from .command_answering import CommandAnswering
 from .command_bell import Bell, CommandBell, wait_out_the_tick
 from .config import FunestraChannel
+from .core_placeholder import CorePlaceholder
 from .dispatch_loop_setup import LOOP_TICK_S, Publishing, SessionFiles, SessionStart
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_handover import HandOvers
@@ -25,8 +25,7 @@ from .loop_followers import (
     DashboardCommands,
     Follower,
     LoopParts,
-    TheBrowsersSlideshow,
-    give_core_the_browsers_place_if_owed,
+    give_core_its_place_if_owed,
     the_followers,
 )
 from .main_list_builds import BuildsOffTheLoop
@@ -35,8 +34,6 @@ from .origenerator_opening import (
     OrigeneratorNeverCameUp,
     OrigeneratorOpening,
 )
-from .rfb_mode import with_the_browser_in_its_place
-from .rfb_slideshow import RfbSlideshow
 from .runtime_flow import hand_the_satellite_to_the_app
 from .session_environment import ORDINARY_SESSION, SessionEnvironment
 from .shared_state import BridgeState, read_shared_state
@@ -73,13 +70,10 @@ class DispatchLoopRunner:
         bell: Bell | None = None,
     ) -> None:
         left_in = read_shared_state(files.shared_state) or BridgeState()
-        self.opening = OrigeneratorOpening(
-            config, left_in,
-            already_open=start.origenerator_already_open,
-            showing_a_slideshow=start.origenerator_showing_a_slideshow)
-        self.window_work = WindowWork(config, files, start, env)
+        self.opening = OrigeneratorOpening(config, already_open=start.origenerator_already_open)
+        self.window_work = WindowWork(start, env)
         self.answering = CommandAnswering(
-            config, files, state=with_the_browser_in_its_place(left_in),
+            config, files, state=left_in,
             window_work=self.window_work, opening=self.opening,
             dashboard_enabled=publishing.dashboard_enabled, env=env, clock=clock)
         self.hud = HudFeed(config=config, publisher=publishing.hud_publisher)
@@ -93,7 +87,7 @@ class DispatchLoopRunner:
         self.followers = tuple(followers(LoopParts(
             config=config, files=files, publishing=publishing, opening=self.opening,
             typing=self._typing, latest_arrivals=self.latest_arrivals, hud=self.hud,
-            rfb_slideshow=start.rfb_slideshow, together=self._together)))
+            together=self._together)))
         self._clock = clock
         self._stop = threading.Event()
         self._dashboard_cmd = files.dashboard_cmd
@@ -108,14 +102,15 @@ class DispatchLoopRunner:
         self.hand_overs.expect(FunTimeFunestra.SATELLITES, config)
         for funestra, satellite in config.satellites.items():
             hand_the_satellite_to_the_app(funestra, satellite, config.origenerator.cmd_file)
-        give_core_the_browsers_place_if_owed(self.opening, answering)
+        give_core_its_place_if_owed(self.opening, answering)
         if not wait_for_the_app(self.the_app_has_every_satellite):
             raise OrigeneratorNeverCameUp
 
-    def the_browser_opened(self, hwnd: int, *, slideshow: RfbSlideshow,
-                           tab_closer: StartupTabCloser | None) -> None:
-        self.window_work.the_browser_opened(hwnd, slideshow=slideshow, tab_closer=tab_closer)
-        self.followers = (*self.followers, TheBrowsersSlideshow(slideshow))
+    def the_placeholder_holds_cores_place(self, placeholder: CorePlaceholder) -> None:
+        self.window_work.the_placeholder_holds_cores_place(placeholder)
+
+    def core_holds_its_place(self) -> bool:
+        return self.window_work.core_holds_its_place
 
     def satellites_status_files(self) -> list[Path]:
         return [satellite.status_file

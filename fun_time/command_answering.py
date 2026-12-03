@@ -26,9 +26,7 @@ from .dashboard_actions import (
     HEADSET_SIGNALS,
     HELP_REFERENCE,
     HELP_REFERENCE_COMMANDS,
-    ORIGENERATOR_ACTIVATE,
     REFERENCE_OPEN_FILENAME,
-    RFB_ACTIVATE,
 )
 from .dashboard_bridge import DashboardSnapshot, DashboardSnapshotWriter, snapshot_word
 from .device_arbiter import DeviceArbiter, who_drives_the_osr2
@@ -153,8 +151,6 @@ class CommandAnswering:
             _headset(self, command.text)
             return
         self.echo_the_press_best_effort(command.text)
-        if command.text in (RFB_ACTIVATE, ORIGENERATOR_ACTIVATE):
-            self._opening.he_picked_what_shows_in_the_browsers_place()
         its_own = LOOP_COMMANDS.get(command.text)
         if its_own is None:
             self.dispatch(command, spoken_at, pressed_at=pressed_at)
@@ -190,7 +186,6 @@ class CommandAnswering:
                 continue
             handler(self, op)
         write_shared_state(self.shared_state_file, self.state)
-        self.window_work.flush_rfb_tabs_unless_a_tick_holds_them(self.state)
         self.update_dashboard_if_there_is_one()
 
     def keep(self, state: BridgeState) -> None:
@@ -218,8 +213,6 @@ class CommandAnswering:
                         self.state, self.config,
                         read_main_funestra_status(self.config.main_funestra.status_file)),
                     headset_ready=the_headset_is_ready(self.config.state_dir),
-                    origenerator_core_ready=self.state.origenerator_core_ready,
-                    rfb_mode=self.state.rfb_mode,
                 ),
             )
         except OSError as exc:
@@ -285,7 +278,8 @@ def _bring_forward_with_the_dashboard(answering: CommandAnswering,
                                       _spoken_at: float | None) -> None:
     windows = answering.window_work.windows
     logger.info("The Dashboard says it came to the front")
-    windows.the_dashboard_came_to_the_front(answering.state.rfb_mode)
+    windows.the_dashboard_came_to_the_front(
+        core_shows=answering.state.origenerator_core_ready)
 
 
 def _toggle_omnipause(answering: CommandAnswering, spoken_at: float | None) -> None:

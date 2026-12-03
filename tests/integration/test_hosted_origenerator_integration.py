@@ -5,7 +5,6 @@ import ctypes.wintypes
 import json
 import subprocess
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -17,12 +16,10 @@ from fun_time.event_log import event_log_path
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.fun_time_windows import find_origenerators_window
 from fun_time.process_tree import kill_process_tree
-from fun_time.rfb_modes import RfbMode
 from fun_time.satellite_control import read_satellite_status
 from fun_time.shared_state import (
     read_shared_state,
     shared_state_path,
-    write_shared_state,
 )
 from fun_time.win32 import (
     describe_windows,
@@ -75,9 +72,8 @@ _FUNESTRAS = (FunTimeFunestra.PORTRAIT, FunTimeFunestra.LANDSCAPE)
 _A_START_WITH_EVERY_CORE_BUSY_S = 2 * START_BUDGET_S
 _A_START_THAT_WAITS_FOR_THE_APP_S = (
     _A_START_WITH_EVERY_CORE_BUSY_S + ORIGENERATOR_BOOT_BUDGET_S)
-_TWO_SESSIONS_AND_EVERY_WAIT_THEY_MAKE_S = (
-    _A_START_WITH_EVERY_CORE_BUSY_S + _A_START_THAT_WAITS_FOR_THE_APP_S
-    + 2 * COMMAND_BUDGET_S)
+_A_START_THAT_WAITS_FOR_THE_APP_A_QUIT_AND_FIVE_WAITS_S = (
+    _A_START_THAT_WAITS_FOR_THE_APP_S + QUIT_BUDGET_S + 5 * COMMAND_BUDGET_S)
 _A_SESSION_A_QUIT_AND_FIVE_WAITS_S = (
     _A_START_WITH_EVERY_CORE_BUSY_S + QUIT_BUDGET_S + 5 * COMMAND_BUDGET_S)
 _THAT_AND_THE_SHARED_SESSIONS_QUIT_S = _A_SESSION_A_QUIT_AND_FIVE_WAITS_S + QUIT_BUDGET_S
@@ -98,9 +94,6 @@ def _open_by_path_where_a_start_reaps_every_dash_m(stub_root: Path, *args: str) 
         cwd=str(stub_root))
 
 
-def _parked_core(pid: int) -> int:
-    hwnd = find_origenerators_window(pid)
-    return hwnd if hwnd and is_window_minimized(hwnd) else 0
 
 
 @pytest.fixture(scope="module")
@@ -114,11 +107,11 @@ def the_modules_hosted_session():
         session.start()
         pid = session.read_child_pids().get("origenerator_pid", 0)
         assert pid, "the session did not record a hosted origenerator child"
-        hwnd = seen_within(lambda: _parked_core(pid), seconds=20.0)
+        hwnd = seen_within(lambda: find_origenerators_window(pid), seconds=20.0)
         stderr_file = session.config.paths.state_dir / "orchestrator_stderr.log"
         stderr_tail = stderr_file.read_text(encoding="utf-8", errors="replace")[-2000:] \
             if stderr_file.exists() else "(no stderr file)"
-        assert hwnd, f"the stub's parked main window never appeared; stderr: {stderr_tail}"
+        assert hwnd, f"the stub's main window never appeared; stderr: {stderr_tail}"
         yield session, hwnd
     finally:
         session.stop()
@@ -147,10 +140,10 @@ def _press_once_the_app_booting_behind_fun_time_answers(session, *commands: str)
     return state_file
 
 
-def _put_origenerator_in_the_browsers_place(session) -> None:
-    state_file = _press_once_the_app_booting_behind_fun_time_answers(session, "origenerator_activate")
-    wait_for(lambda: read_shared_state(state_file).rfb_mode is RfbMode.ORIGENERATOR,
-             desc="Origenerator to take the Random Faves Browser's place")
+def _core_in_its_place(session, hwnd: int) -> None:
+    _press_once_the_app_booting_behind_fun_time_answers(session)
+    wait_for(lambda: not is_window_minimized(hwnd), desc="Core to be restored into its place")
+    wait_for(lambda: is_window_topmost(hwnd), desc="Core to join the topmost band")
 
 
 def _the_omnipause_cycle_the_demo_failed_after(session) -> None:
@@ -160,22 +153,13 @@ def _the_omnipause_cycle_the_demo_failed_after(session) -> None:
     session.wait_for_log("OmniPause: leaving")
 
 
-def test_the_strip_raises_the_parked_window_and_the_browsers_button_parks_it(the_modules_hosted_session):
+def test_core_takes_its_place_once_ready_and_keeps_it_through_omnipause(the_modules_hosted_session):
     session, hwnd = the_modules_hosted_session
-    assert is_window_minimized(hwnd)
 
+    _core_in_its_place(session, hwnd)
     _the_omnipause_cycle_the_demo_failed_after(session)
 
-    _put_origenerator_in_the_browsers_place(session)
-    wait_for(lambda: not is_window_minimized(hwnd),
-             desc="the hosted window to be restored")
-    wait_for(lambda: is_window_topmost(hwnd),
-             desc="the hosted window to join the topmost band")
-
-    session.write_dashboard_command("rfb_activate")
-    session.wait_for_new_log("Random Faves Browser mode")
-    wait_for(lambda: is_window_minimized(hwnd),
-             desc="the hosted window to park again")
+    _core_in_its_place(session, hwnd)
 
 
 def test_the_funestras_play_the_hosted_apps_slideshows_from_the_start(the_modules_hosted_session):
@@ -184,22 +168,18 @@ def test_the_funestras_play_the_hosted_apps_slideshows_from_the_start(the_module
     _wait_for_the_slideshows(session)
 
 
-def test_the_browsers_place_given_to_origenerator_while_paused_bands_the_window_on_resume(
-        the_modules_hosted_session):
+def test_core_picked_while_paused_is_banded_once_the_pause_lifts(the_modules_hosted_session):
     session, hwnd = the_modules_hosted_session
     session.write_dashboard_command("omnipause_toggle")
     session.wait_for_new_log("OmniPause: entering")
 
-    _put_origenerator_in_the_browsers_place(session)
+    _press_once_the_app_booting_behind_fun_time_answers(session, "origenerator_activate")
     _wait_for_the_slideshows(session)
 
     session.write_dashboard_command("omnipause_toggle")
     session.wait_for_new_log("OmniPause: leaving")
     wait_for(lambda: is_window_topmost(hwnd),
-             desc="the hosted window to join the topmost band once the pause lifts")
-
-    session.write_dashboard_command("rfb_activate")
-    wait_for(lambda: is_window_minimized(hwnd), desc="the hosted window to park again")
+             desc="Core to join the topmost band once the pause lifts")
 
 
 def _input_method_windows_of(processes: set[int]) -> list[int]:
@@ -337,82 +317,28 @@ def test_a_trash_press_on_a_satellite_is_handed_to_the_hosted_app():
         session.stop()
 
 
-def _the_state_beside_the_playlists_a_real_session_leaves(config_path: Path) -> Path:
-    first = FunTimeIntegrationSession(config_path)
-    try:
-        first.start(wait_seconds=_A_START_WITH_EVERY_CORE_BUSY_S)
-    finally:
-        first.end_as_a_crash_does()
-    return shared_state_path(first.config.paths.state_dir)
-
-
-@pytest.mark.timeout(_TWO_SESSIONS_AND_EVERY_WAIT_THEY_MAKE_S)
-def test_an_app_left_with_origenerator_in_the_browsers_place_opens_with_it_there():
+@pytest.mark.timeout(_A_START_THAT_WAITS_FOR_THE_APP_A_QUIT_AND_FIVE_WAITS_S)
+def test_core_stays_out_of_its_place_until_it_is_ready():
     temp_root = build_integration_temp_root()
     stub_root = write_stand_in_checkout(temp_root / "origenerator_stub")
     config_path = build_integration_config(temp_root)
     _host_stub(config_path, stub_root)
-
-    state_file = _the_state_beside_the_playlists_a_real_session_leaves(config_path)
-    write_shared_state(state_file, replace(
-        read_shared_state(state_file), rfb_mode=RfbMode.ORIGENERATOR, max_intensity=38))
-
-    second = FunTimeIntegrationSession(config_path)
-    try:
-        second.start(wait_seconds=_A_START_THAT_WAITS_FOR_THE_APP_S)
-        _wait_for_the_slideshows(second)
-        opened_in = read_shared_state(state_file)
-        assert opened_in.rfb_mode is RfbMode.ORIGENERATOR
-        assert opened_in.max_intensity == 38
-    finally:
-        second.stop()
-
-
-@pytest.mark.timeout(_TWO_SESSIONS_AND_EVERY_WAIT_THEY_MAKE_S)
-def test_a_place_left_to_origenerator_waits_on_the_browser_until_core_is_ready():
-    temp_root = build_integration_temp_root()
-    stub_root = write_stand_in_checkout(temp_root / "origenerator_stub")
-    config_path = build_integration_config(temp_root)
-    _host_stub(config_path, stub_root)
-    state_file = _the_state_beside_the_playlists_a_real_session_leaves(config_path)
-    write_shared_state(state_file, replace(read_shared_state(state_file),
-                                           rfb_mode=RfbMode.ORIGENERATOR))
     held = stub_root / COMFYUI_HELD
     held.write_text("", encoding="utf-8")
 
-    second = FunTimeIntegrationSession(config_path)
-    try:
-        second.start(wait_seconds=_A_START_THAT_WAITS_FOR_THE_APP_S)
-        _wait_for_the_slideshows(second)
-        assert read_shared_state(state_file).rfb_mode is RfbMode.RFB
-
-        held.unlink()
-        wait_for(lambda: read_shared_state(state_file).rfb_mode is RfbMode.ORIGENERATOR,
-                 desc="Core to take the browser's place once ComfyUI answers")
-    finally:
-        second.stop()
-
-
-@pytest.mark.timeout(_A_SESSION_A_QUIT_AND_FIVE_WAITS_S)
-def test_an_origenerator_taken_over_while_showing_a_slideshow_takes_the_browsers_place_too():
-    temp_root = build_integration_temp_root()
-    stub_root = write_stand_in_checkout(temp_root / "origenerator_stub")
-    config_path = build_integration_config(temp_root)
-    _host_stub(config_path, stub_root)
-    open_app = _open_by_path_where_a_start_reaps_every_dash_m(
-        stub_root, "--showing", FunTimeFunestra.PORTRAIT.label)
     session = FunTimeIntegrationSession(config_path)
     try:
-        wait_for((stub_root / "state" / "fun_time_showing.txt").exists,
-                 desc="the open app to say it is showing a slideshow")
-        session.start(wait_seconds=_A_START_WITH_EVERY_CORE_BUSY_S)
-
+        session.start(wait_seconds=_A_START_THAT_WAITS_FOR_THE_APP_S)
         _wait_for_the_slideshows(session)
-        state = read_shared_state(shared_state_path(session.config.paths.state_dir))
-        assert state.rfb_mode is RfbMode.ORIGENERATOR
+        hwnd = find_origenerators_window(session.read_child_pids().get("origenerator_pid", 0))
+        state_file = shared_state_path(session.config.paths.state_dir)
+        assert not read_shared_state(state_file).origenerator_core_ready
+        assert is_window_minimized(hwnd)
+
+        held.unlink()
+        _core_in_its_place(session, hwnd)
     finally:
         session.stop()
-        kill_process_tree(open_app.pid)
 
 
 def _wait_for_windows_to_restore_and_unband_it_in_its_own_time(hwnd: int) -> None:
@@ -442,8 +368,8 @@ def test_an_origenerator_already_open_is_taken_into_the_session_rather_than_doub
         state_file = shared_state_path(session.config.paths.state_dir)
         wait_for(lambda: read_shared_state(state_file).origenerator_core_ready, timeout=5,
                  desc="Core to be ready without waiting to hear from the app")
-        hwnd = wait_for(lambda: _parked_core(offered_pid),
-                        desc="the open app's window to be parked by the takeover")
+        hwnd = wait_for(lambda: find_origenerators_window(offered_pid),
+                        desc="the open app's window to be found")
         session.write_dashboard_command("origenerator_activate")
         session.wait_for_log("Origenerator mode")
         wait_for(lambda: not is_window_minimized(hwnd),

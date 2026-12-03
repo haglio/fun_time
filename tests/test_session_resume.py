@@ -14,7 +14,6 @@ from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_settings import FunestraReports
 from fun_time.funestra_status import MainFunestraStatus
 from fun_time.main_list import MainList
-from fun_time.rfb_modes import RfbMode
 from fun_time.session_resume import (
     NOT_RESUMED,
     RESUMED_FIELDS,
@@ -573,12 +572,3 @@ class TestPlaylistOpensOn:
 
     def test_an_empty_playlist_opens_on_nothing(self, tmp_path: Path):
         assert playlist_opens_on(tmp_path / "absent.tsv", "C:/v/a.mp4") is False
-
-
-def test_a_session_opens_with_the_browsers_place_where_it_was_left(tmp_path):
-    state_file = tmp_path / "shared_state.ini"
-    write_shared_state(state_file, BridgeState(rfb_mode=RfbMode.ORIGENERATOR))
-
-    resumed = resume_shared_state(state_file)
-
-    assert resumed.rfb_mode is RfbMode.ORIGENERATOR

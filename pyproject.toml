@@ -59,7 +59,7 @@ dev = [
 voice = [
     "faster-whisper>=1,<2",
 ]
-# The RFB slideshow reaches Chrome's tabs through comtypes.  A marker rather than a
+# The headset reads and sets Windows' sound devices through comtypes.  A marker rather than a
 # plain dependency: it is Windows-only and this pyproject is read on other platforms.
 windows = [
     "comtypes>=1.4.17,<2 ; sys_platform == 'win32'",
@@ -82,7 +82,6 @@ each-package-alone = true
 # a pragma scattered through the tree.
 [tool.haglio.coverage]
 not-unit-tested = [
-    { path = "fun_time/chrome_accessibility.py", because = "reaches a real Chrome's tabs: needs a browser" },
     { path = "fun_time/win32_events.py", because = "listens to the presses and carets of a real desktop" },
     { path = "fun_time_vr/gl_contexts.py", because = "needs a graphics context" },
     { path = "fun_time_vr/render.py", because = "needs a graphics context" },
@@ -233,7 +232,7 @@ norecursedirs = [
 # that take on-screen text (app_support.sentence_case).
 [tool.haglio.sentence-case]
 names = ["Fun Time", "Funestra", "Funestras", "Main Funestra", "Satellite", "Satellites", "Origenerator",
-         "Genau", "Kino", "Evolver", "Random Faves Browser", "Robot Hand", "Broker", "Favorites",
+         "Genau", "Kino", "Evolver", "Robot Hand", "Broker", "Favorites",
          "Enhanceds", "Trash", "Windows", "Chrome", "Angle", "Evolved", "Portrait",
          "Genaumacher", "Core"]
 calls = ["_Group", "_Section", "_Row", "Phase"]

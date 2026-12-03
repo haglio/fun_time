@@ -6,8 +6,6 @@ from pathlib import Path
 
 from .fun_time_windows import FunTimeWindows
 from .hud_transport import HudPublisher
-from .rfb_slideshow import RfbSlideshow
-from .shortcuts import Shortcut
 from .text_field_clicks import Sightings
 from .window_layout import SecondaryMonitorRects
 from .windows_together import ForegroundPicks
@@ -26,12 +24,9 @@ class SessionFiles:
 @dataclass(frozen=True)
 class SessionStart:
     windows: FunTimeWindows
-    rfb_shortcut: Shortcut | None = None
-    rfb_slideshow: RfbSlideshow | None = None
     press_and_caret_watch: Sightings | None = None
     foreground_picks: ForegroundPicks | None = None
     origenerator_already_open: bool = False
-    origenerator_showing_a_slideshow: bool = False
 
 
 @dataclass(frozen=True)

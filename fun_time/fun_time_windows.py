@@ -20,7 +20,6 @@ from app_support.window_family import (
 
 from . import preview_marker
 from .calls_in_turn import AtOnce, CallsInTurn
-from .rfb_modes import RfbMode
 from .win32 import (
     activate_window,
     find_window_by_pid,
@@ -41,12 +40,10 @@ from .window_names import (
     FIXED_TOPMOST_WINDOWS,
     MANAGED_WINDOWS,
     ORIGENERATOR_WINDOW,
-    RFB_MODE_WINDOWS,
     is_origenerators_caption,
     name_in_the_record,
     visible_windows,
     what_the_record_calls,
-    window_is_topmost,
 )
 from .windows_bridge_startup import (
     SATELLITE_LANDSCAPE_TITLE,
@@ -93,14 +90,12 @@ class FunTimeWindows:
         self,
         *,
         pids: ChildPids,
-        rfb_hwnd: int = 0,
         hwnds_seen_while_visible: dict[str, int] | None = None,
         clock: Callable[[], float] = time.monotonic,
         calls: CallsInTurn | AtOnce | None = None,
         windows: Windows | None = None,
     ) -> None:
         self.pids = pids
-        self.rfb_hwnd = rfb_hwnd
         self._hwnds_kept_for_when_hidden: dict[str, int] = dict(hwnds_seen_while_visible or {})
         self.clock = clock
         self._calls = calls or CallsInTurn(lambda _key: WINDOW_WORK_THREAD)
@@ -131,8 +126,6 @@ class FunTimeWindows:
             hwnd = _by_pid_else_by_its_whole_caption(self.pids.landscape, SATELLITE_LANDSCAPE_TITLE)
         elif window_name == "dashboard":
             hwnd = self._dashboard_hwnd()
-        elif window_name == "rfb":
-            hwnd = self.rfb_hwnd
         elif window_name == ORIGENERATOR_WINDOW:
             hwnd = find_origenerators_window(self.pids.origenerator)
         if hwnd:
@@ -177,8 +170,8 @@ class FunTimeWindows:
         return self.in_turn("let_back_into_alt_tab", lambda: let_back_into_alt_tab(
             self._family(MANAGED_WINDOWS), self._the_windows()))
 
-    def bring_forward_with(self, foreground: int, rfb_mode: RfbMode) -> threading.Event | None:
-        names = visible_windows(rfb_mode)
+    def bring_forward_with(self, foreground: int, *, core_shows: bool) -> threading.Event | None:
+        names = visible_windows(core_shows=core_shows)
         family = self._family(names)
         picked = self._the_windows().root_of(foreground)
         if picked not in family.present():
@@ -198,18 +191,18 @@ class FunTimeWindows:
 
         return self.in_turn("bring_forward_with", bring_them)
 
-    def the_dashboard_came_to_the_front(self, rfb_mode: RfbMode) -> threading.Event | None:
+    def the_dashboard_came_to_the_front(self, *, core_shows: bool) -> threading.Event | None:
         dashboard = self.hwnd("dashboard")
-        if not others_among(self._family(visible_windows(rfb_mode)), self._the_windows()):
+        if not others_among(self._family(visible_windows(core_shows=core_shows)), self._the_windows()):
             logger.info("The Dashboard came to the front with no other program's window among "
                         "Fun Time's, so nothing else moves")
             return None
-        return self.bring_forward_with(dashboard, rfb_mode)
+        return self.bring_forward_with(dashboard, core_shows=core_shows)
 
-    def raised_above(self, in_front: int, rfb_mode: RfbMode) -> int:
+    def raised_above(self, in_front: int, *, core_shows: bool) -> int:
         windows = self._the_windows()
         in_front = windows.root_of(in_front) if in_front else 0
-        ours = [hwnd for hwnd in self._family(visible_windows(rfb_mode)).present()
+        ours = [hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
                 if windows.is_shown(hwnd) and not windows.is_minimized(hwnd)
                 and not windows.is_on_top(hwnd)]
         if in_front and in_front not in ours and not windows.is_on_top(in_front):
@@ -311,8 +304,6 @@ class FunTimeWindows:
         self.place([("portrait", rects.portrait), ("main_funestra", rects.main)])
 
     def takes_typing(self, window: int, process: int) -> bool:
-        if self.rfb_hwnd and window == self.rfb_hwnd:
-            return True
         if not process:
             return False
         hwnd = self.hwnd(ORIGENERATOR_WINDOW)
@@ -349,63 +340,55 @@ class FunTimeWindows:
             if hwnd:
                 set_always_on_top(hwnd, False)
 
-    def restore_all_topmost(self, rfb_mode: RfbMode) -> threading.Event:
-        return self.in_turn("restore_all_topmost", lambda: self._restore_all_topmost(rfb_mode))
+    def restore_all_topmost(self, *, core_shows: bool) -> threading.Event:
+        return self.in_turn("restore_all_topmost",
+                            lambda: self._restore_all_topmost(core_shows=core_shows))
 
-    def _restore_all_topmost(self, rfb_mode: RfbMode) -> None:
+    def _restore_all_topmost(self, *, core_shows: bool) -> None:
         for window_name in FIXED_TOPMOST_WINDOWS:
             hwnd = self.hwnd(window_name)
             if hwnd:
                 set_always_on_top(hwnd, True)
-        self._restack_rfb_mode(rfb_mode)
+        self._restack_core(core_shows=core_shows)
 
-    def restack_rfb_mode(self, rfb_mode: RfbMode, *, paused: bool = False) -> threading.Event:
-        return self.in_turn("restack_rfb_mode",
-                            lambda: self._restack_rfb_mode(rfb_mode, paused=paused))
+    def restack_core(self, *, core_shows: bool, paused: bool = False) -> threading.Event:
+        return self.in_turn("restack_core",
+                            lambda: self._restack_core(core_shows=core_shows, paused=paused))
 
-    def _restack_rfb_mode(self, rfb_mode: RfbMode, *, paused: bool = False) -> None:
-        if paused:
-            holder = self.hwnd(ORIGENERATOR_WINDOW if rfb_mode is RfbMode.ORIGENERATOR else "rfb")
-            if holder:
-                raise_above_every_window_not_on_top(holder)
-            return
-        browser = self.hwnd("rfb")
-        if browser:
-            set_always_on_top(browser, window_is_topmost("rfb", rfb_mode))
-        if not window_is_topmost(ORIGENERATOR_WINDOW, rfb_mode):
-            return
+    def _restack_core(self, *, core_shows: bool, paused: bool = False) -> None:
         hwnd = self.hwnd(ORIGENERATOR_WINDOW)
-        if hwnd:
-            set_always_on_top(hwnd, True)
-
-    def converge_origenerator_window(self, rfb_mode: RfbMode) -> None:
-        if self.moving() or not self._converging(rfb_mode):
+        if not (hwnd and core_shows):
             return
-        self.in_turn("converge_origenerator_window", lambda: self._converge(rfb_mode))
+        if paused:
+            raise_above_every_window_not_on_top(hwnd)
+            return
+        set_always_on_top(hwnd, True)
 
-    def _converge(self, rfb_mode: RfbMode) -> None:
-        for step in self._converging(rfb_mode):
+    def converge_origenerator_window(self, *, core_shows: bool) -> None:
+        if self.moving() or not self._converging(core_shows=core_shows):
+            return
+        self.in_turn("converge_origenerator_window",
+                     lambda: self._converge(core_shows=core_shows))
+
+    def _converge(self, *, core_shows: bool) -> None:
+        for step in self._converging(core_shows=core_shows):
             step()
 
-    def _converging(self, rfb_mode: RfbMode) -> list[Callable[[], None]]:
+    def _converging(self, *, core_shows: bool) -> list[Callable[[], None]]:
         if not self.pids.origenerator:
             return []
         hwnd = self.hwnd(ORIGENERATOR_WINDOW)
         if not hwnd:
             return []
         minimized = is_window_minimized(hwnd)
-        if rfb_mode is not RfbMode.ORIGENERATOR:
+        if not core_shows:
             return [] if minimized else [partial(self._minimize_for_the_mode, hwnd)]
         steps: list[Callable[[], None]] = []
         if minimized:
             steps.append(partial(self._restore, hwnd))
-        if minimized or self._an_rfb_mode_window_out_of_its_band(rfb_mode):
-            steps.append(partial(self._restack_rfb_mode, rfb_mode))
+        if minimized or not is_window_topmost(hwnd):
+            steps.append(partial(self._restack_core, core_shows=True))
         return steps
-
-    def _an_rfb_mode_window_out_of_its_band(self, rfb_mode: RfbMode) -> bool:
-        return any(is_window_topmost(hwnd) != window_is_topmost(window_name, rfb_mode)
-                   for window_name in RFB_MODE_WINDOWS if (hwnd := self.hwnd(window_name)))
 
     def topmost_report(self) -> str:
         parts = []

@@ -275,17 +275,6 @@ class TestAWindowThatHasStoppedAnswering:
 
         assert waits.written == [("place_window(111)", 0.25, True, 111)]
 
-    def test_a_call_made_on_the_callers_own_thread_is_written_down_too(self):
-        clock = iter([10.0, 10.25])
-        waits = _WaitsWrittenDown()
-
-        made = win32.on_the_record(lambda hwnd: hwnd == 222, 222,
-                                   what="force_foreground_window(222)", waits=waits,
-                                   clock=lambda: next(clock))
-
-        assert (made, waits.written) == (
-            True, [("force_foreground_window(222)", 0.25, True, 222)])
-
     def test_it_says_which_window_stopped_answering(self, monkeypatch, caplog):
         with (
             self._stalled(monkeypatch),
@@ -1131,26 +1120,3 @@ class TestTheWindowChromeThisProcessGivesItsOwn:
         assert ex_style & win32.WS_EX_TOPMOST
         assert ex_style & win32.WS_EX_NOACTIVATE
         assert not style & WS_VISIBLE
-
-
-class TestWhatHeIsUsing:
-    def test_the_foreground_window_is_the_one_windows_names(self):
-        with _user32_mocked() as mock:
-            mock.GetForegroundWindow.return_value = 4242
-            assert win32.foreground_window() == 4242
-            mock.GetForegroundWindow.return_value = None
-            assert win32.foreground_window() == 0
-
-    def test_the_window_under_the_cursor_is_the_whole_window_not_the_part_of_it(self):
-        with _user32_mocked() as mock:
-            mock.GetCursorPos.return_value = 1
-            mock.WindowFromPoint.return_value = 5151
-            mock.GetAncestor.side_effect = lambda hwnd, how: {5151: 4242}[hwnd] if how == win32.GA_ROOT else 0
-            assert win32.window_under_cursor() == 4242
-
-    def test_no_cursor_to_read_is_no_window(self):
-        with _user32_mocked() as mock:
-            mock.GetCursorPos.return_value = 0
-            assert win32.window_under_cursor() == 0
-        mock.WindowFromPoint.assert_not_called()
-

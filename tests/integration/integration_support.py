@@ -38,7 +38,6 @@ from fun_time.checkout_overrides import STATE_DIRNAME
 from fun_time.config import (
     DEFAULT_CONFIG_PATH,
     PROJECT_DIR,
-    RANDOM_FAVES_BROWSER_KEY,
     SIBLING_CHECKOUTS_KEY,
     PathsConfig,
     load_config,
@@ -748,7 +747,6 @@ def build_integration_config(tmp_path: Path) -> Path:
     config["paths"]["main_player_library_dirs"] = [str(primary_dir)]
     config["paths"]["state_dir"] = str(state_dir)
     config["paths"].pop("genau_dir", None)
-    config.setdefault(RANDOM_FAVES_BROWSER_KEY, {})["enabled"] = False
     run_from_this_installation(config)
     apply_this_checkouts_siblings(config)
 

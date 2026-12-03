@@ -5,21 +5,19 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from app_support import haglio_settings, kino_folder
+from app_support import haglio_settings
 
 from fun_time.gallery import (
     CONTRACT_FILE,
     Gallery,
     GalleryFlips,
     GalleryKeptOffTheLoop,
-    ai_videos_of_the_library,
     favorite_in_the_gallery,
     gallery_database_in,
     the_librarys_gallery,
     the_librarys_origenerator,
     what_fun_time_reads,
 )
-from tests.disk_looks import DiskLooks
 from tests.made_up_gallery import (
     DATABASE,
     a_row,
@@ -27,7 +25,6 @@ from tests.made_up_gallery import (
     made_up_gallery,
     made_up_origenerator,
 )
-from tests.made_up_genau import the_library_is_reorganized
 
 
 def _kino_copy(tmp_path: Path, name: str) -> Path:
@@ -36,13 +33,12 @@ def _kino_copy(tmp_path: Path, name: str) -> Path:
 
 def test_a_video_is_known_by_the_row_that_made_it(tmp_path):
     gallery = Gallery.read(made_up_gallery(
-        tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1, web_url="https://example.com/a",
+        tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1,
                         params={"positive_prompt": "made up words", "model": "Made Up"}),
         a_row("gen-2", "beta_00007_.mp4", favorite=0)))
 
     favorite = _kino_copy(tmp_path, "alpha_00007__topaz.mp4")
     assert gallery.is_favorite(favorite)
-    assert gallery.page_of(favorite) == "https://example.com/a"
     assert {key: gallery.record_of(favorite)["video"][key] for key in ("prompt", "model")} == {
         "prompt": "made up words", "model": "Made Up"}
     assert not gallery.is_favorite(_kino_copy(tmp_path, "beta_00007__topaz.mp4"))
@@ -51,7 +47,7 @@ def test_a_video_is_known_by_the_row_that_made_it(tmp_path):
 def test_a_gallery_kept_off_the_loop_answers_from_its_last_look_and_rereads_only_a_changed_one(
         tmp_path):
     database = made_up_gallery(
-        tmp_path, a_row("gen-1", "alpha_00007_.mp4", web_url="https://example.com/a"))
+        tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1))
     reads, stamp = [], [1.0]
     kept = GalleryKeptOffTheLoop(database, read=lambda path: reads.append(path) or Gallery.read(path),
                                  changed_at=lambda _path: stamp[0],
@@ -59,11 +55,11 @@ def test_a_gallery_kept_off_the_loop_answers_from_its_last_look_and_rereads_only
 
     kept.look()
     kept.look()
-    page = kept.latest().page_of(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
+    favorite = kept.latest().is_favorite(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
     stamp[0] = 2.0
     kept.look()
 
-    assert (page, reads) == ("https://example.com/a", [database, database])
+    assert (favorite, reads) == (True, [database, database])
 
 
 def test_a_write_that_leaves_what_fun_time_reads_alone_is_not_read_again(tmp_path):
@@ -82,7 +78,6 @@ def test_a_write_that_leaves_what_fun_time_reads_alone_is_not_read_again(tmp_pat
 
 @pytest.mark.parametrize("change", [
     "UPDATE generations SET favorite = 1",
-    "UPDATE generations SET web_url = 'https://example.com/b'",
     "UPDATE generations SET watch_locks = 2",
     "INSERT INTO generations (prompt_id, output_files) VALUES ('gen-2', '[]')",
 ])
@@ -106,12 +101,11 @@ def test_a_gallery_kept_off_the_loop_reads_it_at_once_when_asked_before_its_firs
     assert kept.latest().is_favorite(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
 
 
-def test_a_video_no_row_made_is_no_favorite_with_no_page_or_prompt(tmp_path):
+def test_a_video_no_row_made_is_no_favorite_with_no_prompt(tmp_path):
     gallery = Gallery.read(made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1)))
 
     stranger = _kino_copy(tmp_path, "gamma_00001__topaz.mp4")
-    assert (gallery.is_favorite(stranger), gallery.page_of(stranger), gallery.record_of(stranger)) \
-        == (False, "", {})
+    assert (gallery.is_favorite(stranger), gallery.record_of(stranger)) == (False, {})
 
 
 def test_a_row_counts_what_was_watched_of_its_video(tmp_path):
@@ -208,55 +202,6 @@ def test_no_favorite_is_asked_of_an_origenerator_that_publishes_no_way_to_record
                                 popen=lambda *args, **kwargs: started.append(args))
 
     assert started == []
-
-
-def test_the_librarys_ai_videos_are_the_ones_in_kinos_and_genaus_ai_folders(genaus_folder):
-    kino = kino_folder.kino_dir()
-    wanted = [kino_folder.upscales_in(kino) / "portrait" / "made up site" / "scene one.mp4",
-              genaus_folder / "flicks" / "2D" / "AI" / "scene two.mp4"]
-    unwanted = [kino / "2D" / "non_AI" / "scene three.mp4",
-                genaus_folder / "flicks" / "2D" / "non_AI" / "scene four.mp4",
-                genaus_folder / "flicks" / "VR" / "scene five.mp4",
-                genaus_folder / "flicks" / "2D" / "AI" / "scene six.partial.mp4",
-                genaus_folder / "flicks" / "2D" / "AI" / "scene two [conflicted 2].mp4",
-                genaus_folder / "flicks" / "2D" / "AI" / "notes.txt"]
-    for video in (*wanted, *unwanted):
-        video.parent.mkdir(parents=True, exist_ok=True)
-        video.write_bytes(b"")
-
-    assert sorted(ai_videos_of_the_library()) == sorted(wanted)
-
-
-def test_a_reorganized_librarys_ai_videos_are_the_enhanced_and_original_items_a_model_made(
-        tmp_path, monkeypatch):
-    items = the_library_is_reorganized(monkeypatch, tmp_path / "library") / "items"
-    made_by_a_model = "2D/portrait/AI/origenerator/A_Workflow"
-    wanted = [items / "enhanced/videos" / made_by_a_model / "scene one.mp4",
-              items / "originals/videos" / made_by_a_model / "scene two.mp4",
-              items / "originals/flicks" / made_by_a_model / "scene three.mp4"]
-    unwanted = [items / "originals/videos/2D/landscape/non_AI/full/other/scene four.mp4",
-                items / "trash/videos" / made_by_a_model / "scene five.mp4",
-                items / "inbox/videos/2D/unspecified_geometry/AI/origenerator/A_Workflow/scene six.mp4",
-                items / "originals/images" / made_by_a_model / "picture one.png",
-                items / "enhanced/videos" / made_by_a_model / "scene seven.partial.mp4"]
-    for video in (*wanted, *unwanted):
-        video.parent.mkdir(parents=True, exist_ok=True)
-        video.write_bytes(b"")
-
-    assert sorted(ai_videos_of_the_library()) == sorted(wanted)
-
-
-def test_listing_many_ai_videos_looks_at_each_folder_and_at_no_video_by_itself(
-        genaus_folder, monkeypatch):
-    site = kino_folder.upscales_in(kino_folder.kino_dir()) / "portrait" / "made up site"
-    site.mkdir(parents=True)
-    for number in range(5):
-        (site / f"scene {number}.mp4").write_bytes(b"")
-    looks = DiskLooks(monkeypatch, under=kino_folder.upscales_in(kino_folder.kino_dir()))
-
-    found = ai_videos_of_the_library()
-
-    assert (len(found), set(looks.made)) == (5, {"scandir", "isdir"})
 
 
 def test_an_origenerator_that_cannot_be_started_leaves_the_favorite_unasked(tmp_path, caplog):

@@ -60,7 +60,6 @@ from fun_time.dashboard_app import (
     DashboardWidget,
     IconCache,
     ReferencePopup,
-    RfbModeSelectorWidget,
     apply_dashboard_window_geometry,
     build_dashboard_scene,
     build_dashboard_window,
@@ -79,7 +78,6 @@ from fun_time.dashboard_controls import BarState
 from fun_time.dashboard_layout import (
     GROUP_GAP,
     LOG_LIST_HEIGHT,
-    RFB_MODE_SELECTOR_HEIGHT,
     Rect,
     compute_dashboard_bar_layout,
     dashboard_window_height,
@@ -100,8 +98,6 @@ from fun_time.monitors import MonitorInfo, get_logical_monitor_rects
 from fun_time.press_flash import PRESS_FLASH_S
 from fun_time.project_paths import PROJECT_ICON
 from fun_time.reference_dialog import ReferenceDialog
-from fun_time.rfb_mode_selector import STILL_STARTING_TOOLTIP
-from fun_time.rfb_modes import RfbMode
 from fun_time.session_end import SESSION_END_MARKER
 from fun_time.shared_state import BridgeState, shared_state_path, write_shared_state
 from fun_time.unlogged_messages import flash_unlogged, wake_the_dashboard
@@ -1123,14 +1119,14 @@ def test_toggle_reference_dialog_opens_then_closes(dashboard_window, dashboard_a
 A_WINDOWS_FRAMES_BORDER_PX, A_WINDOWS_FRAMES_TITLE_BAR_PX = 8, 31
 
 
-def test_reference_dialog_frame_fills_rfb_rect(cfg_path: Path):
+def test_reference_dialog_frame_fills_cores_place(cfg_path: Path):
     config = load_config(cfg_path)
     manifest_path = write_windows_bridge_manifest(config)
     app_config = load_dashboard_app_config(manifest_path)
     launch_geo = DashboardLaunchGeometry(x=100, y=200, width=300, height=400)
-    rfb_rect = Rect(7, 408, 640, 984)
+    core_place = Rect(7, 408, 640, 984)
 
-    window = build_dashboard_window(app_config, launch_geometry=launch_geo, rfb_rect=rfb_rect)
+    window = build_dashboard_window(app_config, launch_geometry=launch_geo, core_place_rect=core_place)
 
     try:
         border, title_bar = A_WINDOWS_FRAMES_BORDER_PX, A_WINDOWS_FRAMES_TITLE_BAR_PX
@@ -1147,11 +1143,11 @@ def test_reference_dialog_frame_fills_rfb_rect(cfg_path: Path):
         window.close()
 
 
-def test_the_popup_is_fitted_to_the_browsers_rect_on_the_first_open_only(cfg_path: Path):
+def test_the_popup_is_fitted_to_cores_place_on_the_first_open_only(cfg_path: Path):
     config = load_config(cfg_path)
     app_config = load_dashboard_app_config(write_windows_bridge_manifest(config))
-    rfb = Rect(x=10, y=20, width=300, height=400)
-    window = build_dashboard_window(app_config, rfb_rect=rfb)
+    core_place = Rect(x=10, y=20, width=300, height=400)
+    window = build_dashboard_window(app_config, core_place_rect=core_place)
     try:
         with patch.object(window._reference, "_fit_to", wraps=window._reference._fit_to) as fit:
             window._reference.toggle(omni_paused=False)
@@ -1871,95 +1867,18 @@ def test_the_dashboards_config_names_the_one_directory_its_files_live_in(tmp_pat
     assert app_config.dashboard_cmd_file == manifest_path.parent / "dashboard_cmd.txt"
 
 
-@pytest.fixture
-def mode_selector_window(dashboard_app_config):
-    window = build_dashboard_window(
-        dashboard_app_config,
-        launch_geometry=DashboardLaunchGeometry(x=100, y=200, width=600, height=400))
-    try:
-        yield window
-    finally:
-        window.close()
-
-
-def _on_the_mode_selector(selector, label: str) -> tuple[int, int]:
-    rect = next(rect for rect, button in selector.buttons.placed if button.icon == label)
-    return rect[0] + rect[2] // 2, rect[1] + rect[3] // 2
-
-
-def _press_the_strip(window, label: str) -> None:
-    QTest.mouseClick(window._mode_selector, Qt.MouseButton.LeftButton, pos=QPoint(*_on_the_mode_selector(window._mode_selector, label)))
-
-
-def test_the_bar_the_log_and_the_strip_stand_in_one_column_left_of_the_osr2_part(
+def test_the_bar_and_the_log_stand_in_one_column_left_of_the_osr2_part_down_to_the_windows_foot(
         dashboard_app_config):
     window = _placed_where_a_session_places_it(dashboard_app_config)
     try:
-        bar, log, strip, osr2 = window._widget, window._log_widget, window._mode_selector, window._osr2
+        bar, log, osr2 = window._widget, window._log_widget, window._osr2
 
         assert _at(window, bar) == QPoint(0, 0)
         assert _at(window, log) == QPoint(0, bar.height())
-        assert _at(window, strip) == QPoint(0, bar.height() + log.height())
-        assert log.width() == strip.width() == _at(window, osr2).x()
-        assert (strip.height(), strip.y() + strip.height()) == (RFB_MODE_SELECTOR_HEIGHT, window.height())
+        assert log.width() == _at(window, osr2).x()
+        assert log.y() + log.height() == window.height()
     finally:
         window.close()
-
-
-def test_the_strip_lights_whatever_holds_the_browsers_place(mode_selector_window):
-    mode_selector_window._do_render(_snapshot(rfb_mode=RfbMode.ORIGENERATOR, origenerator_core_ready=True),
-                            frozenset())
-
-    assert [(button.icon, button.lit, button.dim) for _rect, button in mode_selector_window._mode_selector.buttons.placed] == [
-        ("Random Faves Browser", False, False), ("Origenerator", True, False)]
-
-
-def test_a_press_on_the_mode_selector_asks_for_that_one_in_the_browsers_place(mode_selector_window, tmp_path):
-    mode_selector_window._do_render(_snapshot(origenerator_core_ready=True), frozenset())
-
-    _press_the_strip(mode_selector_window, "Origenerator")
-    _press_the_strip(mode_selector_window, "Random Faves Browser")
-
-    assert poll_dashboard_commands(mode_selector_window._app_config.dashboard_cmd_file) == [
-        "origenerator_activate", "rfb_activate"]
-
-
-def test_the_strips_origenerator_takes_no_press_while_that_app_is_starting(mode_selector_window):
-    mode_selector_window._do_render(_snapshot(origenerator_core_ready=False), frozenset())
-
-    _press_the_strip(mode_selector_window, "Origenerator")
-
-    assert poll_dashboard_commands(mode_selector_window._app_config.dashboard_cmd_file) == []
-
-
-@pytest.fixture
-def selector():
-    widget = RfbModeSelectorWidget(tooltip=_Tooltip())
-    widget.resize(600, widget.height())
-    widget.show_state(_snapshot(origenerator_core_ready=True))
-    return widget
-
-
-def test_a_button_on_the_mode_selector_lights_under_the_pointer_until_it_leaves(selector):
-    resting = selector.grab().toImage()
-
-    _point_at(selector, *_on_the_mode_selector(selector, "Origenerator"))
-
-    assert selector.grab().toImage() != resting
-    assert selector._tooltip.said == [None]
-
-    _leave(selector)
-
-    assert selector.grab().toImage() == resting
-
-
-def test_origenerator_on_the_mode_selector_says_it_is_starting_until_the_pointer_moves_off(selector):
-    selector.show_state(_snapshot(origenerator_core_ready=False))
-
-    _point_at(selector, *_on_the_mode_selector(selector, "Origenerator"))
-    _point_at(selector, 0, 0)
-
-    assert selector._tooltip.said == [STILL_STARTING_TOOLTIP, None]
 
 
 def test_a_press_on_the_osr2_part_is_posted_where_the_bars_presses_are(
@@ -1998,7 +1917,7 @@ def test_the_reference_is_not_built_until_it_is_first_asked_for(dashboard_window
 def test_the_popups_frame_is_measured_only_after_it_is_shown(cfg_path: Path):
     config = load_config(cfg_path)
     app_config = load_dashboard_app_config(write_windows_bridge_manifest(config))
-    window = build_dashboard_window(app_config, rfb_rect=Rect(7, 408, 640, 984))
+    window = build_dashboard_window(app_config, core_place_rect=Rect(7, 408, 640, 984))
     try:
         dialog = MagicMock()
         dialog.geometry.return_value = QRect(7, 408, 640, 984)

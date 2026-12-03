@@ -3,7 +3,6 @@ from __future__ import annotations
 import configparser
 import contextlib
 import os
-import threading
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,7 +28,6 @@ from fun_time.funestra_status import (
 from fun_time.manifest import (
     WINDOWS_BRIDGE_MANIFEST_FILENAME,
     LaunchManifest,
-    RandomFavesBrowserSettings,
     main_funestra_hud_path,
     write_windows_bridge_manifest,
 )
@@ -39,28 +37,22 @@ from fun_time.overlay_progress import (
     NullProgress,
     StartupCancelled,
 )
-from fun_time.rfb_modes import RfbMode
-from fun_time.session_environment import SessionEnvironment
 from fun_time.session_handoff import keep_the_origenerator
 from fun_time.shared_state import (
     BridgeState,
     shared_state_path,
     write_shared_state,
 )
-from fun_time.shortcuts import Shortcut
 from fun_time.sound_wake import READ_THE_FILES_AGAIN, listen_for_the_session
 from fun_time.startup_steps import STEP_LINE
 from fun_time.window_layout import (
     MonitorRect,
-    WindowLayoutPlan,
     WindowRect,
-    compute_window_layout,
     screen_layout,
 )
 from fun_time.windows_bridge_sequencer import (
     _PLAY_POLL_S,
     SATELLITE_PLAY_TIMEOUT_S,
-    _maybe_launch_random_faves_browser,
     _resolve_satellite_hwnds,
     _wait_for_main_funestra_loaded,
     release_the_funestras,
@@ -188,8 +180,6 @@ def _sequencer_stubs(**overrides):
         "set_always_on_top": {},
         "is_process_alive": {"return_value": True},
         "launch_origenerator": {"side_effect": _fake_origenerator},
-        "close_tabs_it_did_not_open_while_it_starts": {},
-        "prepare_random_faves_browser_manifest": {},
     }
     spec.update(overrides)
     with contextlib.ExitStack() as stack:
@@ -320,19 +310,19 @@ class TestRunStartupSequence:
         assert commands.broker_cmd_file == str(cfg.broker_cmd_file), (
             "startup parks the OSR2 through it for the long wait")
 
-    def test_the_ui_launch_enables_the_dashboard_and_forwards_the_rfb_rect(self, cfg_factory, tmp_path):
+    def test_the_ui_launch_enables_the_dashboard_and_forwards_cores_place(self, cfg_factory, tmp_path):
         _cfg, _result, _core, ui_called = self._captured_launch(cfg_factory, tmp_path)
 
         assert ui_called["m"].dashboard_enabled is True
         assert all(
-            isinstance(value, int) for value in ui_called["plan"].random_faves_browser)
+            isinstance(value, int) for value in ui_called["plan"].core_place)
 
     def test_the_dashboard_opens_tall_enough_for_its_strip(self, cfg_factory, tmp_path):
         _cfg, _result, _core, ui_called = self._captured_launch(cfg_factory, tmp_path)
 
         dashboard = ui_called["plan"].dashboard
         assert dashboard.height == dashboard_window_height()
-        assert ui_called["plan"].random_faves_browser.y == dashboard.y + dashboard.height
+        assert ui_called["plan"].core_place.y == dashboard.y + dashboard.height
 
     def test_launches_the_main_funestra_with_the_primary_media_rect_and_genaus_files(self, cfg_factory, tmp_path):
         cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
@@ -639,46 +629,11 @@ class TestTheOrderInsideTheStartupPhases:
         }
         stubs.update(extra_stubs or {})
         with _sequencer_stubs(**stubs), \
-             patch("fun_time.windows_bridge_sequencer._maybe_launch_random_faves_browser",
-                   side_effect=note("browser")), \
              patch("fun_time.windows_bridge_sequencer.write_flag_file",
                    side_effect=note("release")):
             run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path,
                                  hide_windows=hide_windows)
         return order
-
-    def test_the_browsers_pages_are_written_beside_the_launches_and_the_browser_waits_for_them(
-            self, cfg_factory, tmp_path):
-        satellites_launched = threading.Event()
-        written: list[tuple] = []
-
-        def launch(m, **kwargs):
-            satellites_launched.set()
-            return _fake_core(m, **kwargs)
-
-        def write_the_pages_once_the_satellites_are_launched(config_path, manifest_file):
-            satellites_launched.wait()
-            written.append((config_path, manifest_file))
-
-        def the_pages_stand_written(*args, **kwargs):
-            assert written, "the browser opened before its pages were written"
-            return 0
-
-        cfg = load_config(cfg_factory({}))
-        manifest_path = write_windows_bridge_manifest(
-            cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME)
-        m = LaunchManifest.read(manifest_path)
-        with _sequencer_stubs(
-                start_core_session={"side_effect": launch},
-                prepare_random_faves_browser_manifest={
-                    "side_effect": write_the_pages_once_the_satellites_are_launched}), \
-             patch("fun_time.windows_bridge_sequencer._maybe_launch_random_faves_browser",
-                   side_effect=the_pages_stand_written) as browser:
-            run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path,
-                                 hide_windows=False)
-
-        assert written == [(m.runtime.config_path, m.random_faves_browser.manifest_file)]
-        browser.assert_called_once()
 
     def test_the_layout_is_computed_before_any_funestra_launches(self, cfg_factory, tmp_path):
         order = self._sequence(cfg_factory, tmp_path)
@@ -689,12 +644,6 @@ class TestTheOrderInsideTheStartupPhases:
         order = self._sequence(cfg_factory, tmp_path)
 
         assert order.index("main_funestra") < order.index("companions")
-
-    def test_the_browser_is_up_before_the_dashboard_that_opens_over_it(
-            self, cfg_factory, tmp_path):
-        order = self._sequence(cfg_factory, tmp_path)
-
-        assert order.index("browser") < order.index("companions")
 
     def test_the_funestras_are_released_only_once_the_app_is_built(
             self, cfg_factory, tmp_path):
@@ -712,7 +661,7 @@ class TestTheOrderInsideTheStartupPhases:
     def test_a_slow_start_says_how_long_each_phase_took(self, caplog, cfg_factory, tmp_path):
         assert self._steps_timed(caplog, cfg_factory, tmp_path, hide_windows=False) == [
             "starting Origenerator", "launching the satellites", "launching the Main Funestra",
-            "placing the windows", "opening the Random Faves Browser",
+            "placing the windows",
             "launching the dashboard and the sound companion"]
 
     def test_a_slow_start_under_the_loading_screen_says_how_long_the_waits_under_it_took(
@@ -742,56 +691,7 @@ class TestRunStartupSequenceCancellation:
 
         exc = excinfo.value
         assert set(exc.launched_pids) == {30, 40, MAIN_FUNESTRA_PID, ORIGENERATOR_PID}
-        assert exc.rfb_hwnd == 0
         ui.assert_not_called()
-
-    def test_the_browsers_extra_tabs_are_closed_only_until_the_start_is_over(self, cfg_factory, tmp_path):
-        _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
-
-        with _sequencer_stubs(_maybe_launch_random_faves_browser={"return_value": 7777}) as stubs:
-            run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path)
-
-        closing = stubs.close_tabs_it_did_not_open_while_it_starts
-        assert closing.call_args.args[0] == 7777
-        closing.return_value.stop.assert_called_once_with()
-
-    def test_a_cancelled_start_stops_closing_the_browsers_extra_tabs(self, cfg_factory, tmp_path):
-        _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
-
-        with (
-            _sequencer_stubs(_maybe_launch_random_faves_browser={"return_value": 7777}, wait_for_window_by_title={"return_value": 88888}) as stubs,
-            pytest.raises(StartupCancelled),
-        ):
-            run_startup_sequence(
-                manifest_path=manifest_path, state_dir=tmp_path,
-                progress=_CancelOnAdvance(cancel_on=2),
-            )
-
-        stubs.close_tabs_it_did_not_open_while_it_starts.return_value.stop.assert_called_once_with()
-
-    def test_a_start_with_no_browser_window_closes_no_tabs(self, cfg_factory, tmp_path):
-        _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
-
-        with _sequencer_stubs(_maybe_launch_random_faves_browser={"return_value": 0}) as stubs:
-            run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path)
-
-        stubs.close_tabs_it_did_not_open_while_it_starts.assert_not_called()
-
-    def test_a_cancel_once_the_browser_is_open_reports_every_child_and_the_browser(self, cfg_factory, tmp_path):
-        _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
-
-        with (
-            _sequencer_stubs(_maybe_launch_random_faves_browser={"return_value": 7777}, wait_for_window_by_title={"return_value": 88888}),
-            pytest.raises(StartupCancelled) as excinfo,
-        ):
-            run_startup_sequence(
-                manifest_path=manifest_path, state_dir=tmp_path,
-                progress=_CancelOnAdvance(cancel_on=2),
-            )
-
-        exc = excinfo.value
-        assert set(exc.launched_pids) == {30, 40, MAIN_FUNESTRA_PID, ORIGENERATOR_PID}
-        assert exc.rfb_hwnd == 7777
 
 
 class TestAFunestraThatDiesWhileTheRoomComesUp:
@@ -892,7 +792,7 @@ class TestLoadingScreenStartup:
         assert not hasattr(windows_bridge_sequencer, "find_window_by_pid")
         assert result.hwnds_by_window == {
             "portrait": 3030, "landscape": 4040, "main_funestra": 2525,
-            "dashboard": 5050, "rfb": 0,
+            "dashboard": 5050,
         }, "the hosted app is still booting; the dispatch loop finds its windows when asked"
 
     def test_the_dashboard_is_found_hidden_under_the_loading_screen(self, cfg_factory, tmp_path):
@@ -912,7 +812,7 @@ class TestLoadingScreenStartup:
 
 
 class TestTheRoomIsBandedUnderTheLoadingScreen:
-    HWNDS_BY_WINDOW: ClassVar[dict] = {"rfb": 11, "portrait": 22, "landscape": 33, "dashboard": 44,
+    HWNDS_BY_WINDOW: ClassVar[dict] = {"origenerator": 11, "portrait": 22, "landscape": 33, "dashboard": 44,
                   "main_funestra": 55}
     LOADING_SCREEN = 999
 
@@ -939,7 +839,7 @@ class TestTheRoomIsBandedUnderTheLoadingScreen:
 
         assert named == [(22, "the Portrait Satellite"), (33, "the Landscape Satellite"),
                          (44, "the Dashboard"), (55, "the Main Funestra"),
-                         (11, "the Random Faves Browser")]
+                         (11, "Origenerator Core")]
 
     def test_the_walk_still_promotes_in_role_order(self):
         banded = [h for h, on, _under in self._calls(beneath=self.LOADING_SCREEN) if on]
@@ -954,11 +854,12 @@ class TestTheRoomIsBandedUnderTheLoadingScreen:
     def test_without_a_loading_screen_a_promotion_goes_to_the_top_of_the_band(self):
         assert all(under == 0 for _h, _on, under in self._calls())
 
-    def test_an_app_opening_with_origenerator_in_the_browsers_place_keeps_the_browser_under_it(
-            self):
+    @pytest.mark.parametrize("core_shows", [True, False])
+    def test_core_is_banded_only_once_it_shows(self, core_shows):
         for beneath in (self.LOADING_SCREEN, 0):
-            calls = self._calls(beneath=beneath, rfb_mode=RfbMode.ORIGENERATOR)
-            assert [on for h, on, _under in calls if h == self.HWNDS_BY_WINDOW["rfb"]] == [False]
+            calls = self._calls(beneath=beneath, core_shows=core_shows)
+            assert [on for h, on, _under in calls
+                    if h == self.HWNDS_BY_WINDOW["origenerator"]] == [core_shows]
 
 
 class TestPhase4Reveal:
@@ -1028,15 +929,6 @@ class TestPhase4Reveal:
         assert topmost_calls == []
         shown.assert_not_called(), "every window shows at once as the loading screen goes"
 
-    def test_the_browser_waits_to_open_until_the_rest_of_fun_time_is_up(self, cfg_factory, tmp_path):
-        _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
-
-        with _sequencer_stubs(_maybe_launch_random_faves_browser={"return_value": 7777}) as stubs:
-            result = run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path,
-                                          hide_windows=True)
-
-        stubs._maybe_launch_random_faves_browser.assert_not_called()
-        assert result.rfb_hwnd == 0
 
 class TestMainFunestraGatesTheReveal:
     def test_the_funestras_phase_covers_the_wait_for_main_funestra(self, cfg_factory, tmp_path):
@@ -1155,103 +1047,6 @@ FAKE_LAYOUT_CFG = LayoutConfig(
 MAIN_RECT = MonitorRect(x=0, y=0, width=2560, height=1392)
 
 
-class TestWaitForNewChromeWindow:
-    def _clock(self, monkeypatch):
-        ticks = iter(range(1000))
-        monkeypatch.setattr(
-            windows_bridge_sequencer, "time",
-            SimpleNamespace(monotonic=lambda: float(next(ticks)), sleep=lambda _s: None),
-        )
-
-    def test_the_window_that_appeared_is_the_one_handed_back(self, monkeypatch):
-        self._clock(monkeypatch)
-        snapshots = iter([{111, 222}, {111, 222}, {111, 222, 333}])
-        with patch("fun_time.windows_bridge_sequencer.find_windows_by_class",
-                   side_effect=lambda _cls: next(snapshots)):
-            hwnd = windows_bridge_sequencer._wait_for_new_chrome_window(
-                {111, 222}, timeout_ms=8000)
-
-        assert hwnd == 333
-
-    def test_gives_up_at_the_deadline_when_no_window_appears(self, monkeypatch):
-        self._clock(monkeypatch)
-        with patch("fun_time.windows_bridge_sequencer.find_windows_by_class",
-                   return_value={111, 222}):
-            hwnd = windows_bridge_sequencer._wait_for_new_chrome_window(
-                {111, 222}, timeout_ms=3000)
-
-        assert hwnd == 0
-
-
-class TestMaybeLaunchRandomFavesBrowser:
-    def _browser_settings(self, *, enabled: bool = True) -> RandomFavesBrowserSettings:
-        return RandomFavesBrowserSettings(
-            enabled=enabled,
-            shortcut_path=r"C:\fake\shortcut.lnk",
-            manifest_file=r"C:\fake\manifest.ini",
-        )
-
-    def _fake_plan(self) -> WindowLayoutPlan:
-        return compute_window_layout(
-            primary_monitor=MAIN_RECT,
-            secondary_monitor=MonitorRect(x=2560, y=0, width=1440, height=3440),
-            layout_config=FAKE_LAYOUT_CFG,
-        )
-
-    def test_skipped_when_disabled(self):
-        m = self._browser_settings(enabled=False)
-        plan = self._fake_plan()
-        move_calls: list[tuple] = []
-
-        with patch("fun_time.windows_bridge_sequencer.move_window",
-                    side_effect=lambda *a, **kw: move_calls.append(a)):
-            rfb_hwnd = _maybe_launch_random_faves_browser(m, plan, env=SessionEnvironment())
-
-        assert move_calls == []
-        assert rfb_hwnd == 0
-
-    def test_launches_and_positions_browser(self):
-        m = self._browser_settings()
-        plan = self._fake_plan()
-        browser_rect = plan.random_faves_browser
-
-        launch_result = MagicMock(should_launch=True)
-
-        with patch("fun_time.windows_bridge_sequencer.resolve_shortcut",
-                   return_value=Shortcut("chrome.exe")), \
-             patch("fun_time.windows_bridge_sequencer.find_windows_by_class", return_value=set()), \
-             patch("fun_time.windows_bridge_sequencer.launch_random_faves_browser", return_value=launch_result), \
-             patch("fun_time.windows_bridge_sequencer._wait_for_new_chrome_window", return_value=55555), \
-             patch("fun_time.windows_bridge_sequencer.move_window") as mock_move,              patch("fun_time.windows_bridge_sequencer.dress_as_one_of_the_sessions_windows") as dressed:
-            rfb_hwnd = _maybe_launch_random_faves_browser(m, plan, env=SessionEnvironment())
-
-        mock_move.assert_called_once_with(55555, browser_rect, activate=True)
-        dressed.assert_called_once_with(55555)
-        assert rfb_hwnd == 55555
-
-    def test_launches_the_urls_the_manifest_already_resolved(self):
-        m = self._browser_settings()
-        plan = self._fake_plan()
-
-        launch_kwargs: dict = {}
-        launch_result = MagicMock(should_launch=True)
-
-        def capture_launch(*args, **kwargs):
-            launch_kwargs.update(kwargs)
-            return launch_result
-
-        with patch("fun_time.windows_bridge_sequencer.resolve_shortcut",
-                   return_value=Shortcut("chrome.exe")), \
-             patch("fun_time.windows_bridge_sequencer.find_windows_by_class", return_value=set()), \
-             patch("fun_time.windows_bridge_sequencer.launch_random_faves_browser", side_effect=capture_launch), \
-             patch("fun_time.windows_bridge_sequencer._wait_for_new_chrome_window", return_value=55555), \
-             patch("fun_time.windows_bridge_sequencer.move_window"),              patch("fun_time.windows_bridge_sequencer.dress_as_one_of_the_sessions_windows"):
-            _maybe_launch_random_faves_browser(m, plan, env=SessionEnvironment())
-
-        assert set(launch_kwargs) == {"shortcut"}
-        assert launch_kwargs["shortcut"] == Shortcut("chrome.exe")
-
-
 class TestResolveSatelliteHwnds:
     def test_no_satellite_is_taken_for_the_other_by_its_title(self):
         title_to_hwnd = {"Portrait AI Funestra": 1111, "Landscape AI Funestra": 2222}
@@ -1343,7 +1138,6 @@ class TestWaitForMainFunestraLoaded:
 class Offer:
     created_at: int | None = None
     starting: bool = False
-    showing_on: str | None = None
 
 
 class TestOrigeneratorLaunch:
@@ -1368,7 +1162,7 @@ class TestOrigeneratorLaunch:
         assert not result.origenerator_taken_over
         assert captured["origenerator_dir"] == str(tmp_path / "origenerator")
         assert captured["python_exe"] == str(tmp_path / "py" / "python.exe")
-        assert captured["session"].layout_plan.random_faves_browser.width > 0
+        assert captured["session"].layout_plan.core_place.width > 0
         assert str(captured["session"].command_file).endswith("origenerator_cmd.txt")
         assert Path(captured["session"].paused_file).read_text(encoding="utf-8") == "0"
 
@@ -1453,9 +1247,6 @@ class TestOrigeneratorLaunch:
         (checkout / "state").mkdir(parents=True)
         (checkout / "state" / handoff.OFFER).write_text(
             f"{handoff.offer_of(offered, starting=offer.starting)}\n", encoding="utf-8")
-        if offer.showing_on:
-            (checkout / "state" / handoff.SHOWING).write_text(
-                handoff.slideshow_mark_of(offered, offer.showing_on), encoding="utf-8")
         return cfg, manifest_path, checkout, open_app
 
     @contextlib.contextmanager
@@ -1635,28 +1426,6 @@ class TestOrigeneratorLaunch:
 
         assert result.origenerator_already_open
 
-    def test_an_app_that_took_over_an_app_showing_a_slideshow_carries_that_out_of_startup(
-        self, cfg_factory, tmp_path
-    ):
-        _cfg, manifest_path, _checkout, _open_app = self._checkout_with_an_open_app(
-            cfg_factory, tmp_path, Offer(showing_on="landscape"))
-
-        with _sequencer_stubs(launch_origenerator={}), self._answering():
-            result = run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path)
-
-        assert result.origenerator_showing_a_slideshow is True
-
-    def test_an_app_that_took_over_an_app_showing_nothing_carries_no_slideshow(
-        self, cfg_factory, tmp_path
-    ):
-        _cfg, manifest_path, _checkout, _open_app = self._checkout_with_an_open_app(
-            cfg_factory, tmp_path)
-
-        with _sequencer_stubs(launch_origenerator={}), self._answering():
-            result = run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path)
-
-        assert result.origenerator_showing_a_slideshow is False
-
     def test_an_app_that_adopted_the_app_a_crossing_kept_knows_it_was_already_open(
         self, cfg_factory, tmp_path
     ):
@@ -1701,22 +1470,17 @@ class TestOrigeneratorLaunch:
 
 
 class TestOrigeneratorDoesNotHoldTheRoomUp:
-    def _hosted(self, cfg_factory, tmp_path, *, left_in_origenerator: bool = False):
+    def _hosted(self, cfg_factory, tmp_path):
         cfg = load_config(cfg_factory({"paths": {
             "origenerator_dir": str(tmp_path / "origenerator"),
         }}))
         manifest_path = write_windows_bridge_manifest(
             cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
         )
-        if left_in_origenerator:
-            write_shared_state(shared_state_path(tmp_path), BridgeState(
-                rfb_mode=RfbMode.ORIGENERATOR))
         return cfg, manifest_path
 
-    def test_a_session_left_with_origenerator_in_the_browsers_place_starts_telling_it_nothing(
-        self, cfg_factory, tmp_path
-    ):
-        cfg, manifest_path = self._hosted(cfg_factory, tmp_path, left_in_origenerator=True)
+    def test_a_session_starts_telling_origenerator_nothing(self, cfg_factory, tmp_path):
+        cfg, manifest_path = self._hosted(cfg_factory, tmp_path)
 
         with _sequencer_stubs(launch_origenerator={"side_effect": _fake_origenerator}):
             result = run_startup_sequence(

@@ -13,7 +13,6 @@ logger = logging.getLogger("windows_bridge")
 @dataclass(frozen=True)
 class Shortcut:
     target: str = ""
-    work_dir: str = ""
     arguments: str = ""
 
     def command_line(self, *extra: str) -> str:
@@ -35,4 +34,4 @@ def resolve_shortcut(shortcut_path: str) -> Shortcut:
     except OSError:
         logger.debug("Could not read the shortcut %s", shortcut_path, exc_info=True)
         return Shortcut()
-    return Shortcut(found.target, found.working_directory, found.arguments)
+    return Shortcut(found.target, found.arguments)

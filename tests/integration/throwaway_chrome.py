@@ -12,7 +12,6 @@ import pytest
 from app_support.win32_loader import load_dll
 
 from fun_time.process_tree import kill_process_tree
-from fun_time.shortcuts import Shortcut
 from fun_time.win32 import _every_window, close_window, window_process
 from fun_time.win32_process import list_child_pids
 from tests.integration.integration_support import await_window, ended_within
@@ -78,10 +77,6 @@ class ThrowawayChrome:
         path.write_text(f"<!doctype html><title>{marker}</title>{body or f'<h1>{marker}</h1>'}",
                         encoding="utf-8")
         return path.as_uri()
-
-    def shortcut(self) -> Shortcut:
-        return Shortcut(target=str(self._exe), work_dir=str(self._exe.parent),
-                        arguments=subprocess.list2cmdline(self._arguments))
 
     def open_window(self, *markers: str) -> int:
         return self._open_window_on(markers[0], *(self.page_for(marker) for marker in markers))

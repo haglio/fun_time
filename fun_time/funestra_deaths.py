@@ -50,12 +50,11 @@ class LaunchedFunestra:
 
 class FunestraDied(Exception):
     def __init__(self, funestra: LaunchedFunestra, said: str,
-                 launched_pids: list[int] | None = None, rfb_hwnd: int = 0):
+                 launched_pids: list[int] | None = None):
         super().__init__(f"{funestra.name} exited during startup: {said or 'it said nothing'}")
         self.funestra = funestra
         self.said = said
         self.launched_pids: list[int] = launched_pids if launched_pids is not None else []
-        self.rfb_hwnd = rfb_hwnd
         self.origenerator_taken_over = False
         self.origenerator_pid = 0
 

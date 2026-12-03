@@ -44,7 +44,6 @@ from shared_ui.foreground import bring_to_front
 from shared_ui.hard_to_miss import sure
 from shared_ui.icon_geometry import tooltip_for
 from shared_ui.icons import icon_pixmap
-from shared_ui.pressable_drawing import PressableDrawing
 from shared_ui.preview import Preview
 from shared_ui.preview_icon import app_icon
 from shared_ui.reference import REFERENCE_WINDOW_TITLE
@@ -75,8 +74,6 @@ from fun_time.dashboard_actions import (
 from fun_time.dashboard_bridge import DashboardSnapshot, is_snapshot_word
 from fun_time.dashboard_controls import BarControl, BarState, bar_controls, icon_side
 from fun_time.dashboard_layout import (
-    PAD,
-    RFB_MODE_SELECTOR_HEIGHT,
     DashboardBarLayout,
     Rect,
     add_rect_arguments,
@@ -98,7 +95,6 @@ from fun_time.polled_files import file_stamp
 from fun_time.press_flash import PressFlash
 from fun_time.project_paths import PROJECT_DIR, PROJECT_ICON
 from fun_time.reference_dialog import ReferenceDialog
-from fun_time.rfb_mode_selector import RfbModeSelector
 from fun_time.session_end import mark_session_end
 from fun_time.win32 import keep_in_topmost_band, set_taskbar_window_styles
 from fun_time.window_layout import where_the_windows_beside_the_dashboard_are
@@ -363,42 +359,13 @@ class DashboardWidget(QWidget):
             self.update()
 
 
-class RfbModeSelectorWidget(PressableDrawing):
-    action_triggered = Signal(str)
-
-    def __init__(self, parent: QWidget | None = None, *, tooltip=QToolTip) -> None:
-        self.buttons = RfbModeSelector(x=PAD, y=PAD, post=self._post)
-        super().__init__(self.buttons, parent)
-        self._tooltip = tooltip
-        self.setFixedHeight(RFB_MODE_SELECTOR_HEIGHT)
-        self.show_state(DashboardSnapshot())
-
-    def show_state(self, snapshot: DashboardSnapshot) -> None:
-        if self.buttons.show(snapshot.rfb_mode, origenerator_core_ready=snapshot.origenerator_core_ready):
-            self.update()
-
-    def drawing(self) -> tuple[bytes, tuple[int, int]]:
-        size = self.width(), self.height()
-        return self.buttons.rgba(size), size
-
-    def what_the_pointer_shows(self) -> object:
-        return self.buttons.what_the_pointer_shows()
-
-    def mouseMoveEvent(self, event: object) -> None:
-        super().mouseMoveEvent(event)
-        _say_the_name(self, event, self.buttons.name_under_the_pointer, self._tooltip)
-
-    def _post(self, command: str) -> None:
-        self.action_triggered.emit(command)
-
-
 class ReferencePopup:
-    def __init__(self, parent: QWidget, rfb_rect: Rect | None, *,
+    def __init__(self, parent: QWidget, core_place_rect: Rect | None, *,
                  on_change: Callable[[], None],
                  on_typing_invited: Callable[[], None],
                  actions: Callable[[], Acts]) -> None:
         self._parent = parent
-        self._rfb_rect = rfb_rect
+        self._core_place_rect = core_place_rect
         self._on_change = on_change
         self._on_typing_invited = on_typing_invited
         self._actions = actions
@@ -419,8 +386,8 @@ class ReferencePopup:
             self.dialog = ReferenceDialog(self._parent, actions=self._actions())
             self.dialog.finished.connect(lambda _result: self._on_change())
             self.dialog.typing_invited.connect(self._on_typing_invited)
-            if self._rfb_rect is not None:
-                self._fit_to(self._rfb_rect)
+            if self._core_place_rect is not None:
+                self._fit_to(self._core_place_rect)
         self.dialog.show()
         bring_to_front(self.dialog)
         # Qt applies the StaysOnTop hint on show, so a band set before this
@@ -484,14 +451,14 @@ class DashboardWindow(QMainWindow):
         bar_layout: DashboardBarLayout,
         *,
         launch_geometry: DashboardLaunchGeometry | None = None,
-        rfb_rect: Rect | None = None,
+        core_place_rect: Rect | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         super().__init__()
         self._app_config = app_config
         self._bar_layout = bar_layout
         self._launch_geometry = launch_geometry
-        self._reference = ReferencePopup(self, rfb_rect, on_change=self._repaint_bar,
+        self._reference = ReferencePopup(self, core_place_rect, on_change=self._repaint_bar,
                                          on_typing_invited=self._pause_for_typing,
                                          actions=partial(published_actions_heard_as, app_config.state_dir))
         self._reveal = LoadingReveal(app_config.state_dir)
@@ -522,9 +489,6 @@ class DashboardWindow(QMainWindow):
         column.setSpacing(0)
         column.addWidget(self._widget, 0, Qt.AlignmentFlag.AlignLeft)
         column.addWidget(self._log_widget, 1)
-        self._mode_selector = RfbModeSelectorWidget()
-        self._mode_selector.action_triggered.connect(self._on_action)
-        column.addWidget(self._mode_selector)
         self._osr2 = Osr2PartWidget(app_config.state_dir)
         self._osr2.action_triggered.connect(
             partial(write_dashboard_command, app_config.dashboard_cmd_file))
@@ -673,7 +637,6 @@ class DashboardWindow(QMainWindow):
         pressed_actions: frozenset[str],
     ) -> None:
         self._last_snapshot = snapshot
-        self._mode_selector.show_state(snapshot or DashboardSnapshot())
         omni_paused = self._omni_paused
         self._sync_own_topmost(omni_paused)
         self._reference.sync_topmost(omni_paused)
@@ -760,13 +723,13 @@ def build_dashboard_window(
     app_config: DashboardAppConfig,
     *,
     launch_geometry: DashboardLaunchGeometry | None = None,
-    rfb_rect: Rect | None = None,
+    core_place_rect: Rect | None = None,
     clock: Callable[[], float] = time.monotonic,
 ) -> DashboardWindow:
     return DashboardWindow(
         app_config, compute_dashboard_bar_layout(),
         launch_geometry=launch_geometry,
-        rfb_rect=rfb_rect,
+        core_place_rect=core_place_rect,
         clock=clock,
     )
 
@@ -780,7 +743,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Path to the Windows bridge launch manifest",
     )
     add_rect_arguments(parser)
-    add_rect_arguments(parser, prefix="rfb_")
+    add_rect_arguments(parser, prefix="core_place_")
     return parser.parse_args(argv)
 
 
@@ -809,11 +772,11 @@ def main(argv: list[str] | None = None) -> int:
         app_config = load_dashboard_app_config(Path(args.manifest_path))
         record_imported_checkout(app_config.state_dir)
         launch_geometry = rect_from_arguments(args)
-        rfb_rect = rect_from_arguments(args, prefix="rfb_")
+        core_place_rect = rect_from_arguments(args, prefix="core_place_")
         _window = build_dashboard_window(
             app_config,
             launch_geometry=launch_geometry,
-            rfb_rect=rfb_rect,
+            core_place_rect=core_place_rect,
         )
         return app.exec()
 

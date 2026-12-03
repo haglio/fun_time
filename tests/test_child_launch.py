@@ -79,8 +79,8 @@ def _unpacks_kwargs_a_swept_caller_built(call: ast.Call) -> bool:
 
 @pytest.mark.repo_check
 def test_there_are_spawns_to_check():
-    assert len(_popen_calls()) >= 15
-    assert len(_spawn_calls()) >= 20
+    assert len(_popen_calls()) >= 14
+    assert len(_spawn_calls()) >= 18
 
 
 @pytest.mark.repo_check

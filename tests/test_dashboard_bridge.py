@@ -15,13 +15,11 @@ from fun_time.dashboard_bridge import (
     snapshot_word,
 )
 from fun_time.dashboard_runtime import load_dashboard_snapshot, snapshot_in
-from fun_time.rfb_modes import RfbMode
 
 
 def test_the_writer_and_the_reader_speak_one_record(tmp_path: Path):
     snapshot = DashboardSnapshot(
         omni_paused=True, voice_active=False, favorites=True, in_vr=True, nothing_to_reset=True,
-        origenerator_core_ready=True, rfb_mode=RfbMode.ORIGENERATOR,
     )
     path = tmp_path / "dashboard_state.ini"
 
@@ -35,7 +33,7 @@ def test_the_snapshot_published_each_tick_carries_only_what_the_dashboard_reads(
     parser.read_string(build_dashboard_snapshot_text())
 
     assert set(parser.sections()) == {
-        "omnipause", "voice", "favorites", "reset", "session", "headset", "origenerator"}
+        "omnipause", "voice", "favorites", "reset", "session", "headset"}
 
 
 def test_build_dashboard_snapshot_text_matches_bridge_contract():
@@ -54,9 +52,6 @@ def test_build_dashboard_snapshot_text_matches_bridge_contract():
         "vr=0\n"
         "[headset]\n"
         "ready=1\n"
-        "[origenerator]\n"
-        "core_ready=0\n"
-        "in_the_rfb_mode=0\n"
     )
 
 
@@ -182,7 +177,7 @@ class TestTheWriterKeepsWhatItLastWrote:
 
 class TestTheSnapshotAsAWordOnThePressInbox:
     def test_the_word_carries_the_whole_snapshot(self):
-        snapshot = DashboardSnapshot(omni_paused=True, favorites=True, rfb_mode=RfbMode.ORIGENERATOR)
+        snapshot = DashboardSnapshot(omni_paused=True, favorites=True)
 
         assert snapshot_in(snapshot_word(build_dashboard_snapshot_text(snapshot))) == snapshot
 

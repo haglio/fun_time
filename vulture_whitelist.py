@@ -17,9 +17,9 @@ _.pick  # the Funestra hands them the projection picked off the list
 _.set_bar  # the Funestra hands them the angle the Angle bar is set to
 _.leaveEvent  # Qt calls it when the pointer leaves the dashboard bar
 _.mousePressEvent  # Qt calls it when the dashboard bar is pressed
+_.mouseMoveEvent  # Qt calls it as the pointer moves over the dashboard bar
 _.closeEvent  # Qt calls it when the Dashboard is closed
 _.show  # the Genau engine (funestra) hands the headset's surface each frame it decodes
-_.release  # the headset's dash panel lets go of whichever pressed part it holds
 _.handles  # the registry and expectation tests ask it whether a command is answered
 _.downloaded_set_number_of  # main_funestra.library tells the videos of one downloaded set apart with it
 _.ERROR_CHECKING  # PyOpenGL reads it once, when OpenGL.GL is first imported
@@ -55,6 +55,7 @@ to_argv  # main_funestra.contract; the session's Main Funestra launcher
 compositor_layers  # fun_time_vr/orchestrator.py
 vr_flicks_dirs  # fun_time_vr/orchestrator.py
 process_running  # win32_process; fun_time_vr's shutdown asks it whether the VR runtime is up
+set_the_icon_alt_tab_draws  # win32; fun_time_vr.gl_contexts gives the headset's window its icon
 GalleryFlips  # main_funestra.library_flicks hands it to Genau as where an AI flick's flip is kept
 # funestra's Genau asks each of these of main_funestra.library_flicks, its FlickSource.
 _.keep_shapes
@@ -84,5 +85,3 @@ headset_is_held
 CANCEL_OPENING_FUN_TIME_VR  # overlay_progress; the VR orchestrator's launch loading screen says it
 CANCEL_CLOSING_FUN_TIME_VR  # overlay_progress; the VR orchestrator's closing screen says it
 
-# shared_ui.PressableDrawing hands the pointer leaving to what it was given (fun_time.rfb_slot_strip.RfbSlotStrip).
-leave

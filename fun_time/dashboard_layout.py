@@ -38,7 +38,7 @@ BUTTON = BUTTON_SIZE_HUD
 GROUP_GAP = BUTTON_GROUP_GAP
 PAD = MARGIN_STANDARD
 _GROUPS = (4, 4)
-LOG_LIST_HEIGHT = 144
+LOG_LIST_HEIGHT = 178
 LOG_HEIGHT = MARGIN_STANDARD + BUTTON + GAP_SMALL + LOG_LIST_HEIGHT + MARGIN_STANDARD
 
 
@@ -86,8 +86,5 @@ def compute_dashboard_bar_layout() -> DashboardBarLayout:
     )
 
 
-RFB_MODE_SELECTOR_HEIGHT = PAD * 2 + BUTTON
-
-
 def dashboard_window_height() -> int:
-    return compute_dashboard_bar_layout().height + LOG_HEIGHT + RFB_MODE_SELECTOR_HEIGHT
+    return compute_dashboard_bar_layout().height + LOG_HEIGHT
