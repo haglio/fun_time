@@ -30,7 +30,7 @@ from .frame_loop import (
     raise_the_loading_screen,
     tear_down,
 )
-from .funestras import LoadingScreenUnit, VrSettings, hang_the_room
+from .funestras import LoadingScreenUnit, VrSettings, hang_the_room, zoom_for_the_headset
 from .perf import FramePerf
 from .render import SceneRenderer
 from .room import RoomLaunch
@@ -130,7 +130,8 @@ def _run(manifest: LaunchManifest, vr: VrSettings, reaches: WhatTheHeadsetReache
     loading_screen = reaches.loading_screen(state_dir)
     raise_the_loading_screen(headset, loading_screen)
     the_room = reaches.hang_the_room(
-        RoomLaunch(manifest, vr, session.shared_contexts(), headset.perf),
+        RoomLaunch(manifest, vr, session.shared_contexts(), headset.perf,
+                   zoom=zoom_for_the_headset(vr)),
         loading_screen=loading_screen,
         present_the_loading_screen=lambda: present_the_loading_screen(headset, loading_screen))
     the_room.start_pumping(headset.perf)

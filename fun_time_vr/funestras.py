@@ -15,6 +15,7 @@ from typing import ClassVar
 import numpy as np
 from app_support import ports
 from app_support.file_channel import read_flag
+from app_support.haglio_settings import the_computers_library
 from app_support.osr2_slot import Osr2Sender
 from app_support.threading_utils import start_daemon_thread
 from app_support.written_file import ReadWhenChanged
@@ -23,7 +24,7 @@ from funestra.file_channel import append_command
 from funestra.flick_folder import vr_flicks_in
 from funestra.funestra import Funestra
 from funestra.funestra_setup import FunestraSetup
-from funestra.genau import ROBOT_HAND, STANDARD_SEAMS, GenauOutputs
+from funestra.genau import ROBOT_HAND, STANDARD_SEAMS, GenauOutputs, seams_that_zoom
 from funestra.genau_engine import GenauChannels
 from funestra.genau_notifier import GenauNotifier
 from funestra.genau_settings import GenauSettings
@@ -34,6 +35,7 @@ from funestra.play_points import play_points_filename
 from funestra.playlist import PlaylistItem, read_playlist
 from funestra.pointer import OMNIPAUSE_TOGGLE
 from funestra.tcode_driver import FunscriptTCodeDriver
+from funestra.zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit, zoom_leaving_vr_alone
 from shared_ui.palette import BLUE, BORDER_DEFAULT, WHITE, as_fractions
 from shared_ui.type_scale import SIZE_SMALL, in_pixels
 
@@ -215,6 +217,11 @@ class VrSettings:
     notify_port: int = ports.AUDIO_COMPANION
     genau: GenauSettings = field(default_factory=GenauSettings)
 
+    @property
+    def vr_video_folders(self) -> tuple[Path, ...]:
+        flicks = () if self.flicks_folder is None else (vr_flicks_in(self.flicks_folder),)
+        return (*self.library_dirs, *flicks)
+
     @classmethod
     def read(cls, path: Path) -> VrSettings:
         parser = configparser.ConfigParser()
@@ -383,12 +390,20 @@ def _item_screen(name: str, placement: Placement, aspect: float) -> Screen:
                   pressable=True, item=True, widened_by=by)
 
 
-def _headsets_engine(contexts) -> Callable[[], HeadsetEngine]:
-    return lambda: HeadsetEngine(contexts.get_proc_address, loop_file=False, prefetch=True)
+def zoom_for_the_headset(vr: VrSettings, *,
+                         library: Callable[[], Path | None] = the_computers_library,
+                         ) -> ZoomToFit | ZoomsNothing:
+    return zoom_leaving_vr_alone(library(), vr.vr_video_folders)
 
 
-def main_video(contexts, perf=None) -> VideoThread:
-    return VideoThread(contexts, _headsets_engine(contexts), MAIN_VIDEO_CAP_PX,
+def _headsets_engine(contexts, zoom: ZoomToFit | ZoomsNothing) -> Callable[[], HeadsetEngine]:
+    return lambda: HeadsetEngine(contexts.get_proc_address, loop_file=False, prefetch=True,
+                                 zoom=zoom)
+
+
+def main_video(contexts, perf=None, *, zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING,
+               ) -> VideoThread:
+    return VideoThread(contexts, _headsets_engine(contexts, zoom), MAIN_VIDEO_CAP_PX,
                        name="main-video", perf=perf)
 
 
@@ -429,7 +444,7 @@ class _MainUnit(_VideoUnit):
     ) -> None:
         manifest, vr = launch.manifest, launch.vr
         super().__init__(
-            main_video(launch.contexts, launch.perf),
+            main_video(launch.contexts, launch.perf, zoom=launch.zoom),
             remembered.placements.get(MAIN, self.SPOTS[MAIN]),
         )
         commands = manifest.commands
@@ -455,7 +470,7 @@ class _MainUnit(_VideoUnit):
             tcode=FunscriptTCodeDriver(_osr2_slot(commands, MAIN)),
             locked=True, sound_is_the_rooms=True,
             users=_users(manifest, vr, stop,
-                         kino=library.kino()),
+                         kino=library.kino(), zoom=launch.zoom),
             hud_surface=self.hud, users_frames=self.users_frames,
             window_verbs=self._apply_the_headsets_verb, host_controls=self.projection,
             frame_ms=1000.0 / TICK_HZ_FOR_A_SMOOTH_FLICK, off_the_loop=BehindTheLoop(),
@@ -595,7 +610,8 @@ class _MainUnit(_VideoUnit):
         self._close_graphics()
 
 
-def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, kino):
+def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, kino,
+           zoom: ZoomToFit | ZoomsNothing):
     users = {MainMode.KINO: kino}
     if vr.flicks_folder is None:
         return users
@@ -622,7 +638,7 @@ def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, k
         ),
         start_flick=read_genau_status(Path(commands.genau_status_file)).flick or None,
         latest=resumed.genau_latest,
-        seams=replace(STANDARD_SEAMS, stop_event=stop),
+        seams=seams_that_zoom(zoom, replace(STANDARD_SEAMS, stop_event=stop)),
     )
     return users
 
@@ -647,7 +663,7 @@ class _SatelliteUnit(_VideoUnit):
     ) -> None:
         manifest, vr, contexts = launch.manifest, launch.vr, launch.contexts
         super().__init__(
-            VideoThread(contexts, _headsets_engine(contexts), SATELLITE_VIDEO_CAP_PX,
+            VideoThread(contexts, _headsets_engine(contexts, launch.zoom), SATELLITE_VIDEO_CAP_PX,
                         name=f"{funestra}-video", perf=launch.perf),
             remembered.get(funestra, self.SPOTS[funestra]),
         )

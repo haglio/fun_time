@@ -4,6 +4,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
+from funestra.zoom_to_fit import ZOOMS_NOTHING, ZoomsNothing, ZoomToFit
+
 from .pointer import Frame, Screen
 from .stacking import Pane, Stacking
 
@@ -34,6 +36,7 @@ class RoomLaunch:
     vr: VrSettings
     contexts: SharedContexts
     perf: FramePerf | None = None
+    zoom: ZoomToFit | ZoomsNothing = ZOOMS_NOTHING
 
 
 @runtime_checkable
