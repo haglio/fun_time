@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from funestra.as_he_reads_it import as_he_reads_it
 from funestra.file_channel import append_command
 from funestra.said_to_a_funestra import UNRECOGNIZED
 from shared_ui.message_shape import answering_what_he_said
@@ -42,7 +43,6 @@ from fun_time.voice_commands import (
     GENAU_SAID,
     build_voice_commands,
     format_spoken_command,
-    friendly_voice,
 )
 
 logger = logging.getLogger(__name__)
@@ -121,7 +121,7 @@ def _costs_too_much_for_a_second_best_reading(command: str) -> bool:
 
 
 def _written(phrase: str) -> str | None:
-    friendly = friendly_voice(phrase)
+    friendly = as_he_reads_it(phrase)
     return friendly if friendly != phrase else None
 
 
@@ -320,7 +320,7 @@ class VoiceController:
         if hold is not None and command not in hold.heard:
             return False
         written = append_command(self.cmd_file, format_spoken_command(
-            command, spoken_at=spoken_at, said=friendly_voice(phrase)))
+            command, spoken_at=spoken_at, said=as_he_reads_it(phrase)))
         if written:
             self._ring(self.cmd_file)
         return written
@@ -346,7 +346,7 @@ class VoiceController:
             if self._listened_to_when(heard.spoken_at):
                 with self._not_sure_of_lock:
                     self._not_sure_of = _NotSureOf(doubted, heard.spoken_at)
-            self._report_words(_NOT_SURE_ENOUGH, friendly_voice(doubted), heard_text=doubted,
+            self._report_words(_NOT_SURE_ENOUGH, as_he_reads_it(doubted), heard_text=doubted,
                                spoken_at=heard.spoken_at)
         elif recognition.unrecognized_text:
             self._report_words(_NO_COMMAND, recognition.unrecognized_text,
@@ -370,7 +370,7 @@ class VoiceController:
         written = self._write_spoken(phrase, spoken_at=spoken_at)
         hold = self._holds.when(spoken_at)
         if not written and hold is not None and not self._muted.is_set():
-            flash_message(logger, f"ignored {hold.ignored_while}: {friendly_voice(phrase)}",
+            flash_message(logger, f"ignored {hold.ignored_while}: {as_he_reads_it(phrase)}",
                    source=parse_command(self.commands[phrase]).message_source(
                        self.active_funestra()),
                    level=logging.WARNING)

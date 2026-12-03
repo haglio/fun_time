@@ -145,8 +145,8 @@ def _number_phrases(commands: dict[str, str], flick: str) -> None:
 
     _EXTREMES: dict[str, int] = {"min": 0, "max": 100}
     for _label, _value in _EXTREMES.items():
-        for _prefix in ("amp", "center"):
-            commands[f"{_label} {_prefix}"] = f"{_NUMERIC_PREFIXES[_prefix]}_{_value}"
+        for _prefix, _command in _NUMERIC_PREFIXES.items():
+            commands[f"{_label} {_prefix}"] = f"{_command}_{_value}"
 
 
 def build_voice_commands(
@@ -232,8 +232,8 @@ def build_voice_commands(
         "human inspired": "robot_hand_toggle_learned",
         "human inspired on": "robot_hand_learned_on",
         "human inspired off": "robot_hand_learned_off",
-        "hi on": "robot_hand_learned_on",
-        "hi off": "robot_hand_learned_off",
+        "h i on": "robot_hand_learned_on",
+        "h i off": "robot_hand_learned_off",
         f"previous {flick}": "genau_prev_flick",
         f"next {flick}": "genau_next_flick",
         f"lock {flick}": "main_lock_on",
@@ -271,28 +271,3 @@ def build_voice_commands(
 
 
 VOICE_COMMANDS: Mapping[str, str] = build_voice_commands()
-
-
-_AS_VOSK_HEARS_IT_AND_AS_HE_READS_IT: tuple[tuple[str, str], ...] = (
-    ("go now", "genau"),
-    ("hot keys", "hotkeys"),
-    ("un mute", "unmute"),
-    ("un pause", "unpause"),
-    ("fun script", "funscript"),
-    ("omni pause", "omnipause"),
-    ("omni play", "omniplay"),
-    ("un park", "unpark"),
-    ("hi on", "HI on"),
-    ("hi off", "HI off"),
-    ("o s r two", "OSR2"),
-    ("oh es are two", "OSR2"),
-    ("v r", "VR"),
-    ("vr", "VR"),
-    ("two d", "2D"),
-)
-
-
-def friendly_voice(phrase: str) -> str:
-    for raw, nice in _AS_VOSK_HEARS_IT_AND_AS_HE_READS_IT:
-        phrase = phrase.replace(raw, nice)
-    return phrase

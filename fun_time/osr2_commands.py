@@ -41,12 +41,6 @@ FUNSCRIPT_MOVES = {
 }
 
 
-_GENAU_RATE_ENDS = {
-    "speed_min": "SPEED 0",
-    "speed_max": "SPEED 100",
-}
-
-
 def _the_video_whose_clock_paces_the_osr2(holder: FunTimeFunestra,
                                           config: BridgeConfig) -> FunTimeFunestra | None:
     scripted = read_scripted_status(holder, config.funestras[holder])
@@ -80,14 +74,12 @@ def skip_ahead_refused(funestra: FunTimeFunestra, state: BridgeState) -> list[Wi
                      level=logging.WARNING)]
 
 
-def _speed(main_funestra_cmd: str | None, genau_cmd: str | None, by_driver: bool,
-           state: BridgeState, config: BridgeConfig,
+def _speed(verb: str, by_driver: bool, state: BridgeState, config: BridgeConfig,
            _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     target = _speed_target(state, config, by_driver=by_driver)
-    verb = genau_cmd if target is None else main_funestra_cmd
-    if verb is None:
-        return ignored(state, IN_GENAU_MODE)
     if target is None:
+        if not by_driver:
+            return ignored(state, IN_GENAU_MODE)
         append_command(config.genau.cmd_file, verb)
     elif target is FunTimeFunestra.MAIN:
         append_command(config.main_funestra.cmd_file, verb)
@@ -120,12 +112,12 @@ def _main_funestra_speed(command: Command, state: BridgeState, config: BridgeCon
     main_funestra_cmd = rate_at_percent(command.argument)
     if main_funestra_cmd is None:
         return state, []
-    return _speed(main_funestra_cmd, None, False, state, config, _target_path)
+    return _speed(main_funestra_cmd, False, state, config, _target_path)
 
 
 HANDLERS: dict[str, Handler] = {
-    **{cmd: partial(_speed, verb, verb, True) for cmd, verb in _SPEED_BY_DRIVER.items()},
-    **{f"main_funestra_{act}": partial(_speed, verb, _GENAU_RATE_ENDS.get(act), False)
+    **{cmd: partial(_speed, verb, True) for cmd, verb in _SPEED_BY_DRIVER.items()},
+    **{f"main_funestra_{act}": partial(_speed, verb, False)
        for act, verb in PLAYBACK_RATE_STEPS.items()},
     OSR2_CONTROL_BUTTONS[OSR2_PARKED]: partial(robot_hand_hold, OSR2_PARKED),
     OSR2_CONTROL_BUTTONS[OSR2_DRIVING]: _robot_hand_release,
