@@ -11,7 +11,7 @@ KEEP_OUT_OF_ALT_TAB_EVERY_S = 1.0
 class ForegroundPicks(Protocol):
     def start(self) -> None: ...
 
-    def take(self) -> int: ...
+    def take_all(self) -> list[int]: ...
 
     def now_in_front(self) -> int: ...
 
@@ -39,9 +39,10 @@ class WindowsTogether:
         if now >= self._next_keep:
             self._next_keep = now + KEEP_OUT_OF_ALT_TAB_EVERY_S
             windows.keep_out_of_alt_tab()
-        picked = self._picks.take()
+        picked = self._picks.take_all()
+        for foreground in picked:
+            windows.bring_forward_with(foreground, answering.state.rfb_mode)
         if picked:
-            windows.bring_forward_with(picked, answering.state.rfb_mode)
             return
         raised = windows.raised_above(self._picks.now_in_front(), answering.state.rfb_mode)
         if raised and raised != self._raised:

@@ -56,6 +56,7 @@ from fun_time.command_bell import ring as ring_the_bell
 from fun_time.config import LayoutConfig
 from fun_time.console_logging import log_to_the_console
 from fun_time.dashboard_actions import (
+    DASHBOARD_CAME_TO_THE_FRONT,
     ENTER_OMNIPAUSE,
     ENTER_VR,
     EXIT_VR,
@@ -636,6 +637,8 @@ class DashboardWindow(QMainWindow):
             was_minimized = bool(event.oldState() & Qt.WindowState.WindowMinimized)
             self._maybe_route_omniminimize(now_minimized=now_minimized, was_minimized=was_minimized)
             self._maybe_route_omnirestore(now_minimized=now_minimized, was_minimized=was_minimized)
+        elif event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
+            self._post_to_the_dispatch_loop(DASHBOARD_CAME_TO_THE_FRONT)
         super().changeEvent(event)
 
     def _maybe_route_omniminimize(self, *, now_minimized: bool, was_minimized: bool) -> None:

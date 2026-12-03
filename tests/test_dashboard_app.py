@@ -43,6 +43,7 @@ from fun_time.command_value import parse_command
 from fun_time.config import VoiceControlConfig
 from fun_time.crown import Crown
 from fun_time.dashboard_actions import (
+    DASHBOARD_CAME_TO_THE_FRONT,
     ENTER_VR,
     FAVORITES_TOGGLE,
     HELP_REFERENCE,
@@ -463,6 +464,29 @@ def test_minimize_routes_omniminimize_command(dashboard_window, dashboard_app_co
     window.setWindowState(Qt.WindowState.WindowMinimized)
 
     assert cmd_file.read_text(encoding="utf-8").strip() == "omniminimize"
+
+
+def test_the_dashboard_coming_to_the_front_asks_for_the_rest_to_come_with_it(
+        dashboard_window, dashboard_app_config):
+    cmd_file = dashboard_app_config.dashboard_cmd_file
+    if cmd_file.exists():
+        cmd_file.unlink()
+
+    with patch.object(dashboard_window, "isActiveWindow", return_value=True):
+        QApplication.sendEvent(dashboard_window, QEvent(QEvent.Type.ActivationChange))
+
+    assert cmd_file.read_text(encoding="utf-8").strip() == DASHBOARD_CAME_TO_THE_FRONT
+
+
+def test_the_dashboard_losing_the_front_asks_for_nothing(dashboard_window, dashboard_app_config):
+    cmd_file = dashboard_app_config.dashboard_cmd_file
+    if cmd_file.exists():
+        cmd_file.unlink()
+
+    with patch.object(dashboard_window, "isActiveWindow", return_value=False):
+        QApplication.sendEvent(dashboard_window, QEvent(QEvent.Type.ActivationChange))
+
+    assert not cmd_file.exists()
 
 
 def test_omniminimize_not_routed_on_restore_or_repeat(dashboard_window, dashboard_app_config):

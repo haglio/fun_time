@@ -6,6 +6,8 @@ import pytest
 from app_support.testing import StandInWindows
 
 from fun_time.calls_in_turn import AtOnce
+from fun_time.command_answering import LOOP_COMMANDS
+from fun_time.dashboard_actions import DASHBOARD_CAME_TO_THE_FRONT
 from fun_time.fun_time_windows import ChildPids, FunTimeWindows
 from fun_time.rfb_modes import RfbMode
 from fun_time.windows_together import KEEP_OUT_OF_ALT_TAB_EVERY_S, WindowsTogether
@@ -139,8 +141,9 @@ class _Picks:
     def stop(self):
         self.stopped = True
 
-    def take(self) -> int:
-        return self.picked.pop(0) if self.picked else 0
+    def take_all(self) -> list[int]:
+        picked, self.picked = self.picked, []
+        return picked
 
 
 class _Answering:
@@ -152,6 +155,14 @@ class _Answering:
 def test_the_loop_brings_the_windows_forward_when_one_of_them_is_picked():
     windows = StandInWindows()
     together = WindowsTogether(_Picks(DASHBOARD))
+    together.tick(0.0, _Answering(_fun_times_windows(windows)))
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
+
+
+def test_a_pick_followed_at_once_by_the_switcher_coming_to_the_front_still_counts():
+    switcher = 77
+    windows = StandInWindows(on_top={switcher})
+    together = WindowsTogether(_Picks(DASHBOARD, switcher, in_front=DASHBOARD))
     together.tick(0.0, _Answering(_fun_times_windows(windows)))
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
 
@@ -219,3 +230,9 @@ def test_with_no_watch_the_loop_does_nothing():
     together.start()
     together.tick(0.0, None)
     together.stop()
+
+
+def test_the_dashboard_saying_it_came_to_the_front_brings_every_window_showing_with_it():
+    windows = StandInWindows()
+    LOOP_COMMANDS[DASHBOARD_CAME_TO_THE_FRONT](_Answering(_fun_times_windows(windows)), None)
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
