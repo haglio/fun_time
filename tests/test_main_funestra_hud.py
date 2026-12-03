@@ -343,10 +343,11 @@ class TestGenausNavMap:
         assert _payload(main_mode=MainMode.GENAU, genau=GenauStatus()).next_up is None
 
 
-def test_kinos_row_is_labeled_with_its_compilation():
-    model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO), compilation="Example Set - Volume 6 (v1)"))
+def test_kinos_row_is_labeled_with_its_compilations_series_and_volume():
+    model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO),
+                                     compilation="various - Example Set - Volume 6 (v1)"))
 
-    assert model.current_action == "Volume 6"
+    assert model.current_action == "Example Set - Volume 6"
 
 
 def test_the_pictures_nearest_the_video_on_screen_are_asked_for_first():
