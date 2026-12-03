@@ -8,6 +8,7 @@ from app_support import ports, state_files
 
 from .config import LayoutConfig, RegenConfig, SatelliteChannel
 from .fun_time_funestras import FunTimeFunestra
+from .modes import sources_spec
 
 WINDOWS_BRIDGE_MANIFEST_FILENAME = "windows_bridge_launch.ini"
 MAIN_FUNESTRA_HUD_FILENAME = "main_player_console.json"
@@ -37,8 +38,7 @@ def _parser_keeping_every_keys_spelling() -> configparser.ConfigParser:
 
 
 def main_funestra_sources(config) -> str:
-    dirs = [*config.vr.library_dirs, *config.paths.main_funestra_library_dirs]
-    return "|".join(str(path) for path in dirs)
+    return sources_spec([*config.vr.library_dirs, *config.paths.main_funestra_library_dirs])
 
 
 def build_windows_bridge_manifest(
@@ -57,9 +57,9 @@ def build_windows_bridge_manifest(
         },
         "media": {
             "main_funestra_library_sources": main_funestra_sources(config),
-            "vr_library_dirs": "|".join(str(path) for path in config.vr.library_dirs),
+            "vr_library_dirs": sources_spec(config.vr.library_dirs),
             "trash_dir": str(config.paths.trash_dir),
-            "genau_flicks": str(config.paths.flicks_dir),
+            "genau_flat_flicks": sources_spec(config.paths.flat_flicks_dirs),
             "genau_vr_flicks": "",
             "genau_audio": str(config.paths.genau_audio_dir),
         },
@@ -161,7 +161,7 @@ class Executables:
 class MediaSources:
     main_funestra_library_sources: str
     trash_dir: str
-    genau_flicks: str
+    genau_flat_flicks: str
     genau_audio: str
     vr_library_dirs: str = ""
     genau_vr_flicks: str = ""

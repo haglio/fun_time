@@ -33,6 +33,7 @@ from fun_time.manifest import (
     main_funestra_hud_path,
     write_windows_bridge_manifest,
 )
+from fun_time.modes import sources_spec
 from fun_time.monitors import MonitorInfo
 from fun_time.overlay_progress import (
     NullProgress,
@@ -360,7 +361,7 @@ class TestRunStartupSequence:
         assert commands.genau_cmd_file == str(cfg.genau.cmd_file)
         assert commands.genau_paused_file == str(cfg.genau.paused_file)
         assert commands.genau_status_file == str(cfg.genau.status_file)
-        assert given.media.genau_flicks == str(cfg.paths.flicks_dir)
+        assert given.media.genau_flat_flicks == sources_spec(cfg.paths.flat_flicks_dirs)
         assert given.regen.metadata_root == ""
         assert commands.main_funestra_notice_file == str(cfg.main_funestra.notice_file)
         assert commands.dashboard_cmd_file == str(cfg.paths.state_dir / "dashboard_cmd.txt")
@@ -403,7 +404,7 @@ class TestRunStartupSequence:
             run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path)
 
         assert main_funestra_kwargs["m"].runtime.config_path == str(cfg.config_path)
-        assert main_funestra_kwargs["m"].media.genau_flicks == str(cfg.paths.flicks_dir)
+        assert main_funestra_kwargs["m"].media.genau_flat_flicks == sources_spec(cfg.paths.flat_flicks_dirs)
 
     def test_the_main_funestra_starts_with_the_named_checkouts(self, cfg_factory, tmp_path):
         _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)

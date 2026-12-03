@@ -470,8 +470,8 @@ def launch_main_funestra(
         "--genau-status-file",
         str(commands.genau_status_file),
     ]
-    if m.media.genau_flicks:
-        cmd += ["--flicks-dir", str(m.media.genau_flicks)]
+    if m.media.genau_flat_flicks:
+        cmd += ["--genau-folders", m.media.genau_flat_flicks]
     if genau.start_flick:
         cmd += ["--genau-start-flick", genau.start_flick]
     if genau.latest:

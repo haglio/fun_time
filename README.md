@@ -590,7 +590,7 @@ Check:
 
 - `state/broker_mode.txt` is `1`
 - `state/genau_cmd.txt` is being written
-- flick files exist in the `2D` folder of the configured Genau flicks folder (`paths.flicks_dir`)
+- flick files exist in the folders of flat flicks Genau is handed (`paths.flat_flicks_dirs`)
 - `state/windows_bridge.log` shows the hotkey write
 - the Main Funestra's log (`state/main_funestra.log`) shows command-file consumption errors
 

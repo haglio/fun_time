@@ -27,6 +27,7 @@ from tests.made_up_gallery import (
     made_up_gallery,
     made_up_origenerator,
 )
+from tests.made_up_genau import the_library_is_reorganized
 
 
 def _kino_copy(tmp_path: Path, name: str) -> Path:
@@ -219,6 +220,25 @@ def test_the_librarys_ai_videos_are_the_ones_in_kinos_and_genaus_ai_folders(gena
                 genaus_folder / "flicks" / "2D" / "AI" / "scene six.partial.mp4",
                 genaus_folder / "flicks" / "2D" / "AI" / "scene two [conflicted 2].mp4",
                 genaus_folder / "flicks" / "2D" / "AI" / "notes.txt"]
+    for video in (*wanted, *unwanted):
+        video.parent.mkdir(parents=True, exist_ok=True)
+        video.write_bytes(b"")
+
+    assert sorted(ai_videos_of_the_library()) == sorted(wanted)
+
+
+def test_a_reorganized_librarys_ai_videos_are_the_enhanced_and_original_items_a_model_made(
+        tmp_path, monkeypatch):
+    items = the_library_is_reorganized(monkeypatch, tmp_path / "library") / "items"
+    made_by_a_model = "2D/portrait/AI/origenerator/A_Workflow"
+    wanted = [items / "enhanced/videos" / made_by_a_model / "scene one.mp4",
+              items / "originals/videos" / made_by_a_model / "scene two.mp4",
+              items / "originals/flicks" / made_by_a_model / "scene three.mp4"]
+    unwanted = [items / "originals/videos/2D/landscape/non_AI/full/other/scene four.mp4",
+                items / "trash/videos" / made_by_a_model / "scene five.mp4",
+                items / "inbox/videos/2D/unspecified_geometry/AI/origenerator/A_Workflow/scene six.mp4",
+                items / "originals/images" / made_by_a_model / "picture one.png",
+                items / "enhanced/videos" / made_by_a_model / "scene seven.partial.mp4"]
     for video in (*wanted, *unwanted):
         video.parent.mkdir(parents=True, exist_ok=True)
         video.write_bytes(b"")

@@ -113,7 +113,7 @@ class TestLibrarySource:
         for video in (scene, genau_flick):
             video.write_text("x")
         args = build_parser({}).parse_args([
-            "--videos-dir", str(vids), "--flicks-dir", str(flicks),
+            "--videos-dir", str(vids), "--genau-folders", str(flicks / "2D"),
         ])
         source = library_source(args)
 
@@ -232,14 +232,14 @@ class TestTheRestOfTheFlags:
     def test_the_library_directories_and_the_silent_run(self, tmp_path):
         args = build_parser({}).parse_args([
             "--videos-dir", str(tmp_path / "videos"),
-            "--flicks-dir", str(tmp_path / "flicks"),
+            "--genau-folders", f"{tmp_path / 'flicks'}|{tmp_path / 'more flicks'}",
             "--state-dir", str(tmp_path / "state"),
             channel_flag("notice"), str(tmp_path / "notice.txt"),
             "--no-audio",
         ])
 
         assert args.videos_dir == tmp_path / "videos"
-        assert args.flicks_dir == tmp_path / "flicks"
+        assert args.genau_folders == (tmp_path / "flicks", tmp_path / "more flicks")
         assert args.state_dir == tmp_path / "state"
         assert args.notice == tmp_path / "notice.txt"
         assert audio_muted(args) is True
@@ -248,7 +248,7 @@ class TestTheRestOfTheFlags:
 EVERY_FLAG_ARGV = [
     "--config", "C:/example/fun_time_config.json",
     "--videos-dir", "C:/example/library/videos",
-    "--flicks-dir", "C:/example/library/flicks",
+    "--genau-folders", "C:/example/library/flicks",
     "--state-dir", "C:/example/state",
     "--metadata-dir", "C:/example/library/metadata",
     "--vr-folder", "C:/example/vr", "--vr-folder", "C:/example/more vr",
@@ -285,7 +285,7 @@ EVERY_FLAG_ARGV = [
 EVERY_FLAG_LANDS_AS = {
     "config": Path("C:/example/fun_time_config.json"),
     "videos_dir": Path("C:/example/library/videos"),
-    "flicks_dir": Path("C:/example/library/flicks"),
+    "genau_folders": (Path("C:/example/library/flicks"),),
     "state_dir": Path("C:/example/state"),
     "metadata_dir": Path("C:/example/library/metadata"),
     "vr_folder": [Path("C:/example/vr"), Path("C:/example/more vr")],
@@ -323,7 +323,7 @@ EVERY_FLAG_LANDS_AS = {
 NO_FLAGS_LANDS_AS = {
     "config": None,
     "videos_dir": None,
-    "flicks_dir": None,
+    "genau_folders": (),
     "state_dir": None,
     "metadata_dir": None,
     "vr_folder": [],
@@ -394,11 +394,11 @@ class TestTheConfigsOwnDefaults:
 
         assert args.videos_dir == Path("C:/example/elsewhere")
 
-    def test_genaus_folder_and_the_state_folder_come_only_from_the_launch(self):
-        args = build_parser({"flicks_dir": "C:/example/a", "state_dir": "C:/example/b",
-                             "main_player": {"flicks_dir": "C:/example/c"}}).parse_args([])
+    def test_genaus_folders_and_the_state_folder_come_only_from_the_launch(self):
+        args = build_parser({"genau_folders": "C:/example/a", "state_dir": "C:/example/b",
+                             "main_player": {"genau_folders": "C:/example/c"}}).parse_args([])
 
-        assert (args.flicks_dir, args.state_dir) == (None, None)
+        assert (args.genau_folders, args.state_dir) == ((), None)
 
 
 class TestWhereMainFunestraKeepsItsState:

@@ -78,7 +78,8 @@ def validate_config(config) -> None:
         require_file(config.random_faves_browser.shortcut_path)
     for main_funestra_library_dir in config.paths.main_funestra_library_dirs:
         require_dir(main_funestra_library_dir)
-    require_dir(config.paths.flicks_dir)
+    for flat_flicks_dir in config.paths.flat_flicks_dirs:
+        require_dir(flat_flicks_dir)
     require_dir(config.paths.genau_audio_dir)
     require_file(config.project_dir / HOTKEY_SCRIPT_NAME)
     require_file(config.project_dir / "fun_time" / "audio_companion_app.py")

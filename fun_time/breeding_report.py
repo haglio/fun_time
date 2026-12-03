@@ -11,7 +11,7 @@ from app_support.kino_folder import is_ai_video
 from .config import load_config
 from .gallery import Gallery, the_librarys_gallery
 from .media_metadata import recorded_for
-from .modes import collect_video_files
+from .modes import videos_in
 
 
 @dataclass(frozen=True)
@@ -169,11 +169,8 @@ def main(argv: list[str] | None = None, *, gallery: Gallery | None = None) -> in
 
     config = load_config(args.config)
     paths = config.paths
-    sources = "|".join(
-        str(folder)
-        for folder in (*paths.portrait_dirs, *paths.landscape_dirs, *paths.main_funestra_library_dirs)
-    )
-    rows = build_breeding_rows(collect_video_files(sources), config.regen.metadata_root,
+    sources = (*paths.portrait_dirs, *paths.landscape_dirs, *paths.main_funestra_library_dirs)
+    rows = build_breeding_rows(videos_in(sources), config.regen.metadata_root,
                                the_librarys_gallery() if gallery is None else gallery)
     print(render_breeding_report(rows, top=len(rows) if args.all else args.top))
     return 0

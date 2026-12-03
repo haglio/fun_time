@@ -20,7 +20,7 @@ from app_support import ports
 from app_support.file_channel import write_flag
 from app_support.frame_channel import FrameWriter
 from funestra.channel_manifest import channel_flag
-from funestra.flick_folder import vr_flicks_in
+from funestra.flick_folder import flat_flicks_in, vr_flicks_in
 from funestra.flick_overlay import (
     BACKDROP_OVERLAY_ID,
     FIRST_TILE_OVERLAY_ID,
@@ -515,7 +515,9 @@ def test_the_first_move_log_passes_wanting_on_to_the_osr2(tmp_path):
 class TestGenauOnTheMainFunestra:
     def _users(self, tmp_path, *, flicks_folder, resumed=None, zoom=ZOOMS_NOTHING):
         manifest = _manifest_for_a_vr_session(tmp_path, osr2_slot_port=8123)
-        vr = replace(_A_SESSION, flicks_folder=flicks_folder)
+        vr = _A_SESSION if flicks_folder is None else replace(
+            _A_SESSION, flat_flicks_folders=(flat_flicks_in(flicks_folder),),
+            vr_flicks_folders=(vr_flicks_in(flicks_folder),))
         stop = threading.Event()
         with patch.multiple("fun_time_vr.funestras", GenauInTheHeadset=DEFAULT,
                             FlicksInTheHeadset=DEFAULT,
@@ -530,10 +532,10 @@ class TestGenauOnTheMainFunestra:
         return SimpleNamespace(users=users, manifest=manifest, stop=stop, fakes=fakes,
                                read_state=read_state)
 
-    def test_a_session_naming_no_flicks_folder_runs_kino_alone(self, tmp_path):
+    def test_a_session_naming_no_flicks_folders_runs_kino_alone(self, tmp_path):
         assert self._users(tmp_path, flicks_folder=None).users == {MainMode.KINO: "kino"}
 
-    def test_a_session_naming_one_puts_genau_beside_kino(self, tmp_path):
+    def test_a_session_naming_some_puts_genau_beside_kino(self, tmp_path):
         built = self._users(tmp_path, flicks_folder=tmp_path)
 
         assert set(built.users) == {MainMode.KINO, MainMode.GENAU}
@@ -542,7 +544,7 @@ class TestGenauOnTheMainFunestra:
         commands = built.manifest.commands
         assert built.fakes["GenauInTheHeadset"].call_args.args == (
             built.fakes["FlicksInTheHeadset"].return_value,)
-        assert flicks.args == (tmp_path,)
+        assert flicks.args == ((flat_flicks_in(tmp_path),), (vr_flicks_in(tmp_path),))
         assert handed["channels"] == GenauChannels(
             command=Path(commands.genau_cmd_file), paused=Path(commands.genau_paused_file),
             status=Path(commands.genau_status_file), drive=Path(commands.genau_drive_file))
@@ -608,9 +610,10 @@ class TestZoomingPastBlackMargins:
         assert zooms == [zoom] * 3
 
     def test_videos_in_the_vr_library_and_the_vr_flicks_are_never_zoomed(self, tmp_path):
-        vr = replace(_A_SESSION, library_dirs=(tmp_path / "vr",), flicks_folder=tmp_path / "flicks")
+        vr = replace(_A_SESSION, library_dirs=(tmp_path / "vr",),
+                     vr_flicks_folders=(tmp_path / "vr flicks",))
 
-        assert vr.vr_video_folders == (tmp_path / "vr", vr_flicks_in(tmp_path / "flicks"))
+        assert vr.vr_video_folders == (tmp_path / "vr", tmp_path / "vr flicks")
 
     def test_a_computer_with_no_library_zooms_nothing(self):
         assert zoom_for_the_headset(_A_SESSION, library=lambda: None) is ZOOMS_NOTHING

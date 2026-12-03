@@ -14,7 +14,8 @@ from funestra.file_channel import read_paused_state
 from funestra.testing import software_outputs_are
 
 from fun_time import audio_companion_app
-from fun_time.audio_companion_app import AudioPlaybackController, find_audio, init_mixer
+from fun_time.audio_companion_app import AudioPlaybackController, SoundsIn, init_mixer
+from tests.disk_looks import DiskLooks
 
 
 def test_the_audio_companion_never_imports_the_dispatcher():
@@ -26,17 +27,42 @@ def test_the_audio_companion_never_imports_the_dispatcher():
     assert result.stdout.split()[-1] == "False"
 
 
-class TestFindAudio:
+class TestTheSoundsInAFolder:
     def test_the_first_sound_file_beside_the_clip_is_the_one_played(self, tmp_path: Path):
         mp3 = tmp_path / "demo.mp3"
         wav = tmp_path / "demo.wav"
-        mp3.write_bytes(b"mp3")
         wav.write_bytes(b"wav")
+        mp3.write_bytes(b"mp3")
 
-        assert find_audio(tmp_path, "demo") == mp3
+        assert SoundsIn(tmp_path).named("demo") == mp3
 
     def test_a_clip_with_no_sound_file_beside_it_plays_nothing(self, tmp_path: Path):
-        assert find_audio(tmp_path, "missing") is None
+        assert SoundsIn(tmp_path).named("missing") is None
+
+    def test_a_sound_filed_in_a_folder_inside_it_is_found(self, tmp_path: Path):
+        filed = tmp_path / "2D" / "portrait" / "AI" / "flick one.mp3"
+        filed.parent.mkdir(parents=True)
+        filed.write_bytes(b"mp3")
+
+        assert SoundsIn(tmp_path).named("flick one") == filed
+
+    def test_the_folder_is_read_once_for_all_the_sounds_already_in_it(self, tmp_path, monkeypatch):
+        for name in ("flick one.mp3", "flick two.mp3"):
+            (tmp_path / name).write_bytes(b"mp3")
+        sounds = SoundsIn(tmp_path)
+        looks = DiskLooks(monkeypatch, under=tmp_path)
+
+        found = [sounds.named("flick one"), sounds.named("flick two"), sounds.named("flick one")]
+
+        assert found == [tmp_path / "flick one.mp3", tmp_path / "flick two.mp3", tmp_path / "flick one.mp3"]
+        assert looks.made["scandir"] == 1
+
+    def test_a_sound_that_arrives_after_the_folder_was_read_is_found(self, tmp_path: Path):
+        sounds = SoundsIn(tmp_path)
+        assert sounds.named("flick one") is None
+        (tmp_path / "flick one.mp3").write_bytes(b"mp3")
+
+        assert sounds.named("flick one") == tmp_path / "flick one.mp3"
 
 
 class TestTheFlagFilesThisProcessReads:

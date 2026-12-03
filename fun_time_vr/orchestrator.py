@@ -17,7 +17,6 @@ from app_support.logging_utils import configure_logging, install_exception_loggi
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
 from funestra.file_channel import append_command
-from funestra.flick_folder import vr_flicks_in
 from funestra.genau_settings import GenauSettings
 
 from fun_time.branch_session import describe_the_session_on_the_taskbar
@@ -51,6 +50,7 @@ from fun_time.manifest import (
 )
 from fun_time.modes import (
     VideoShapes,
+    sources_spec,
 )
 from fun_time.orchestrator import (
     ensure_runtime_files,
@@ -178,13 +178,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def build_vr_manifest(config, *, dashboard_enabled: bool = True) -> dict[str, dict[str, str]]:
     manifest = build_windows_bridge_manifest(config, dashboard_enabled=dashboard_enabled)
-    manifest["media"]["genau_vr_flicks"] = str(vr_flicks_in(config.paths.flicks_dir))
+    media = manifest["media"]
+    media["genau_vr_flicks"] = sources_spec(config.paths.vr_flicks_dirs)
     manifest["vr"] = {
         "funestra_module": VR_FUNESTRAS_MODULE,
-        "library_dirs": "|".join(str(path) for path in config.vr.library_dirs),
+        "library_dirs": media["vr_library_dirs"],
         "audio_device": config.vr.audio_device or "",
         "compositor_layers": "1" if config.vr.compositor_layers else "0",
-        "flicks_folder": str(config.paths.flicks_dir),
+        "flat_flicks_folders": media["genau_flat_flicks"],
+        "vr_flicks_folders": media["genau_vr_flicks"],
         "notify_host": config.audio_companion.host,
         "notify_port": str(config.audio_companion.port),
         **GenauSettings.read(config.config_path).manifest_fields(),
