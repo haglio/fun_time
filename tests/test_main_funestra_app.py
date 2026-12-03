@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from funestra.program.window import replace_pygames_logo_with
+from funestra.zoom_to_fit import ZOOMS_NOTHING
 
 from main_funestra import app
 
@@ -52,7 +53,17 @@ class TestWhatTheFunestraIsHanded:
     def test_kino_runs_on_it_with_the_library_and_the_memory(self):
         given = _keywords(_call(_function("_run"), "FunestraSetup"))
 
-        assert given["users"] == "_users(args, kino=kino_on(args, source=source, memory=memory))"
+        assert given["users"] == (
+            "_users(args, kino=kino_on(args, source=source, memory=memory), zoom=zoom)")
+
+    def test_every_video_but_a_vr_one_is_zoomed_past_the_black_margins_drawn_into_it(self):
+        run = _function("_run")
+        assigned = [n for n in ast.walk(run) if isinstance(n, ast.Assign)
+                    and [_said(t) for t in n.targets] == ["zoom"]]
+
+        assert [_said(a.value) for a in assigned] == [
+            "zoom_leaving_vr_alone(the_computers_library(), args.vr_folder)"]
+        assert _keywords(_call(run, "FunestraSetup"))["zoom"] == "zoom"
 
     def test_the_loop_is_the_shared_one_and_deals_the_windows_input(self):
         call = _call(_function("_run"), "run_the_window")
@@ -85,8 +96,13 @@ class TestGenauRunsOnItToo:
         assert channels == {"command": "args.genau_command_file", "paused": "args.genau_paused_file",
                             "status": "args.genau_status_file", "drive": "args.drive"}
 
+    def test_genau_plays_zoomed_as_kino_does(self):
+        given = _keywords(_call(_function("_genau"), "Genau"))
+
+        assert given["seams"] == "seams_that_zoom(zoom)"
+
     def test_a_launch_naming_no_genau_files_runs_kino_alone(self):
-        users = app._users(SimpleNamespace(genau_command_file=None), kino="kino")
+        users = app._users(SimpleNamespace(genau_command_file=None), kino="kino", zoom=ZOOMS_NOTHING)
 
         assert users == {"kino": "kino"}
 
@@ -98,7 +114,7 @@ class TestGenauRunsOnItToo:
             drive=Path("C:/example/state/genau_drive.txt"),
         )
 
-        users = app._users(args, kino="kino")
+        users = app._users(args, kino="kino", zoom=ZOOMS_NOTHING)
 
         assert list(users) == ["kino", "genau"]
         assert callable(users["genau"])
