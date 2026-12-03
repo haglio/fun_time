@@ -23,10 +23,9 @@ def _every_window_named_is_open():
         yield
 
 
-def _fun_times_windows(windows: StandInWindows, *, stack: list[int] | None = None) -> FunTimeWindows:
+def _fun_times_windows(windows: StandInWindows) -> FunTimeWindows:
     return FunTimeWindows(pids=ChildPids(), rfb_hwnd=BROWSER, hwnds_seen_while_visible=SEEN,
-                          calls=AtOnce(), windows=windows,
-                          stack=None if stack is None else lambda: stack)
+                          calls=AtOnce(), windows=windows)
 
 
 def _brought_forward(windows: StandInWindows) -> set[int]:
@@ -60,15 +59,12 @@ def test_core_comes_forward_only_while_it_has_the_browsers_place():
 
 
 def test_the_log_says_which_window_was_picked_and_how_many_others_still_sit_among_them(caplog):
-    windows = StandInWindows()
-    fun_time = FunTimeWindows(
-        pids=ChildPids(), rfb_hwnd=BROWSER, hwnds_seen_while_visible=SEEN, calls=AtOnce(),
-        windows=windows,
-        stack=lambda: [STRANGER, DASHBOARD, MAIN, STRANGER + 1, PORTRAIT, LANDSCAPE, BROWSER])
+    windows = StandInWindows(
+        stacked=[STRANGER, DASHBOARD, MAIN, STRANGER + 1, PORTRAIT, LANDSCAPE, BROWSER])
     with caplog.at_level("INFO", logger="fun_time.fun_time_windows"):
-        fun_time.bring_forward_with(DASHBOARD, RfbMode.RFB)
+        _fun_times_windows(windows).bring_forward_with(DASHBOARD, RfbMode.RFB)
     assert ("You picked the Dashboard, and 1 other program's window still sits among "
-            "Fun Time's 5 windows") in caplog.text
+            "Fun Time's windows") in caplog.text
     assert "the Main Funestra was brought forward" in caplog.text
 
 
@@ -234,16 +230,14 @@ def test_with_no_watch_the_loop_does_nothing():
 
 
 def test_the_dashboard_brought_in_front_of_another_program_brings_every_window_showing_with_it():
-    windows = StandInWindows()
-    fun_time = _fun_times_windows(
-        windows, stack=[DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    windows = StandInWindows(stacked=[DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    fun_time = _fun_times_windows(windows)
     LOOP_COMMANDS[DASHBOARD_CAME_TO_THE_FRONT](_Answering(fun_time), None)
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE, BROWSER}
 
 
 def test_the_dashboard_coming_to_the_front_with_nothing_else_among_fun_times_windows_moves_nothing():
-    windows = StandInWindows()
-    fun_time = _fun_times_windows(
-        windows, stack=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, BROWSER])
+    fun_time = _fun_times_windows(windows)
     LOOP_COMMANDS[DASHBOARD_CAME_TO_THE_FRONT](_Answering(fun_time), None)
     assert windows.stacking() == []
