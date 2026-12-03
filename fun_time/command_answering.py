@@ -20,6 +20,7 @@ from .command_bell import ring as ring_the_bell
 from .command_dispatch import app_at_defaults, dispatch_command
 from .command_value import Command, parse_command
 from .dashboard_actions import (
+    DASHBOARD_CAME_TO_THE_FRONT,
     ENTER_OMNIPAUSE,
     HEADSET_OFF,
     HEADSET_SIGNALS,
@@ -280,6 +281,13 @@ def _omnirestore(answering: CommandAnswering, _spoken_at: float | None) -> None:
     answering.window_work.windows.restore_minimized()
 
 
+def _bring_forward_with_the_dashboard(answering: CommandAnswering,
+                                      _spoken_at: float | None) -> None:
+    windows = answering.window_work.windows
+    logger.info("The Dashboard says it came to the front")
+    windows.bring_forward_with(windows.hwnd("dashboard"), answering.state.rfb_mode)
+
+
 def _toggle_omnipause(answering: CommandAnswering, spoken_at: float | None) -> None:
     if not answering.state.omni_paused:
         _enter_omnipause("omnipause_toggle", answering, spoken_at)
@@ -365,6 +373,7 @@ LOOP_COMMANDS: dict[str, Callable[[CommandAnswering, float | None], None]] = {
        for command in HELP_REFERENCE_COMMANDS},
     "omniminimize": _omniminimize,
     "omnirestore": _omnirestore,
+    DASHBOARD_CAME_TO_THE_FRONT: _bring_forward_with_the_dashboard,
     "omnipause_toggle": _toggle_omnipause,
     ENTER_OMNIPAUSE: _enter_omnipause_unless_paused,
     "relief_omnipause": _relieve_even_under_a_pause,

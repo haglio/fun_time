@@ -88,7 +88,7 @@ class PressAndCaretWatch:
 
 class ForegroundPicks:
     def __init__(self) -> None:
-        self._picked: deque[int] = deque(maxlen=1)
+        self._picked: deque[int] = deque()
         self._watch = watch_the_foreground(self._picked.append)
 
     def start(self) -> None:
@@ -97,11 +97,11 @@ class ForegroundPicks:
     def stop(self) -> None:
         self._watch.stop()
 
-    def take(self) -> int:
-        try:
-            return self._picked.pop()
-        except IndexError:
-            return 0
+    def take_all(self) -> list[int]:
+        picked = []
+        while self._picked:
+            picked.append(self._picked.popleft())
+        return picked
 
     def now_in_front(self) -> int:
         return int(_user32.GetForegroundWindow() or 0)
