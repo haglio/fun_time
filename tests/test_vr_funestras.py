@@ -20,6 +20,7 @@ from app_support import ports
 from app_support.file_channel import write_flag
 from app_support.frame_channel import FrameWriter
 from funestra.channel_manifest import channel_flag
+from funestra.flick_folder import vr_flicks_in
 from funestra.flick_overlay import (
     BACKDROP_OVERLAY_ID,
     FIRST_TILE_OVERLAY_ID,
@@ -27,7 +28,7 @@ from funestra.flick_overlay import (
 )
 from funestra.funestra import Funestra
 from funestra.funestra_setup import FunestraSetup
-from funestra.genau import ROBOT_HAND
+from funestra.genau import ROBOT_HAND, STANDARD_SEAMS
 from funestra.genau_engine import GenauChannels
 from funestra.host_controls import BarHud, HostControlsHud
 from funestra.hud_corners import CORNER_PLUS_OVERLAY_ID
@@ -42,6 +43,7 @@ from funestra.outside_buttons import OutsideButtons
 from funestra.play_points import play_points_filename
 from funestra.playlist import PlaylistItem
 from funestra.testing import FakeEngine
+from funestra.zoom_to_fit import ZOOMS_NOTHING, ZoomToFit
 from PIL import Image
 from shared_ui.palette import BLUE
 
@@ -120,6 +122,7 @@ from fun_time_vr.funestras import (
     _users,
     _VideoUnit,
     hang_the_room,
+    zoom_for_the_headset,
 )
 from fun_time_vr.headset_verbs import HeadsetVerbs, HostRequest
 from fun_time_vr.hud_buttons import HudButtons
@@ -510,7 +513,7 @@ def test_the_first_move_log_passes_wanting_on_to_the_osr2(tmp_path):
 
 
 class TestGenauOnTheMainFunestra:
-    def _users(self, tmp_path, *, flicks_folder, resumed=None):
+    def _users(self, tmp_path, *, flicks_folder, resumed=None, zoom=ZOOMS_NOTHING):
         manifest = _manifest_for_a_vr_session(tmp_path, osr2_slot_port=8123)
         vr = replace(_A_SESSION, flicks_folder=flicks_folder)
         stop = threading.Event()
@@ -521,7 +524,7 @@ class TestGenauOnTheMainFunestra:
                 patch("fun_time_vr.funestras.read_genau_status",
                       return_value=SimpleNamespace(flick="")), \
                 patch("fun_time_vr.funestras.read_shared_state", return_value=resumed) as read_state:
-            users = _users(manifest, vr, stop, kino="kino")
+            users = _users(manifest, vr, stop, kino="kino", zoom=zoom)
             if MainMode.GENAU in users:
                 users[MainMode.GENAU](None)
         return SimpleNamespace(users=users, manifest=manifest, stop=stop, fakes=fakes,
@@ -546,6 +549,14 @@ class TestGenauOnTheMainFunestra:
         assert handed["seams"].stop_event is built.stop
         assert flicks.kwargs["metadata_root"] == Path(built.manifest.regen.metadata_root)
         assert flicks.kwargs["gallery"] is built.fakes["the_librarys_gallery"].return_value
+
+    def test_genau_plays_zoomed_as_kino_does(self, tmp_path):
+        zoom = object()
+        with patch("fun_time_vr.funestras.seams_that_zoom") as zoomed:
+            built = self._users(tmp_path, flicks_folder=tmp_path, zoom=zoom)
+
+        assert zoomed.call_args == call(zoom, replace(STANDARD_SEAMS, stop_event=built.stop))
+        assert built.fakes["GenauInTheHeadset"].call_args.kwargs["seams"] is zoomed.return_value
 
     def test_the_order_left_browsing_is_handed_in_with_the_flick_never_sent_after(self, tmp_path):
         built = self._users(tmp_path, flicks_folder=tmp_path, resumed=BridgeState(genau_latest=True))
@@ -578,6 +589,34 @@ class TestGenauOnTheMainFunestra:
             Path(built.manifest.commands.main_funestra_notice_file),)
         assert (built.fakes["GenauInTheHeadset"].call_args.kwargs["outputs"].messages
                 is built.fakes["MessageWriter"].return_value)
+
+
+class TestZoomingPastBlackMargins:
+    def test_the_main_funestra_and_both_satellites_play_zoomed_as_the_room_was_launched(
+            self, tmp_path, faked_collaborators):
+        zoom = object()
+        launch = RoomLaunch(_manifest_for_a_vr_session(tmp_path), _A_SESSION,
+                            SimpleNamespace(get_proc_address=None), zoom=zoom)
+        _MainUnit(launch, remembered=Layout(), stop=threading.Event())
+        for funestra in (PORTRAIT, LANDSCAPE):
+            _SatelliteUnit(funestra, launch, remembered={})
+
+        zooms = []
+        for built in faked_collaborators["VideoThread"].call_args_list:
+            built.args[1]()
+            zooms.append(faked_collaborators["HeadsetEngine"].call_args.kwargs["zoom"])
+        assert zooms == [zoom] * 3
+
+    def test_videos_in_the_vr_library_and_the_vr_flicks_are_never_zoomed(self, tmp_path):
+        vr = replace(_A_SESSION, library_dirs=(tmp_path / "vr",), flicks_folder=tmp_path / "flicks")
+
+        assert vr.vr_video_folders == (tmp_path / "vr", vr_flicks_in(tmp_path / "flicks"))
+
+    def test_a_computer_with_no_library_zooms_nothing(self):
+        assert zoom_for_the_headset(_A_SESSION, library=lambda: None) is ZOOMS_NOTHING
+
+    def test_a_computer_with_a_library_zooms(self, tmp_path):
+        assert isinstance(zoom_for_the_headset(_A_SESSION, library=lambda: tmp_path), ZoomToFit)
 
 
 def test_a_satellite_screen_hands_its_funestra_the_scripts_its_playlist_names(

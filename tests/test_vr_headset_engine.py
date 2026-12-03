@@ -18,6 +18,15 @@ def _an_engine() -> HeadsetEngine:
     return HeadsetEngine(lambda _name: None, loop_file=False, prefetch=True)
 
 
+def test_it_zooms_past_black_margins_as_the_room_asks(mpv_calls):
+    built, _set_muted, _routed = mpv_calls
+    zoom = object()
+
+    HeadsetEngine(lambda _name: None, loop_file=False, prefetch=True, zoom=zoom)
+
+    assert built.call_args.kwargs["zoom"] is zoom
+
+
 def test_it_is_built_muted_whatever_it_will_play(mpv_calls):
     built, _set_muted, _routed = mpv_calls
 
