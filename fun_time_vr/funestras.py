@@ -218,9 +218,12 @@ class VrSettings:
     genau: GenauSettings = field(default_factory=GenauSettings)
 
     @property
+    def vr_flicks_folders(self) -> tuple[Path, ...]:
+        return () if self.flicks_folder is None else (vr_flicks_in(self.flicks_folder),)
+
+    @property
     def vr_video_folders(self) -> tuple[Path, ...]:
-        flicks = () if self.flicks_folder is None else (vr_flicks_in(self.flicks_folder),)
-        return (*self.library_dirs, *flicks)
+        return (*self.library_dirs, *self.vr_flicks_folders)
 
     @classmethod
     def read(cls, path: Path) -> VrSettings:
@@ -454,7 +457,7 @@ class _MainUnit(_VideoUnit):
         self._watch = PlaybackWatch()
         self._readout = WrapReadout()
         self._presses = _Presses(MAIN, MAIN_HUD)
-        self._vr_dirs = () if vr.flicks_folder is None else (vr_flicks_in(vr.flicks_folder),)
+        self._vr_dirs = vr.vr_flicks_folders
         self.hud = HudBitmap(width=HUD_WIDTH_PX)
         self.users_frames = LatestFrame()
         self.users_frame_texture = FrameTexture()
