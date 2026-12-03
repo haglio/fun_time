@@ -67,16 +67,22 @@ class Seating:
         return state if most is state.majority else replace(state, majority=most)
 
 
-def crowned(crown: Crown, state: BridgeState, _config: BridgeConfig,
+def _filling_the_height(state: BridgeState, config: BridgeConfig, fills: bool) -> BridgeState:
+    if fills != state.main_fills_height:
+        append_command(config.main_funestra.cmd_file, set_fill_height(fills))
+    return replace(state, main_fills_height=fills)
+
+
+def crowned(crown: Crown, state: BridgeState, config: BridgeConfig,
            _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    return replace(state, crowned=crown), []
+    fills = state.main_fills_height and crown is Crown.MAIN
+    return replace(_filling_the_height(state, config, fills), crowned=crown), []
 
 
 def fill_the_main_funestras_height(state: BridgeState, config: BridgeConfig,
                                    _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     fills = not state.main_fills_height
-    append_command(config.main_funestra.cmd_file, set_fill_height(fills))
-    return replace(state, main_fills_height=fills,
+    return replace(_filling_the_height(state, config, fills),
                    crowned=Crown.MAIN if fills else state.crowned), []
 
 
