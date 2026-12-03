@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-from functools import partial
-
 from app_support import broker_state
 from app_support.broker_state import BrokerState
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from app_support.state_files import BROKER_STATE
-from funestra.first_frames import first_frame_thumbnail, middle_frame_of
 from funestra.main_hud import main_hud_text
 from funestra.modes import MainMode, Osr2State
 from funestra.satellite_hud import HudModel, hud_text
@@ -25,7 +22,7 @@ from .main_list_commands import (
     the_main_huds_reset_has_nothing_to_do,
 )
 from .mode_plan import kino_shows
-from .nav_map_pictures import NavMapPictures
+from .nav_map_pictures import NavMapLibrary, NavMapPictures
 from .osr2_section import (
     DASHBOARD_OSR2_PART,
     Osr2PartFacts,
@@ -49,10 +46,9 @@ class HudFeed:
                  pictures: NavMapPictures | None = None) -> None:
         self.config = config
         self.publisher = publisher
-        folder = config.state_dir / NAV_MAP_PICTURES
-        self._pictures = pictures or NavMapPictures(
-            folder, make=partial(first_frame_thumbnail, grab=middle_frame_of))
-        self._stroke_pictures = NavMapPictures(folder)
+        library = config.nav_map_library or NavMapLibrary(config.state_dir / NAV_MAP_PICTURES)
+        kinos, self._stroke_pictures = library.pictures()
+        self._pictures = pictures or kinos
         self._last_publish = 0.0
         self._hosted_huds: dict[FunTimeFunestra, HudModel | None] = {}
         self._last_worn_hosted: dict[FunTimeFunestra, HudModel | None] = {}
