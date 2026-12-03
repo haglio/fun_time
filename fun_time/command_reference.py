@@ -496,6 +496,13 @@ _SECTIONS: tuple[_Section, ...] = (
                     commands=("main_crown", "portrait_crown"),
                     voice_display=("crown main", "crown portrait"),
                 ),
+                _Row(
+                    "fill the height — a landscape video on the Main Funestra takes most "
+                    "of the secondary monitor, its sides cut off equally, and the Main "
+                    "Funestra takes the crown; crowning the Portrait Funestra, or saying "
+                    "it again, shows whole videos again",
+                    commands=("main_fill_height",),
+                ),
             )),
         ),
         key_headers=_FUNESTRA_KEY_HEADERS,

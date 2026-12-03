@@ -29,7 +29,7 @@ _SECONDS_OF_IMPORT_ON_A_COLD_MACHINE = (
     "tkinter",
 )
 
-_IMPORT_TIME_OVERLAY_KEYS = ("clip_jump_phrases", "flick_flip_phrases")
+_IMPORT_TIME_OVERLAY_KEYS = ("clip_jump_phrases", "flick_flip_phrases", "fill_height_phrases")
 
 
 def _import_startup_graph(content_overlay: Path) -> subprocess.CompletedProcess:
