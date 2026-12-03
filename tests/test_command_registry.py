@@ -25,6 +25,7 @@ from fun_time.command_answering import REQUEST_NEWS
 from fun_time.command_dispatch import ROUTES, handles
 from fun_time.command_reference import build_reference_sections
 from fun_time.command_value import MAIN_EQUIVALENTS, Scope, parse_command
+from fun_time.dashboard_actions import ORIGENERATOR_ACTIVATE
 from fun_time.filter_vocab import filter_voice_commands
 from fun_time.voice_commands import build_voice_commands
 from fun_time_vr.thumbs import PROJECTION_BACK
@@ -44,7 +45,7 @@ _HUD_POSTED_WITH_A_VALUE = frozenset(form.rstrip("|") for form in PREFIXED_COMMA
 
 _TOLD_BY_THE_HOSTED_APP = frozenset(
     f"{funestra}_{satellite_commands.LOCK_HELD}" for funestra in ("portrait", "landscape")
-) | {mode_switches.PLAY_IN_KINO, mode_switches.PLAY_IN_GENAU}
+) | {mode_switches.PLAY_IN_KINO, mode_switches.PLAY_IN_GENAU, ORIGENERATOR_ACTIVATE}
 
 
 def _loop_branch_ids() -> frozenset[str]:

@@ -3,13 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass, fields
 
 import pytest
-from shared_ui.spacing import BUTTON_GAP, BUTTON_SIZE_HUD
+from shared_ui.spacing import BUTTON_GAP, BUTTON_SIZE_HUD, MARGIN_STANDARD
 
 from fun_time.dashboard_app import DashboardLaunchGeometry, parse_args
 from fun_time.dashboard_layout import (
     BUTTON,
     GROUP_GAP,
-    PAD,
     DashboardBarLayout,
     Rect,
     client_rect_filling_frame,
@@ -26,7 +25,7 @@ def test_the_bar_reads_left_to_right_in_the_order_it_is_written():
 
     xs = [rect.x for rect in layout.every_rect]
     assert xs == sorted(xs)
-    assert layout.app_icon.x == PAD
+    assert layout.app_icon.x == MARGIN_STANDARD
 
 
 def test_the_vr_reset_stands_beside_the_crossing_it_belongs_with():
@@ -132,7 +131,7 @@ def test_a_control_declared_as_a_field_is_counted_in_the_bars_width():
         one_more: Rect
 
     bar = compute_dashboard_bar_layout()
-    far_right = Rect(10_000, PAD, BUTTON, BUTTON)
+    far_right = Rect(10_000, MARGIN_STANDARD, BUTTON, BUTTON)
     layout = WithOneMore(**{field.name: getattr(bar, field.name) for field in fields(bar)},
                          one_more=far_right)
 

@@ -239,4 +239,4 @@ def test_the_windows_beside_the_dashboard_fill_the_rest_of_both_monitors(cfg_pat
         layout = screen_layout(config.layout)
 
     assert where_the_windows_beside_the_dashboard_are(layout) == [
-        layout.plan.random_faves_browser, layout.plan.landscape, MonitorRect(2560, 0, 1440, 3440)]
+        layout.plan.core_place, layout.plan.landscape, MonitorRect(2560, 0, 1440, 3440)]

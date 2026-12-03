@@ -97,7 +97,6 @@ _SAID_INSTEAD_OF_A_WORD_VOSK_LACKS = {
     "osr2": "o s r two",
     "2d": "two d",
     "hotkeys": "hot keys",
-    "origenerator": "aura generator",
 }
 
 
@@ -326,14 +325,11 @@ class TestVoiceCommands:
         assert heard["go now portrait"] == "portrait_say_go_now"
         assert not {"active_say_genau", "active_say_go_now"} & set(heard.values())
 
-    def test_aura_generator_shows_origenerator_core_in_the_browsers_place(self):
-        assert VOICE_COMMANDS["aura generator"] == "origenerator_activate"
-        assert VOICE_COMMANDS["aura generator mode"] == "origenerator_activate"
-        for retired in ("portrait aura generator mode", "landscape aura generator mode"):
-            assert retired not in VOICE_COMMANDS, retired
-
-    def test_aura_generator_reads_as_origenerator(self):
-        assert friendly_voice("aura generator mode") == "origenerator mode"
+    @pytest.mark.parametrize("said", ["aura generator", "aura generator mode",
+                                      "portrait aura generator mode",
+                                      "landscape aura generator mode"])
+    def test_origenerator_mode_is_no_longer_answered_now_core_always_holds_its_place(self, said):
+        assert said not in VOICE_COMMANDS
 
     @pytest.mark.parametrize("said", ["rfb", "r f b", "are eff bee", "random faves",
                                       "random faves browser"])

@@ -551,11 +551,6 @@ _SECTIONS: tuple[_Section, ...] = (
         "Origenerator",
         (
             _Group("", (
-                _Row(
-                    "Origenerator mode — brings Origenerator Core to the front",
-                    commands=("origenerator_activate",),
-                    voice_display=("origenerator", "origenerator mode"),
-                ),
                 _said_to_a_slideshow("fix the image on screen — its face, hands, teeth, or eyes",
                                      "fix face", "fix hands", "fix teeth", "fix eyes"),
                 _said_to_a_slideshow(

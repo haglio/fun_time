@@ -962,7 +962,7 @@ def test_the_quit_question_darkens_every_window_of_fun_time_not_only_the_dashboa
         configured_secondary_number=dashboard_app_config.layout.secondary_monitor)
     plan = compute_window_layout(primary_monitor=primary, secondary_monitor=secondary,
                                  layout_config=dashboard_app_config.layout)
-    beside = [QRect(*place) for place in (plan.random_faves_browser, plan.landscape, secondary)]
+    beside = [QRect(*place) for place in (plan.core_place, plan.landscape, secondary)]
     assert all(place in darkened for place in beside)
 
 
