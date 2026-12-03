@@ -13,7 +13,7 @@ from shared_ui.reference import (
 from shared_ui.reference import reference_details as _details_of
 from shared_ui.reference import render_reference_html as _render
 
-from fun_time.content import Noun, genau_flick_noun
+from fun_time.content import Noun, fill_height_name, genau_flick_noun
 from fun_time.filter_vocab import Acts, display_forms, set_commands_for_scope
 from fun_time.voice_commands import GENAU_SAID, VOICE_COMMANDS, friendly_voice
 
@@ -497,10 +497,10 @@ _SECTIONS: tuple[_Section, ...] = (
                     voice_display=("crown main", "crown portrait"),
                 ),
                 _Row(
-                    "fill the height — a landscape video on the Main Funestra takes most "
-                    "of the secondary monitor, its sides cut off equally, and the Main "
-                    "Funestra takes the crown; crowning the Portrait Funestra, or saying "
-                    "it again, shows whole videos again",
+                    f"{fill_height_name()} — a landscape video on the Main Funestra takes "
+                    "most of the secondary monitor in a portrait shape, its sides cut off "
+                    "equally, and the Main Funestra takes the crown; crowning the Portrait "
+                    "Funestra, or saying it again, shows whole videos again",
                     commands=("main_fill_height",),
                 ),
             )),

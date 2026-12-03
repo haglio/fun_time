@@ -10,7 +10,7 @@ from funestra.main_hud import OSR2_CONTROL_UNANSWERED
 from funestra.modes import LengthMode, MainMode, Osr2State
 from funestra.satellite_hud import HudModel
 
-from .content import genau_flick_noun
+from .content import fill_height_name, genau_flick_noun
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import GenauStatus, MainFunestraStatus
 from .mode_plan import kino_shows
@@ -94,6 +94,7 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
             in_vr=inputs.in_vr,
             crowned=inputs.crowned,
             fills_height=inputs.fills_height,
+            fill_height_name=fill_height_name(),
             on_a_portrait_video=(main_funestra.portrait if video else genau.portrait) is True,
             has_osr2=inputs.has_osr2,
             has_funscript=main_funestra.has_funscript,
