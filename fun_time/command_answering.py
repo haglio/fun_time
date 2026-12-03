@@ -285,7 +285,7 @@ def _bring_forward_with_the_dashboard(answering: CommandAnswering,
                                       _spoken_at: float | None) -> None:
     windows = answering.window_work.windows
     logger.info("The Dashboard says it came to the front")
-    windows.bring_forward_with(windows.hwnd("dashboard"), answering.state.rfb_mode)
+    windows.the_dashboard_came_to_the_front(answering.state.rfb_mode)
 
 
 def _toggle_omnipause(answering: CommandAnswering, spoken_at: float | None) -> None:
