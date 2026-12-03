@@ -9,6 +9,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from app_support.video_names import stable_title, strip_processing_suffixes
+from app_support.vr_videos import in_a_vr_folder
 from funestra.modes import LengthMode
 from funestra.video_groups import normalize_path_key
 from shared_ui.orientation import PORTRAIT
@@ -33,7 +34,6 @@ from .modes import (
     source_roots,
     write_playlist_file,
 )
-from .vr_videos import in_a_vr_folder
 
 
 @dataclass(frozen=True)
