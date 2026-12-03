@@ -140,6 +140,7 @@ from .win32 import (
     set_always_on_top,
     wait_for_window_by_title,
     windows_obscuring,
+    windows_of_process,
 )
 from .win32_events import ForegroundPicks, PressAndCaretWatch
 from .win32_process import is_process_alive
@@ -970,6 +971,14 @@ def _take_the_session_down(
         asked=asked)
 
 
+_THE_WINDOWS_SHOWN_TOGETHER = (
+    ("main_funestra", "main_funestra_pid"),
+    ("portrait", "portrait_pid"),
+    ("landscape", "landscape_pid"),
+    ("dashboard", "dashboard_pid"),
+)
+
+
 @dataclass(frozen=True)
 class _TheDesktopsEnding:
     launch: SessionLaunch
@@ -998,7 +1007,7 @@ class _TheDesktopsEnding:
                     self._state_dir, sibling_checkouts=self._sibling_checkouts,
                     crossing=crossing, esc_cancels=hint) as shutdown:
                 hide_them_at_once(
-                    (*self._the_windows_shown_together(), placeholder.hwnd))
+                    (*self._every_window_of_the_session(), placeholder.hwnd))
                 yield shutdown
         finally:
             placeholder.take_it_down()
@@ -1014,9 +1023,15 @@ class _TheDesktopsEnding:
         close_window(rfb_hwnd)
         return placeholder
 
-    def _the_windows_shown_together(self) -> tuple[int, ...]:
+    def _every_window_of_the_session(self) -> tuple[int, ...]:
         hwnds = self.result.hwnds_by_window
-        return tuple(hwnds.get(name, 0) for name in ("main_funestra", "portrait", "landscape", "dashboard"))
+        known = [hwnds.get(window, 0) for window, _ in _THE_WINDOWS_SHOWN_TOGETHER]
+        opened_beside_them = {
+            hwnd
+            for _, pid_key in _THE_WINDOWS_SHOWN_TOGETHER
+            if (child := self.children.get(pid_key)) is not None
+            for hwnd in windows_of_process(child.pid)}
+        return (*known, *sorted(opened_beside_them.difference(known)))
 
     def end_the_children(self, shutdown: ProgressReporter, crossing: HandoffTarget | None,
                          hint: str) -> None:

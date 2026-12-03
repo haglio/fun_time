@@ -874,6 +874,17 @@ class TestFindWindowForProcess:
             self._enumerating(mock, [(11, 501, "Origenerator")])
             assert win32.find_window_for_process(500, "Origenerator") == 11
 
+    def test_every_shown_window_of_a_process_and_its_launchers_child_is_its(self, monkeypatch):
+        monkeypatch.setattr(win32, "list_child_pids", lambda pid: [pid + 1])
+        with _user32_mocked() as mock:
+            self._enumerating(mock, [(11, 500, "Fun Time"), (12, 501, "Hotkey reference"),
+                                     (13, 501, ""), (14, 501, "Hidden", False),
+                                     (15, 999, "Another app")])
+            assert win32.windows_of_process(500) == {11, 12, 13}
+
+    def test_no_process_has_no_windows(self):
+        assert win32.windows_of_process(0) == set()
+
     def test_only_one_generation_of_children_counts(self, monkeypatch):
         asked: list[int] = []
         monkeypatch.setattr(

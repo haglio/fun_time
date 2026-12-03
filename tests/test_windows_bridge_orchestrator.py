@@ -486,8 +486,11 @@ def _recorded_children(**overrides: ChildProcess) -> dict[str, ChildProcess]:
 class TestClosingIsOpeningInReverse:
     HWNDS: ClassVar[dict] = {"main_funestra": 11, "portrait": 22, "landscape": 33, "dashboard": 44}
 
-    def _close(self, tmp_path, *, rfb_hwnd: int, show_overlays: bool = True) -> list:
+    def _close(self, tmp_path, *, rfb_hwnd: int, show_overlays: bool = True,
+               children: dict[str, ChildProcess] | None = None,
+               windows_by_pid: dict[int, set[int]] | None = None) -> list:
         events: list = []
+        windows_by_pid = windows_by_pid or {}
 
         @contextlib.contextmanager
         def closing_screen(*_args, **_kwargs):
@@ -500,7 +503,7 @@ class TestClosingIsOpeningInReverse:
                 manifest=SimpleNamespace(layout=None, runtime=SimpleNamespace(sibling_checkouts=""))),
             hotkeys=None,
             result=SimpleNamespace(rfb_hwnd=rfb_hwnd, hwnds_by_window=dict(self.HWNDS)),
-            children={}, show_overlays=show_overlays)
+            children=children or {}, show_overlays=show_overlays)
         placeholder = MagicMock(hwnd=55)
         placeholder.take_it_down.side_effect = lambda: events.append("placeholder down")
         with patch.object(windows_bridge_orchestrator, "screen_layout",
@@ -512,6 +515,8 @@ class TestClosingIsOpeningInReverse:
                           side_effect=lambda hwnd: events.append(("browser closed", hwnd))), \
              patch.object(windows_bridge_orchestrator, "hide_window",
                           side_effect=lambda hwnd: events.append(("hidden", hwnd))), \
+             patch.object(windows_bridge_orchestrator, "windows_of_process",
+                          side_effect=lambda pid: windows_by_pid.get(pid, set())), \
              patch.object(windows_bridge_orchestrator, "closing_screen_on_the_monitors",
                           side_effect=closing_screen), \
              ending.closing_screen(None, ""):
@@ -523,6 +528,19 @@ class TestClosingIsOpeningInReverse:
             ("shown", 55), ("browser closed", 88888), "closing screen up",
             ("hidden", 11), ("hidden", 22), ("hidden", 33), ("hidden", 44), ("hidden", 55),
             "the children end", "placeholder down"]
+
+    def test_every_other_window_of_the_session_goes_with_them(self, tmp_path):
+        hotkey_reference, satellite_dialog = 4401, 3301
+        events = self._close(
+            tmp_path, rfb_hwnd=0,
+            children=_recorded_children(dashboard_pid=ChildProcess(pid=600, created_at=1),
+                                        landscape_pid=ChildProcess(pid=500, created_at=1)),
+            windows_by_pid={600: {44, hotkey_reference}, 500: {satellite_dialog}})
+
+        hidden_before_the_children_end = events[:events.index("the children end")]
+        assert ("hidden", hotkey_reference) in hidden_before_the_children_end
+        assert ("hidden", satellite_dialog) in hidden_before_the_children_end
+        assert events.count(("hidden", 44)) == 1
 
     def test_a_session_with_no_browser_puts_up_no_placeholder(self, tmp_path):
         events = self._close(tmp_path, rfb_hwnd=0)
