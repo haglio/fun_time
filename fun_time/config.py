@@ -388,7 +388,8 @@ def _load_regen_config(raw: dict[str, Any] | None, project_dir: Path) -> RegenCo
     values = raw or {}
     media_root = values.get("media_root")
     library = the_library_if_reorganized()
-    metadata_root = values.get("metadata_root") if library is None else library / library_layout.METADATA
+    metadata_root = (values.get("metadata_root") if library is None
+                     else library_layout.Filing(library, reorganized=True).records)
     return RegenConfig(
         generate_video_url=str(values.get("generate_video_url", "https://example.com/video")),
         generate_image_url=str(values.get("generate_image_url", "https://example.com/create")),
