@@ -42,6 +42,10 @@ class Noun:
     many: str
 
 
+def fill_height_name() -> str:
+    return load_content()["fill_height_phrases"][0]
+
+
 def genau_flick_noun() -> Noun:
     words = haglio_settings.value("genau_flick_words")
     return Noun(one=words["one"], many=words["many"])

@@ -233,6 +233,12 @@ def test_the_fill_button_is_lit_while_the_main_funestra_fills_its_height():
     assert _button(_payload(fills_height=False), "main_fill_height").lit is False
 
 
+def test_the_fill_button_wears_the_first_phrase_that_says_it(monkeypatch):
+    monkeypatch.setattr(main_funestra_hud, "fill_height_name", lambda: "zeta zoom")
+
+    assert _button(_payload(), "main_fill_height").tooltip.startswith("Zeta zoom — ")
+
+
 def test_the_fill_button_grays_under_the_portrait_video_on_screen_in_either_mode():
     portrait, landscape = MainFunestraStatus(portrait=True), MainFunestraStatus(portrait=False)
     assert _button(_payload(main_funestra=portrait), "main_fill_height").dim is True
