@@ -8,7 +8,7 @@ from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from funestra.hud_controls import longer_than_a_step
 from funestra.hud_kinds import HudFacts, HudKind
 from funestra.hud_place import WORN, HudPlace
-from funestra.hud_title import compilation_label
+from funestra.hud_title import compilation_name
 from funestra.main_hud import OSR2_CONTROL_UNANSWERED
 from funestra.modes import LengthMode, MainMode, Osr2State
 from funestra.satellite_hud import HudCell, HudModel
@@ -139,7 +139,7 @@ def _kinos_nav_map(main_funestra: MainFunestraStatus, picture_of: Callable[[Path
                         key=lambda video: abs(_place_of(shown, video) - shown.at)):
         picture_of(video)
     return {
-        "current_action": compilation_label(shown.compilation) if shown.compilation else "",
+        "current_action": compilation_name(shown.compilation) if shown.compilation else "",
         "corner": _cell(shown.row[0], picture_of),
         "seeds": tuple(_cell(video, picture_of) for video in shown.row[1:]),
         "actions": tuple(_cell(video, picture_of) for video in shown.column),
