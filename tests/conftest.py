@@ -25,9 +25,11 @@ from fun_time import (
     transition_screen,
     win32,
     win32_events,
+    windows_bridge_dispatch_loop,
     windows_bridge_orchestrator,
 )
 from fun_time.config import DEFAULT_CONFIG_PATH, load_config
+from fun_time.nav_map_pictures import NavMapLibrary
 from fun_time_vr import orchestrator as vr_orchestrator
 from tests.headset_refusal import his_headset_refused
 from tests.hosted_shows import an_origenerator_that_answers
@@ -95,6 +97,12 @@ def _never_restyle_his_windows(monkeypatch):
 def _never_reach_the_real_headset(monkeypatch):
     with his_headset_refused(monkeypatch):
         yield
+
+
+@pytest.fixture(autouse=True)
+def _never_picture_his_library(monkeypatch, tmp_path):
+    monkeypatch.setattr(windows_bridge_dispatch_loop, "the_nav_map_library",
+                        lambda: NavMapLibrary(tmp_path / "nav_map_pictures"))
 
 
 @pytest.fixture(autouse=True)

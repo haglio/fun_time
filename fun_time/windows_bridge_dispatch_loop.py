@@ -31,6 +31,7 @@ from .loop_followers import (
 )
 from .main_list_builds import BuildsOffTheLoop
 from .manifest import LaunchManifest
+from .nav_map_pictures import the_nav_map_library
 from .origenerator_opening import (
     OrigeneratorNeverCameUp,
     OrigeneratorOpening,
@@ -235,4 +236,5 @@ def build_bridge_config_from_manifest(
         librarys_origenerator=librarys_origenerator,
         kept_gallery=GalleryKeptOffTheLoop(gallery_database_in(librarys_origenerator)),
         origenerator_when_said=when_said_of(manifest.runtime.origenerator_dir.strip()),
+        nav_map_library=the_nav_map_library(),
     )

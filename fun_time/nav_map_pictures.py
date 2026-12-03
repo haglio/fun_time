@@ -1,33 +1,39 @@
 from __future__ import annotations
 
-import contextlib
 import logging
+import os
 import threading
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
+from app_support import haglio_settings
+from app_support.gallery_rows import is_video_name
 from app_support.threading_utils import start_daemon_thread
-from funestra.first_frames import first_frame_thumbnail
+from funestra.first_frames import first_frame_of, first_frame_thumbnail, middle_frame_of
 from funestra.satellite_hud import MAP_THUMB_H
 
 logger = logging.getLogger(__name__)
 
-MOST_PICTURES_KEPT = 2000
 _NOT_MADE = ""
 
 
 class NavMapPictures:
     def __init__(self, folder: Path, *, make: Callable[..., Path | None] = first_frame_thumbnail,
-                 start: Callable[..., object] = start_daemon_thread) -> None:
+                 start: Callable[..., object] = start_daemon_thread,
+                 library: Callable[[], Iterable[Path]] = tuple) -> None:
         self._folder = folder
         self._make = make
         self._start = start
         self._made: dict[Path, str] = {}
         self._asked: deque[Path] = deque()
+        self._library = library
+        self._ahead: Iterator[Path] | None = None
         self._lock = threading.Lock()
-        self._reading = False
-        _keep_the_newest(folder)
+        self._reading = True
+        self._start(target=self._read_what_was_asked_for, name="nav-map-pictures")
 
     def picture_of(self, video: Path) -> str:
         made = self._made.get(video)
@@ -42,13 +48,24 @@ class NavMapPictures:
         return _NOT_MADE
 
     def _read_what_was_asked_for(self) -> None:
-        while True:
-            with self._lock:
-                if not self._asked:
-                    self._reading = False
-                    return
-                video = self._asked.popleft()
-            self._made[video] = self._picture_made_of(video)
+        while (video := self._next_to_read()) is not None:
+            if not self._made.get(video):
+                self._made[video] = self._picture_made_of(video)
+
+    def _next_to_read(self) -> Path | None:
+        with self._lock:
+            if self._asked:
+                return self._asked.popleft()
+        if self._ahead is None:
+            self._ahead = iter(self._library())
+        ahead = next(self._ahead, None)
+        if ahead is not None:
+            return ahead
+        with self._lock:
+            if self._asked:
+                return self._asked.popleft()
+            self._reading = False
+            return None
 
     def _picture_made_of(self, video: Path) -> str:
         try:
@@ -59,11 +76,30 @@ class NavMapPictures:
         return _NOT_MADE if picture is None else str(picture)
 
 
-def _keep_the_newest(folder: Path) -> None:
-    try:
-        pictures = sorted(folder.iterdir(), key=lambda picture: picture.stat().st_mtime)
-    except OSError:
-        return
-    for picture in pictures[:-MOST_PICTURES_KEPT]:
-        with contextlib.suppress(OSError):
-            picture.unlink()
+def videos_under(folder: Path) -> Iterator[Path]:
+    for walked, _folders, files in os.walk(folder):
+        yield from (Path(walked, name) for name in files if is_video_name(name))
+
+
+@dataclass(frozen=True)
+class NavMapLibrary:
+    pictures_dir: Path
+    kino_dir: Path | None = None
+    genau_dir: Path | None = None
+
+    def pictures(self, *, make: Callable[..., Path | None] = first_frame_thumbnail,
+                 start: Callable[..., object] = start_daemon_thread,
+                 ) -> tuple[NavMapPictures, NavMapPictures]:
+        return (self._pictures(partial(make, grab=middle_frame_of), start, self.kino_dir),
+                self._pictures(partial(make, grab=first_frame_of), start, self.genau_dir))
+
+    def _pictures(self, make, start, videos: Path | None) -> NavMapPictures:
+        return NavMapPictures(self.pictures_dir, make=make, start=start,
+                              library=tuple if videos is None else partial(videos_under, videos))
+
+
+def the_nav_map_library() -> NavMapLibrary:
+    return NavMapLibrary(
+        Path(haglio_settings.value("library_root"), "app_data", "fun_time", "nav_map_pictures"),
+        Path(haglio_settings.value("kino_dir")), Path(haglio_settings.value("genau_dir")))
+

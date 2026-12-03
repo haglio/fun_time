@@ -34,7 +34,7 @@ from shared_ui.message_shape import shows_beside_his_words
 from voice_core.commands import Recognition
 from voice_core.listening import Heard
 
-from fun_time import command_answering, load_config
+from fun_time import command_answering, load_config, windows_bridge_dispatch_loop
 from fun_time.arrivals import LooksWhenTold
 from fun_time.bridge_records import BridgeConfig, Op, WindowOp
 from fun_time.calls_in_turn import AtOnce, CallsInTurn
@@ -72,6 +72,7 @@ from fun_time.media_metadata import (
 )
 from fun_time.mode_switches import PLAY_IN_KINO
 from fun_time.modes import scripted_item
+from fun_time.nav_map_pictures import the_nav_map_library
 from fun_time.origenerator_opening import OrigeneratorNeverCameUp
 from fun_time.session_environment import SessionEnvironment
 from fun_time.session_handoff import DESKTOP, VR, take_handoff_request
@@ -209,6 +210,16 @@ def test_the_bridge_config_carries_the_port_the_session_serves_on(cfg_factory, t
     manifest = LaunchManifest.read(write_windows_bridge_manifest(config, tmp_path / "manifest.ini"))
 
     assert build_bridge_config_from_manifest(manifest).loopback_port == 8771
+
+
+def test_the_bridge_config_keeps_the_nav_maps_pictures_in_the_library(cfg_factory, tmp_path,
+                                                                        monkeypatch):
+    config = load_config(cfg_factory({}))
+    manifest = LaunchManifest.read(write_windows_bridge_manifest(config, tmp_path / "manifest.ini"))
+    monkeypatch.setenv("HAGLIO_SETTINGS", "example")
+    monkeypatch.setattr(windows_bridge_dispatch_loop, "the_nav_map_library", the_nav_map_library)
+
+    assert build_bridge_config_from_manifest(manifest).nav_map_library == the_nav_map_library()
 
 
 def test_the_session_ends_a_line_said_aloud_the_way_its_origenerator_publishes(

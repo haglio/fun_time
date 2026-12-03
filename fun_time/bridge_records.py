@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from .command_value import Command
     from .funestra_news import FunestraNews
     from .gallery import GalleryKeptOffTheLoop
+    from .nav_map_pictures import NavMapLibrary
     from .shared_state import BridgeState
 
 
@@ -65,6 +66,7 @@ class BridgeConfig:
     main_list_builds: MainListBuilds = BUILDS_HERE
     kept_gallery: GalleryKeptOffTheLoop | None = None
     news: FunestraNews | None = None
+    nav_map_library: NavMapLibrary | None = None
 
     def satellite(self, funestra: FunTimeFunestra) -> SatelliteChannel:
         return (self.portrait if FunTimeFunestra(funestra) is FunTimeFunestra.PORTRAIT
