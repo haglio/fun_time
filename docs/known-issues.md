@@ -28,8 +28,7 @@
 
 - Status: Deferred
 - Scope:
-  - Not launched in VR: the Qt dashboard and its log panel, the Random Faves Browser,
-    and the loopback server. The Main Funestra's two modes,
+  - Not launched in VR: the Qt dashboard and its log panel, and the loopback server. The Main Funestra's two modes,
     Genau's flicks and the Robot Hand's stretches, and the audio companion (on the
     headset's output) all run in VR as of 2026-09-04, on the engine that moved to
     `funestra` for it; GenauVR, the standalone headset app, is retired with that.
@@ -37,9 +36,7 @@
     what it gives it, in the headset as on the desktop.
     `fun_time.hosted_origenerator` brings the app up for either shape
     of session and sees it out of either teardown. The app's own window hangs on a
-    screen of its own in the headset whenever the app is up, whatever the mode
-    selectors say: there is no browser in the headset, and the headset's dashboard
-    carries no Random Faves Browser / Origenerator strip.
+    screen of its own in the headset whenever Core is ready.
   - The only place a control may be left dead in the headset is
     `tests/test_vr_control_parity.py`'s own list of what the hosted Origenerator
     does not answer in its mode (dead on the monitors too): it walks every hotkey
