@@ -31,6 +31,7 @@ from shared_ui.spacing import (
     BUTTON_PAD_H_TIGHT,
     BUTTON_SIZE_HUD,
     GAP_SMALL,
+    MARGIN_STANDARD,
 )
 from shared_ui.type_scale import SIZE_SMALL, SIZE_TINY, in_pixels
 from shared_ui.wordmark import wordmark_ink
@@ -38,7 +39,7 @@ from shared_ui.wordmark import wordmark_ink
 from fun_time import preview_marker
 from fun_time.dashboard_actions import QUIT_BUTTON, QUIT_QUESTION
 from fun_time.dashboard_controls import BarControl, BarState, bar_controls, icon_side
-from fun_time.dashboard_layout import PAD, Rect, compute_dashboard_bar_layout
+from fun_time.dashboard_layout import Rect, compute_dashboard_bar_layout
 from fun_time.dashboard_osr2_model import room_for_a_whole_part
 from fun_time.event_log import (
     LEVEL_NAMES,
@@ -106,7 +107,7 @@ def verbosity_name(verbosity: int) -> str:
 
 
 def dial_rect() -> Rect:
-    return Rect(PAD, compute_dashboard_bar_layout().height + PAD, _DIAL_W, BUTTON_SIZE_HUD)
+    return Rect(MARGIN_STANDARD, compute_dashboard_bar_layout().height + MARGIN_STANDARD, _DIAL_W, BUTTON_SIZE_HUD)
 
 
 def source_buttons() -> dict[str, Rect]:
@@ -145,18 +146,18 @@ def _answer_width(label: str) -> int:
 def question_rect() -> Rect:
     bar = compute_dashboard_bar_layout()
     answers = sum(_answer_width(label) for label in _ANSWERS.values()) + BUTTON_GAP
-    width = int(load_font(_LABEL_PX).getlength(QUIT_QUESTION)) + BUTTON_GROUP_GAP + answers + 2 * PAD
-    height = BUTTON_SIZE_HUD + 2 * PAD
+    width = int(load_font(_LABEL_PX).getlength(QUIT_QUESTION)) + BUTTON_GROUP_GAP + answers + 2 * MARGIN_STANDARD
+    height = BUTTON_SIZE_HUD + 2 * MARGIN_STANDARD
     return Rect((bar.width - width) // 2, (dash_height() - height) // 2, width, height)
 
 
 def answer_rects() -> dict[str, Rect]:
     box = question_rect()
-    x = box.x + box.width - PAD
+    x = box.x + box.width - MARGIN_STANDARD
     rects: dict[str, Rect] = {}
     for action, label in reversed(_ANSWERS.items()):
         x -= _answer_width(label)
-        rects[action] = Rect(x, box.y + PAD, _answer_width(label), BUTTON_SIZE_HUD)
+        rects[action] = Rect(x, box.y + MARGIN_STANDARD, _answer_width(label), BUTTON_SIZE_HUD)
         x -= BUTTON_GAP
     return {action: rects[action] for action in _ANSWERS}
 
@@ -179,7 +180,7 @@ def _log_top() -> int:
 
 
 def dash_height() -> int:
-    return max(_log_top() + LOG_ROWS * _ROW_H + PAD, osr2_part_rect().height)
+    return max(_log_top() + LOG_ROWS * _ROW_H + MARGIN_STANDARD, osr2_part_rect().height)
 
 
 def size_it_hangs_still_at() -> tuple[int, int]:
@@ -187,7 +188,7 @@ def size_it_hangs_still_at() -> tuple[int, int]:
 
 
 def _log_size() -> tuple[int, int]:
-    return osr2_part_rect().x - 2 * PAD, dash_height() - PAD - _log_top()
+    return osr2_part_rect().x - 2 * MARGIN_STANDARD, dash_height() - MARGIN_STANDARD - _log_top()
 
 
 def log_lines(state: DashState, records) -> list[tuple[str, int]]:
@@ -289,7 +290,7 @@ def paint_dash(state: DashState, records,
         _label_centered_as_a_button_is(draw, rect, SOURCE_LABELS[source], small, WHITE if on else TEXT_PRIMARY)
 
     panel.alpha_composite(
-        _log_clipped_without_ellipsis_as_the_desktops_is(state, records, small), (PAD, _log_top()))
+        _log_clipped_without_ellipsis_as_the_desktops_is(state, records, small), (MARGIN_STANDARD, _log_top()))
 
     if state.dial_open:
         paint_list(panel, _open_list(state), small)
@@ -305,7 +306,7 @@ def _paint_the_quit_question(panel: Image.Image, font, hover) -> None:
     draw = ImageDraw.Draw(panel)
     box = question_rect()
     slab(draw, box, BG_TERTIARY, BORDER_SUBTLE)
-    draw.text((box.x + PAD, box.y + PAD + 3), QUIT_QUESTION, font=font, fill=(*TEXT_PRIMARY, 255))
+    draw.text((box.x + MARGIN_STANDARD, box.y + MARGIN_STANDARD + 3), QUIT_QUESTION, font=font, fill=(*TEXT_PRIMARY, 255))
     for action, rect in answer_rects().items():
         button(draw, rect, BG_BUTTON, lit=_on(rect, hover))
         _label_centered_as_a_button_is(draw, rect, _ANSWERS[action], font, TEXT_PRIMARY)

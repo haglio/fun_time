@@ -571,10 +571,8 @@ def test_the_keys_nobody_reached_for_are_gone_and_what_only_they_reached_went_wi
     assert not retired & _covered_commands()
     assert not retired & set(VOICE_COMMANDS.values())
     assert not retired & _ahk_hotkey_commands()
-    assert [_keys(_the_row_of(mode)) for mode in ("genau_activate", "main_kino_activate",
-                                                 "origenerator_activate")] == [
-        (), (), ()]
-    assert "X" not in _the_row_of("origenerator_activate").detail
+    assert [_keys(_the_row_of(mode)) for mode in ("genau_activate", "main_kino_activate")] == [
+        (), ()]
     assert _keys(_the_row_of("main_funestra_length_clips")) == ()
     assert _keys(_the_row_of("projection_cycle")) == ()
     [angle] = [row for row in _all_rows() if row.description.startswith("narrow / widen")]
@@ -833,17 +831,11 @@ def test_the_vr_section_opens_with_the_crossing_and_ends_with_the_screens():
 
 def test_each_mode_leads_its_own_group_and_says_only_what_a_reader_cannot_see():
     genau, kino = _group("Main Funestra", "Genau").rows[0], _group("Main Funestra", "Kino").rows[0]
-    origenerator = _the_row_of("origenerator_activate")
 
     assert genau.detail
     assert (kino.description, kino.detail) == ("Kino mode", "")
-    assert (origenerator.description, origenerator.detail) == (
-        "Origenerator mode",
-        "brings Origenerator Core to the front")
     assert genau.commands == ("genau_activate",)
-    assert origenerator.commands == ("origenerator_activate",)
-    assert origenerator.voice == ("origenerator", "origenerator mode")
-    assert _section("Origenerator").rows[0] == origenerator
+    assert not any("origenerator_activate" in row.commands for row in _all_rows())
 
 
 def test_the_osr2_rows_say_the_cruise_control_in_words_and_the_retired_quarter_cycle_is_gone():
@@ -896,20 +888,19 @@ def test_the_origenerator_section_speaks_origenerators_own_words():
 
     assert [group.title for group in origenerator.groups] == [""]
     assert [row.description for row in origenerator.rows] == [
-        "Origenerator mode", "fix the image on screen",
+        "fix the image on screen",
         f"animate the image as a Genau {genau_flick_noun().one}",
     ]
-    assert origenerator.rows[1].detail == "its face, hands, teeth, or eyes"
+    assert origenerator.rows[0].detail == "its face, hands, teeth, or eyes"
     assert not [row for row in _all_rows() if "slideshow" in row.description
                 or "experiments" in row.description or "requests" in row.description]
 
 
 def test_the_origenerator_column_folds_the_side_word_and_its_note_says_how_to_aim_a_phrase():
-    mode, *said_to_a_satellite = _section("Origenerator").rows
+    said_to_a_satellite = list(_section("Origenerator").rows)
     origenerator = _section("Origenerator")
     flick = genau_flick_noun().one
 
-    assert mode.commands[0] == "origenerator_activate"
     assert [row.voice for row in said_to_a_satellite] == [
         ("fix face", "fix hands", "fix teeth", "fix eyes"),
         ("genau",),

@@ -29,6 +29,7 @@ from shared_ui.spacing import (
     BUTTON_ICON_INSET,
     BUTTON_PAD_H_TIGHT,
     BUTTON_SIZE_HUD,
+    MARGIN_STANDARD,
 )
 
 from fun_time import preview_marker
@@ -42,7 +43,7 @@ from fun_time.dashboard_actions import (
     VOICE_TOGGLE,
     VR_RESET,
 )
-from fun_time.dashboard_layout import PAD, compute_dashboard_bar_layout
+from fun_time.dashboard_layout import compute_dashboard_bar_layout
 from fun_time.dashboard_osr2_model import room_for_a_whole_part
 from fun_time.event_log import (
     LEVELS_BY_NAME,
@@ -96,7 +97,7 @@ def _record(message: str, *, level: int = MESSAGE, source: str = SOURCE_SYSTEM) 
 
 
 _LOG_FONT = load_font(_LABEL_PX)
-_LOG_WIDTH = osr2_part_rect().x - 2 * PAD
+_LOG_WIDTH = osr2_part_rect().x - 2 * MARGIN_STANDARD
 
 
 def _written(rows: list[str]) -> str:
@@ -312,7 +313,7 @@ class TestTheColumnBesideTheOsr2Part:
         dial = actions[VERBOSITY_DROPDOWN]
         buttons_of_a_row = [actions[source] for source in SOURCES]
 
-        assert (dial.x, dial.y) == (PAD, bar.height + PAD)
+        assert (dial.x, dial.y) == (MARGIN_STANDARD, bar.height + MARGIN_STANDARD)
         assert {rect.y for rect in buttons_of_a_row} == {dial.y}
         assert {rect.height for rect in (dial, *buttons_of_a_row)} == {BUTTON_SIZE_HUD}
         assert buttons_of_a_row[0].x == dial.x + dial.width + BUTTON_GROUP_GAP
@@ -333,7 +334,7 @@ class TestTheColumnBesideTheOsr2Part:
         last_window = dash_actions()[SOURCES[-1]]
 
         assert osr2_part_rect().x == compute_dashboard_bar_layout().width
-        assert last_window.x + last_window.width + PAD <= osr2_part_rect().x
+        assert last_window.x + last_window.width + MARGIN_STANDARD <= osr2_part_rect().x
 
     def test_nothing_on_it_is_drawn_over_anything_else(self):
         placed = [*dash_actions().items(), ("the OSR2 part", osr2_part_rect())]
@@ -350,14 +351,14 @@ class TestTheColumnBesideTheOsr2Part:
         inked = np.argwhere((quiet != spoken).any(axis=2))
 
         assert inked[:, 0].min() >= dial.y + dial.height
-        assert inked[:, 1].max() <= osr2_part_rect().x - PAD
+        assert inked[:, 1].max() <= osr2_part_rect().x - MARGIN_STANDARD
 
     def test_a_word_too_wide_for_a_row_is_clipped_at_the_columns_edge(self):
         quiet = np.asarray(paint_dash(DashState(), [])).astype(int)
         clipped = np.asarray(paint_dash(DashState(), [_record("x" * 200)])).astype(int)
         inked = np.argwhere((quiet != clipped).any(axis=2))
 
-        assert osr2_part_rect().x - PAD - 8 < inked[:, 1].max() <= osr2_part_rect().x - PAD
+        assert osr2_part_rect().x - MARGIN_STANDARD - 8 < inked[:, 1].max() <= osr2_part_rect().x - MARGIN_STANDARD
 
 
 class TestWhatAPressDoes:
