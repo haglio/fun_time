@@ -152,6 +152,19 @@ def find_window_by_pid(pid: int, *, include_hidden: bool = False) -> int:
     return _first_window(matches)
 
 
+def _one_launcher_deep(pid: int) -> set[int]:
+    return {pid, *list_child_pids(pid)}
+
+
+def windows_of_process(pid: int) -> set[int]:
+    if not pid:
+        return set()
+    pids_one_launcher_deep = _one_launcher_deep(pid)
+    return _every_window(
+        lambda hwnd: bool(_user32.IsWindowVisible(hwnd))
+        and window_process(hwnd) in pids_one_launcher_deep)
+
+
 def find_window_for_process(
     pid: int, title: str | Callable[[str], bool] | None = None, *, include_hidden: bool = False
 ) -> int:
@@ -159,7 +172,7 @@ def find_window_for_process(
     # recorded pid can be a launcher's.
     if not pid:
         return 0
-    pids_one_launcher_deep = {pid, *list_child_pids(pid)}
+    pids_one_launcher_deep = _one_launcher_deep(pid)
 
     def matches(hwnd: int) -> bool:
         if window_process(hwnd) not in pids_one_launcher_deep:
