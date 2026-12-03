@@ -188,6 +188,11 @@ class TestVoiceCommands:
     def test_the_overlay_says_the_words_that_flip_genaus_flick(self):
         assert build_voice_commands(flick_flip_phrases=("flip alpha",))["flip alpha"] == "genau_flip_ends"
 
+    def test_the_overlay_says_the_words_that_fill_the_main_funestras_height(self):
+        said = build_voice_commands(fill_height_phrases=("fabricated fill phrase",))
+
+        assert said["fabricated fill phrase"] == "main_fill_height"
+
     def test_genaus_flick_has_no_second_lock_to_disagree_with_the_main_one(self):
         assert "lock clip" not in VOICE_COMMANDS
         assert "auto advance" not in VOICE_COMMANDS

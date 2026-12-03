@@ -5,6 +5,8 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from funestra.hud_kinds import FILL_HEIGHT_COMMAND
+
 from fun_time.filter_vocab import named_first_or_last
 
 from .command_value import main_funestras_own, say_command
@@ -256,6 +258,7 @@ def build_voice_commands(
     filter_commands: Mapping[str, str] = MappingProxyType({}),
     clip_jump_phrases: tuple[str, ...] | None = None,
     flick_flip_phrases: tuple[str, ...] | None = None,
+    fill_height_phrases: tuple[str, ...] | None = None,
     origenerator_phrases: Collection[str] = (),
     genau_flick_words: Noun | None = None,
 ) -> Mapping[str, str]:
@@ -357,6 +360,9 @@ def build_voice_commands(
     if flick_flip_phrases is None:
         flick_flip_phrases = tuple(load_content()["flick_flip_phrases"])
     commands.update(dict.fromkeys(flick_flip_phrases, "genau_flip_ends"))
+    if fill_height_phrases is None:
+        fill_height_phrases = tuple(load_content()["fill_height_phrases"])
+    commands.update(dict.fromkeys(fill_height_phrases, FILL_HEIGHT_COMMAND))
     _mode_and_reference_phrases(commands)
     _satellite_action_phrases(commands)
     _group_cycle_and_mode_phrases(commands)
