@@ -15,6 +15,7 @@ from app_support.window_family import (
     keep_out_of_alt_tab,
     let_back_into_alt_tab,
     others_among,
+    say_what_became,
 )
 
 from . import preview_marker
@@ -192,8 +193,8 @@ class FunTimeWindows:
                         "Time's windows", what_the_record_calls(picked_name),
                         others_among(family, self._the_windows()))
             named = {self.hwnd(name): what_the_record_calls(name) for name in names}
-            logger.info("Of the rest, %s", "; ".join(
-                f"{named.get(hwnd, f'window {hwnd}')} was {what}" for hwnd, what in what_became))
+            logger.info("Of the rest, %s", say_what_became(
+                what_became, lambda hwnd: named.get(hwnd, f"window {hwnd}")))
 
         return self.in_turn("bring_forward_with", bring_them)
 
