@@ -8,7 +8,6 @@ from shared_ui.spacing import BUTTON_GAP, BUTTON_SIZE_HUD
 from fun_time.dashboard_app import DashboardLaunchGeometry, parse_args
 from fun_time.dashboard_layout import (
     BUTTON,
-    GAP,
     GROUP_GAP,
     PAD,
     DashboardBarLayout,
@@ -34,7 +33,7 @@ def test_the_vr_reset_stands_beside_the_crossing_it_belongs_with():
     layout = compute_dashboard_bar_layout()
 
     assert layout.vr_reset_button.y == layout.vr_button.y
-    assert layout.vr_reset_button.x == layout.vr_button.x + layout.vr_button.width + GAP
+    assert layout.vr_reset_button.x == layout.vr_button.x + layout.vr_button.width + BUTTON_GAP
 
 
 def test_the_bar_is_wide_enough_for_the_control_only_a_headset_session_draws():
@@ -59,7 +58,7 @@ def test_the_microphone_is_a_button_in_the_run_not_a_light_adrift_past_a_gap():
 
     assert layout.microphone_button.height == layout.quit_button.height == BUTTON
     assert layout.microphone_button.y == layout.quit_button.y
-    assert layout.microphone_button.x == layout.help_button.x + BUTTON + GAP
+    assert layout.microphone_button.x == layout.help_button.x + BUTTON + BUTTON_GAP
 
 
 def test_everything_sits_on_one_line_inside_the_bars_height():
@@ -85,9 +84,8 @@ def test_client_rect_filling_frame_insets_by_the_chrome():
         100, 200, 400, 300)
 
 
-def test_the_bars_buttons_match_the_huds_right_below_them_in_size_and_gap():
+def test_the_bars_buttons_match_the_huds_right_below_them_in_size():
     assert BUTTON == BUTTON_SIZE_HUD
-    assert GAP == BUTTON_GAP
 
 
 def test_one_rectangle_under_every_name_the_session_calls_it():
@@ -97,7 +95,7 @@ def test_one_rectangle_under_every_name_the_session_calls_it():
 
 
 def test_a_rect_built_by_position_is_x_y_width_height_in_that_order():
-    assert [f.name for f in fields(Rect)] == ["x", "y", "width", "height"]
+    assert list(Rect._fields) == ["x", "y", "width", "height"]
     assert Rect(1, 2, 3, 4) == Rect(x=1, y=2, width=3, height=4)
 
 

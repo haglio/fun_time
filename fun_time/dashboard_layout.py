@@ -2,27 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 
+from shared_ui.app_row import Rect, app_row
 from shared_ui.spacing import (
-    BUTTON_GAP,
     BUTTON_GROUP_GAP,
     BUTTON_SIZE_HUD,
     GAP_SMALL,
     MARGIN_STANDARD,
 )
-
-
-@dataclass(frozen=True)
-class Rect:
-    x: int
-    y: int
-    width: int
-    height: int
-
-    def __iter__(self):
-        return iter((self.x, self.y, self.width, self.height))
-
-    def holds(self, x: int, y: int) -> bool:
-        return self.x <= x < self.x + self.width and self.y <= y < self.y + self.height
 
 
 def add_rect_arguments(parser, *, prefix: str = "") -> None:
@@ -49,11 +35,9 @@ def client_rect_filling_frame(
 
 
 BUTTON = BUTTON_SIZE_HUD
-GAP = BUTTON_GAP
 GROUP_GAP = BUTTON_GROUP_GAP
 PAD = MARGIN_STANDARD
-APP_ICON = 24
-APP_TITLE_W = 108
+_GROUPS = (4, 2, 2)
 LOG_LIST_HEIGHT = 144
 LOG_HEIGHT = MARGIN_STANDARD + BUTTON + GAP_SMALL + LOG_LIST_HEIGHT + MARGIN_STANDARD
 
@@ -83,38 +67,19 @@ class DashboardBarLayout:
 
 
 def compute_dashboard_bar_layout() -> DashboardBarLayout:
-    height = PAD * 2 + BUTTON
-    def mid(size):
-        return PAD + (BUTTON - size) // 2
-
-    x = PAD
-    app_icon = Rect(x, mid(APP_ICON), APP_ICON, APP_ICON)
-    x += APP_ICON + GAP
-    app_title = Rect(x, PAD, APP_TITLE_W, BUTTON)
-    x += APP_TITLE_W + GROUP_GAP
-
-    buttons = []
-    for _ in range(4):
-        buttons.append(Rect(x, PAD, BUTTON, BUTTON))
-        x += BUTTON + GAP
-
-    x += GROUP_GAP - GAP
-    favorites_button = Rect(x, PAD, BUTTON, BUTTON)
-    x += BUTTON + GAP
-    reset_all_button = Rect(x, PAD, BUTTON, BUTTON)
-    x += BUTTON + GROUP_GAP
-    vr_button = Rect(x, PAD, BUTTON, BUTTON)
-    x += BUTTON + GAP
-    vr_reset_button = Rect(x, PAD, BUTTON, BUTTON)
-
+    row = app_row(_GROUPS)
+    room, every_funestra, crossing = row.buttons
+    quit_button, omnipause_button, help_button, microphone_button = room
+    favorites_button, reset_all_button = every_funestra
+    vr_button, vr_reset_button = crossing
     return DashboardBarLayout(
-        height=height,
-        app_icon=app_icon,
-        app_title=app_title,
-        quit_button=buttons[0],
-        omnipause_button=buttons[1],
-        help_button=buttons[2],
-        microphone_button=buttons[3],
+        height=row.height,
+        app_icon=row.logo,
+        app_title=row.name,
+        quit_button=quit_button,
+        omnipause_button=omnipause_button,
+        help_button=help_button,
+        microphone_button=microphone_button,
         favorites_button=favorites_button,
         reset_all_button=reset_all_button,
         vr_button=vr_button,
