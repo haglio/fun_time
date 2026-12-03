@@ -49,6 +49,8 @@ def build_parser(config: dict) -> argparse.ArgumentParser:
     p.add_argument("--metadata-dir", type=Path, default=main_funestra.get("metadata_dir"),
                    help="Metadata sidecar root; when set, version families come "
                         "from Evolver's sidecars instead of clip names")
+    p.add_argument("--vr-folder", type=Path, action="append", default=[],
+                   help="A folder of VR videos, which are never zoomed past black margins")
     add_channel_arguments(p, MAIN_FUNESTRAS_CHANNELS)
     p.add_argument("--width", type=int, default=1200)
     p.add_argument("--height", type=int, default=900)

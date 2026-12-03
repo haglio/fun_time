@@ -41,6 +41,7 @@ from .main_list import MainList
 from .manifest import CommandFiles, LaunchManifest
 from .max_intensity import publish_max_intensity
 from .mode_plan import show_verb
+from .modes import source_roots
 from .process_identity import NAMER
 from .process_sweep import processes_matching
 from .process_tree import kill_process_tree
@@ -485,8 +486,14 @@ def launch_main_funestra(
     cmd += gallery_names_args(m.runtime.origenerator_dir)
     if m.regen.metadata_root.strip():
         cmd += ["--metadata-dir", m.regen.metadata_root.strip()]
+    for folder in _the_vr_folders(m):
+        cmd += ["--vr-folder", str(folder)]
     return _start_a_funestra(cmd, log_file=log_file,
                              sibling_checkouts=m.runtime.sibling_checkouts)
+
+
+def _the_vr_folders(m: LaunchManifest) -> tuple[Path, ...]:
+    return tuple(source_roots(m.media.vr_library_dirs))
 
 
 def _the_main_funestras_channels(commands: CommandFiles) -> MainChannels:
@@ -583,6 +590,7 @@ def launch_core_apps(
                     tiles=tiles),
                 role=role,
                 log_file=launch.log_file,
+                asked=replace(UNTIL_FUN_TIME_SHOWS_IT, vr_folders=_the_vr_folders(m)),
             )
 
     portrait_pid = _launch(portrait, SATELLITE_PORTRAIT_TITLE, "Portrait", tiles=True)
@@ -606,7 +614,8 @@ def launch_satellite(
     placement: WindowPlacement,
     role: str,
     log_file: str | Path,
+    asked: Asked = UNTIL_FUN_TIME_SHOWS_IT,
 ) -> int:
     cmd = launch_command(NAMER.named_exe(program.python_exe, role), channels, placement,
-                         UNTIL_FUN_TIME_SHOWS_IT, module=program.module)
+                         asked, module=program.module)
     return _start_a_funestra(cmd, log_file=log_file, sibling_checkouts=program.sibling_checkouts)
