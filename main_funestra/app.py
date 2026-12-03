@@ -6,11 +6,12 @@ from pathlib import Path
 
 import pygame
 from app_support.cli import preparse_config_path
+from app_support.haglio_settings import the_computers_library
 from app_support.osr2_slot import Osr2Sender
 from funestra.funestra import Funestra
 from funestra.funestra_priority import ahead_on_the_processor
 from funestra.funestra_setup import FunestraSetup
-from funestra.genau import ROBOT_HAND, Genau, GenauOutputs
+from funestra.genau import ROBOT_HAND, Genau, GenauOutputs, seams_that_zoom
 from funestra.genau_engine import GenauChannels
 from funestra.genau_notifier import GenauNotifier
 from funestra.genau_settings import GenauSettings
@@ -25,6 +26,7 @@ from funestra.program.window import (
     take_outside_resizes,
     wear_the_sessions_taskbar_button,
 )
+from funestra.zoom_to_fit import ZoomsNothing, ZoomToFit, zoom_leaving_vr_alone
 
 from fun_time.gallery import the_librarys_gallery
 
@@ -58,7 +60,7 @@ def _defaults_from_the_config_the_line_names(argv: list[str] | None) -> dict:
     return load_config(Path(named)) if named else {}
 
 
-def _genau(args):
+def _genau(args, zoom: ZoomToFit | ZoomsNothing):
     if args.genau_command_file is None:
         return None
     channels = GenauChannels(
@@ -84,12 +86,13 @@ def _genau(args):
         ),
         start_flick=Path(args.genau_start_flick) if args.genau_start_flick else None,
         latest=args.genau_latest,
+        seams=seams_that_zoom(zoom),
     )
 
 
-def _users(args, *, kino):
+def _users(args, *, kino, zoom: ZoomToFit | ZoomsNothing):
     users = {MainMode.KINO: kino}
-    genau = _genau(args)
+    genau = _genau(args, zoom)
     if genau is not None:
         users[MainMode.GENAU] = genau
     return users
@@ -129,10 +132,12 @@ def _run(args) -> int:
     scripted = sum(1 for item in items if item.funscript is not None)
     logger.info("Found %d item(s), %d with funscripts", len(items), scripted)
 
+    zoom = zoom_leaving_vr_alone(the_computers_library(), args.vr_folder)
     funestra = Funestra.on_window(wid, FunestraSetup(
         channels=MainChannels.from_args(args), playlist=items,
         audible=not audio_muted(args), tiles=True, locked=True, sound_is_the_rooms=True,
-        users=_users(args, kino=kino_on(args, source=source, memory=memory)),
+        users=_users(args, kino=kino_on(args, source=source, memory=memory), zoom=zoom),
+        zoom=zoom,
     ))
     run_the_window(pygame, funestra, Input(funestra).deal)
     return 0
