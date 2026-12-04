@@ -4,11 +4,13 @@ import contextlib
 import logging
 import os
 import stat
+import threading
 from pathlib import Path
 
 import pytest
 
-from tests.scratch import scratch_dir, scratch_root_of
+import tests.scratch
+from tests.scratch import remove_scratch, scratch_dir, scratch_root_of
 
 
 def test_a_read_only_file_does_not_keep_the_scratch_standing(tmp_path: Path):
@@ -36,6 +38,28 @@ def test_a_file_the_case_left_open_is_named_instead_of_left_behind(tmp_path: Pat
         scratch_dir(tmp_path) as scratch,
     ):
         still_open.enter_context((scratch / "held.log").open("w"))
+
+
+def test_a_scratch_a_thread_of_the_case_still_holds_goes_once_that_thread_ends(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    letting_go = threading.Event()
+    reader = threading.Thread(target=letting_go.wait, daemon=True)
+    reader_alive_at_each_try = []
+
+    def held_while_the_reader_runs(path: Path) -> None:
+        reader_alive_at_each_try.append(reader.is_alive())
+        if reader.is_alive():
+            letting_go.set()
+            raise PermissionError(f"{path} is held by the reader")
+        remove_scratch(path)
+
+    monkeypatch.setattr(tests.scratch, "remove_scratch", held_while_the_reader_runs)
+    with scratch_dir(tmp_path) as scratch:
+        reader.start()
+
+    assert reader_alive_at_each_try == [True, False]
+    assert not scratch.exists()
 
 
 def test_a_library_video_linked_in_keeps_its_read_only_bit(tmp_path: Path):
