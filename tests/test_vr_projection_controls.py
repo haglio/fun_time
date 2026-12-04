@@ -1,21 +1,15 @@
 from __future__ import annotations
 
+from app_support.vr_projection import Projection
 from funestra.host_controls import BarHud
 
-from fun_time_vr.projection import (
-    EQUIRECT_180_SBS,
-    EQUIRECT_360,
-    FISHEYE_180_SBS,
-    FISHEYE_190_SBS,
-    FLAT,
-    PROJECTIONS,
-)
+from fun_time_vr.projection import PROJECTIONS
 from fun_time_vr.projection_controls import ANGLE_LABEL, ProjectionControls
 from fun_time_vr.wrap_readout import label
 
 
 class _Verbs:
-    def __init__(self, projection: str = EQUIRECT_180_SBS, fov: float | None = 160.0) -> None:
+    def __init__(self, projection: str = Projection.EQUIRECT_180_SBS, fov: float | None = 160.0) -> None:
         self.projection, self.fov = projection, fov
         self.picked: list[str] = []
         self.angles: list[float] = []
@@ -37,7 +31,7 @@ class _Showing:
         return self.now
 
 
-def _controls(projection: str = EQUIRECT_180_SBS, fov: float | None = 160.0):
+def _controls(projection: str = Projection.EQUIRECT_180_SBS, fov: float | None = 160.0):
     verbs, showing = _Verbs(projection, fov), _Showing()
     return ProjectionControls(verbs=lambda: verbs, showing=showing), verbs, showing
 
@@ -49,38 +43,38 @@ class TestTheProjectionList:
         assert controls.hud().choices == tuple(label(projection) for projection in PROJECTIONS)
 
     def test_its_field_names_the_projection_the_video_is_shown_in(self):
-        controls, _verbs, _showing = _controls(FISHEYE_180_SBS)
+        controls, _verbs, _showing = _controls(Projection.FISHEYE_180_SBS)
 
         assert controls.hud().chosen == "Fisheye"
 
     def test_its_field_names_a_projection_the_list_leaves_out(self):
-        controls, _verbs, _showing = _controls(FISHEYE_190_SBS)
+        controls, _verbs, _showing = _controls(Projection.FISHEYE_190_SBS)
 
         assert controls.hud().chosen == "Fisheye 190"
 
     def test_a_projection_picked_off_it_is_the_one_the_video_is_shown_in(self):
         controls, verbs, _showing = _controls()
 
-        controls.pick(PROJECTIONS.index(FISHEYE_180_SBS))
+        controls.pick(PROJECTIONS.index(Projection.FISHEYE_180_SBS))
 
-        assert verbs.picked == [FISHEYE_180_SBS]
+        assert verbs.picked == [Projection.FISHEYE_180_SBS]
         assert controls.hud().chosen == "Fisheye"
 
 
 class TestTheAngleBar:
     def test_reads_the_angle_the_video_was_dialed_to_between_its_projections_ends(self):
-        controls, _verbs, _showing = _controls(EQUIRECT_180_SBS, fov=160.0)
+        controls, _verbs, _showing = _controls(Projection.EQUIRECT_180_SBS, fov=160.0)
 
         assert controls.hud().bar == BarHud(ANGLE_LABEL, 160.0, 40.0, 180.0, unit="°")
 
     def test_an_angle_never_dialed_is_the_one_the_projection_is_mastered_at(self):
-        controls, _verbs, _showing = _controls(FISHEYE_180_SBS, fov=None)
+        controls, _verbs, _showing = _controls(Projection.FISHEYE_180_SBS, fov=None)
 
         assert controls.hud().bar == BarHud(ANGLE_LABEL, 180.0, 40.0, 240.0, unit="°")
 
     def test_a_screen_and_the_360_have_none(self):
-        flat, _flat_verbs, _shown = _controls(FLAT, fov=None)
-        all_round, _round_verbs, _also_shown = _controls(EQUIRECT_360, fov=None)
+        flat, _flat_verbs, _shown = _controls(Projection.FLAT, fov=None)
+        all_round, _round_verbs, _also_shown = _controls(Projection.EQUIRECT_360, fov=None)
 
         assert flat.hud().bar is None
         assert all_round.hud().bar is None

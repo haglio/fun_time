@@ -3,20 +3,12 @@ from __future__ import annotations
 import json
 
 import pytest
+from app_support import vr_projection
+from app_support.vr_projection import Projection
 
 from fun_time_vr.frame_shape import FISHEYE_CIRCLE, FULL_FRAME
 from fun_time_vr.projection import (
-    EQUIRECT_180_SBS,
-    EQUIRECT_360,
-    FISHEYE_180_SBS,
-    FISHEYE_190_SBS,
-    FISHEYE_200_EQUISOLID_SBS,
-    FISHEYE_200_STEREOGRAPHIC_SBS,
-    FISHEYE_220_SBS,
-    FLAT,
-    MKX200_SBS,
     PROJECTIONS,
-    RECTILINEAR_SBS,
     ProjectionMemory,
     default_projection,
     next_projection,
@@ -39,56 +31,56 @@ class TestDefaults:
         videos, _ = library
         video = videos / "VR" / "finished" / "scene one.mp4"
 
-        assert default_projection(str(video), [videos / "VR" / "finished"]) == EQUIRECT_180_SBS
+        assert default_projection(str(video), [videos / "VR" / "finished"]) == Projection.EQUIRECT_180_SBS
 
     def test_2d_video_defaults_to_flat(self, library):
         videos, _ = library
         video = videos / "2D" / "non_AI" / "scene two.mp4"
 
-        assert default_projection(str(video), [videos / "VR" / "finished"]) == FLAT
+        assert default_projection(str(video), [videos / "VR" / "finished"]) == Projection.FLAT
 
     def test_fisheye_filename_hint_wins(self, library):
         videos, _ = library
         video = videos / "VR" / "finished" / "scene three (fisheye) (1440).mp4"
 
-        assert default_projection(str(video), [videos / "VR"]) == FISHEYE_190_SBS
+        assert default_projection(str(video), [videos / "VR"]) == Projection.FISHEYE_190_SBS
 
     def test_mkx200_filename_hint_wins(self, library):
         videos, _ = library
         video = videos / "VR" / "finished" / "scene four MKX200.mp4"
 
-        assert default_projection(str(video), [videos / "VR"]) == MKX200_SBS
+        assert default_projection(str(video), [videos / "VR"]) == Projection.MKX200_SBS
 
     def test_180_filename_hint_reads_vr_even_outside_vr_dirs(self, library):
         videos, _ = library
         video = videos / "2D" / "non_AI" / "scene five_LR_180.mp4"
 
-        assert default_projection(str(video), [videos / "VR"]) == EQUIRECT_180_SBS
+        assert default_projection(str(video), [videos / "VR"]) == Projection.EQUIRECT_180_SBS
 
     def test_1080p_name_is_not_mistaken_for_180(self, library):
         videos, _ = library
         video = videos / "2D" / "non_AI" / "scene six 1080p.mp4"
 
-        assert default_projection(str(video), [videos / "VR"]) == FLAT
+        assert default_projection(str(video), [videos / "VR"]) == Projection.FLAT
 
     def test_360_filename_hint(self, library):
         videos, _ = library
         video = videos / "VR" / "finished" / "scene seven_360.mp4"
 
-        assert default_projection(str(video), [videos / "VR"]) == EQUIRECT_360
+        assert default_projection(str(video), [videos / "VR"]) == Projection.EQUIRECT_360
 
 
 class TestCycle:
     def test_the_stops_are_the_mappings_and_the_angle_is_dialed_on_each(self):
         assert PROJECTIONS == (
-            FLAT, EQUIRECT_180_SBS, FISHEYE_180_SBS, FISHEYE_200_STEREOGRAPHIC_SBS,
-            FISHEYE_200_EQUISOLID_SBS, RECTILINEAR_SBS, EQUIRECT_360)
+            Projection.FLAT, Projection.EQUIRECT_180_SBS, Projection.FISHEYE_180_SBS, Projection.FISHEYE_200_STEREOGRAPHIC_SBS,
+            Projection.FISHEYE_200_EQUISOLID_SBS, Projection.RECTILINEAR_SBS, Projection.EQUIRECT_360)
 
     def test_cycles_through_every_projection_and_wraps(self):
-        seen = [FLAT]
+        seen = [Projection.FLAT]
         while True:
             step = next_projection(seen[-1])
-            if step == FLAT:
+            if step == Projection.FLAT:
                 break
             seen.append(step)
 
@@ -107,7 +99,7 @@ class TestSidecarPersistence:
         videos, metadata = library
         video = videos / "VR" / "finished" / "scene one.mp4"
 
-        assert ProjectionMemory(metadata).save(str(video), FISHEYE_190_SBS) is True
+        assert ProjectionMemory(metadata).save(str(video), Projection.FISHEYE_190_SBS) is True
 
         sidecar = metadata / "VR" / "finished" / "scene one.json"
         assert json.loads(sidecar.read_text(encoding="utf-8")) == {
@@ -124,7 +116,7 @@ class TestSidecarPersistence:
             encoding="utf-8",
         )
 
-        ProjectionMemory(metadata).save(str(video), EQUIRECT_180_SBS)
+        ProjectionMemory(metadata).save(str(video), Projection.EQUIRECT_180_SBS)
 
         payload = json.loads(sidecar.read_text(encoding="utf-8"))
         assert payload["video"] == {"action": "alpha"}
@@ -135,15 +127,32 @@ class TestSidecarPersistence:
         _, metadata = library
         outsider = tmp_path / "elsewhere" / "scene.mp4"
 
-        assert ProjectionMemory(metadata).save(str(outsider), FLAT) is False
+        assert ProjectionMemory(metadata).save(str(outsider), Projection.FLAT) is False
 
     def test_saved_projection_reads_back(self, library):
         videos, metadata = library
         video = videos / "VR" / "finished" / "scene one.mp4"
         memory = ProjectionMemory(metadata)
-        memory.save(str(video), MKX200_SBS)
+        memory.save(str(video), Projection.MKX200_SBS)
 
-        assert memory.saved(str(video)) == MKX200_SBS
+        assert memory.saved(str(video)) == Projection.MKX200_SBS
+
+    def test_what_reads_back_is_one_of_the_projections_every_app_shares(self, library):
+        videos, metadata = library
+        video = videos / "VR" / "finished" / "scene eight.mp4"
+        memory = ProjectionMemory(metadata)
+        memory.save(str(video), Projection.FISHEYE_180_SBS)
+
+        assert memory.saved(str(video)) is vr_projection.Projection.FISHEYE_180_SBS
+
+    def test_a_saved_flat_reads_back_though_no_vr_video_is_filed_under_it(self, library):
+        videos, metadata = library
+        video = videos / "VR" / "finished" / "scene nine.mp4"
+        memory = ProjectionMemory(metadata)
+        memory.save(str(video), Projection.FLAT)
+
+        assert memory.saved(str(video)) == Projection.FLAT
+        assert vr_projection.chosen_in(json.loads(next(metadata.rglob('*.json')).read_text(encoding='utf-8'))) is None
 
     def test_saved_projection_ignores_a_value_no_longer_in_the_cycle(self, library):
         videos, metadata = library
@@ -168,10 +177,10 @@ class TestSidecarPersistence:
         video = where_every_vr_video_is_on_the_cloud_drive_alone / "scene one.mp4"
         memory = ProjectionMemory(metadata, (where_every_vr_video_is_on_the_cloud_drive_alone,))
 
-        assert memory.save(str(video), MKX200_SBS) is True
+        assert memory.save(str(video), Projection.MKX200_SBS) is True
 
         assert (metadata / "VR" / "finished" / "scene one.json").is_file()
-        assert memory.resolve(str(video)) == MKX200_SBS
+        assert memory.resolve(str(video)) == Projection.MKX200_SBS
 
 
 class TestResolve:
@@ -179,21 +188,21 @@ class TestResolve:
         videos, metadata = library
         video = videos / "VR" / "finished" / "scene one.mp4"
         memory = ProjectionMemory(metadata, (videos / "VR",))
-        memory.save(str(video), FLAT)
+        memory.save(str(video), Projection.FLAT)
 
-        assert memory.resolve(str(video)) == FLAT
+        assert memory.resolve(str(video)) == Projection.FLAT
 
     def test_falls_back_to_the_default_when_nothing_is_saved(self, library):
         videos, metadata = library
         video = videos / "VR" / "finished" / "scene one.mp4"
 
-        assert ProjectionMemory(metadata, (videos / "VR",)).resolve(str(video)) == EQUIRECT_180_SBS
+        assert ProjectionMemory(metadata, (videos / "VR",)).resolve(str(video)) == Projection.EQUIRECT_180_SBS
 
     def test_no_metadata_root_still_yields_a_default(self, library):
         videos, _ = library
         video = videos / "VR" / "finished" / "scene one.mp4"
 
-        assert ProjectionMemory(None, (videos / "VR",)).resolve(str(video)) == EQUIRECT_180_SBS
+        assert ProjectionMemory(None, (videos / "VR",)).resolve(str(video)) == Projection.EQUIRECT_180_SBS
 
 
 class TestWhatTheFrameshowed:
@@ -204,7 +213,7 @@ class TestWhatTheFrameshowed:
 
         memory.note_shape(str(video), FISHEYE_CIRCLE)
 
-        assert memory.resolve(str(video)) == FISHEYE_180_SBS
+        assert memory.resolve(str(video)) == Projection.FISHEYE_180_SBS
 
     def test_his_own_choice_outranks_what_the_frame_showed(self, library):
         videos, metadata = library
@@ -212,9 +221,9 @@ class TestWhatTheFrameshowed:
         memory = ProjectionMemory(metadata, (videos / "VR",))
         memory.note_shape(str(video), FISHEYE_CIRCLE)
 
-        memory.save(str(video), EQUIRECT_180_SBS)
+        memory.save(str(video), Projection.EQUIRECT_180_SBS)
 
-        assert memory.resolve(str(video)) == EQUIRECT_180_SBS
+        assert memory.resolve(str(video)) == Projection.EQUIRECT_180_SBS
 
     def test_a_name_that_says_which_fisheye_it_is_outranks_the_frame(self, library):
         videos, metadata = library
@@ -223,7 +232,7 @@ class TestWhatTheFrameshowed:
 
         memory.note_shape(str(video), FISHEYE_CIRCLE)
 
-        assert memory.resolve(str(video)) == FISHEYE_190_SBS
+        assert memory.resolve(str(video)) == Projection.FISHEYE_190_SBS
 
     def test_a_frame_that_fills_the_frame_leaves_the_default_alone(self, library):
         videos, metadata = library
@@ -232,14 +241,14 @@ class TestWhatTheFrameshowed:
 
         memory.note_shape(str(video), FULL_FRAME)
 
-        assert memory.resolve(str(video)) == EQUIRECT_180_SBS
+        assert memory.resolve(str(video)) == Projection.EQUIRECT_180_SBS
 
     def test_both_things_kept_about_a_video_share_its_one_record(self, library):
         videos, metadata = library
         video = videos / "VR" / "finished" / "scene one.mp4"
         memory = ProjectionMemory(metadata, (videos / "VR",))
 
-        memory.save(str(video), MKX200_SBS)
+        memory.save(str(video), Projection.MKX200_SBS)
         memory.note_shape(str(video), FISHEYE_CIRCLE)
 
         sidecar = metadata / "VR" / "finished" / "scene one.json"
@@ -274,7 +283,7 @@ class TestTheFieldOfViewAndHeightDialedForAVideo:
         video = videos / "VR" / "finished" / "scene one.mp4"
         memory = ProjectionMemory(metadata, (videos / "VR",))
 
-        memory.save(str(video), FISHEYE_180_SBS)
+        memory.save(str(video), Projection.FISHEYE_180_SBS)
         memory.save_fov(str(video), 143.0)
         memory.save_height(str(video), 1.25)
 
@@ -316,7 +325,7 @@ class TestWhichVideosAreWorthALook:
         videos, metadata = library
         video = videos / "VR" / "finished" / "scene one.mp4"
         memory = ProjectionMemory(metadata, (videos / "VR",))
-        memory.save(str(video), FISHEYE_220_SBS)
+        memory.save(str(video), Projection.FISHEYE_220_SBS)
 
         assert not memory.wants_a_look(str(video))
 

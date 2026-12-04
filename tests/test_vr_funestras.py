@@ -19,6 +19,7 @@ import pytest
 from app_support import ports
 from app_support.file_channel import write_flag
 from app_support.frame_channel import FrameWriter
+from app_support.vr_projection import Projection
 from funestra.channel_manifest import channel_flag
 from funestra.flick_folder import flat_flicks_in, vr_flicks_in
 from funestra.flick_overlay import (
@@ -168,14 +169,7 @@ from fun_time_vr.pointer import (
     Ray,
     Screen,
 )
-from fun_time_vr.projection import (
-    EQUIRECT_180_SBS,
-    EQUIRECT_360,
-    FISHEYE_180_SBS,
-    FLAT,
-    PROJECTIONS,
-    RECTILINEAR_SBS,
-)
+from fun_time_vr.projection import PROJECTIONS
 from fun_time_vr.reference_panel import (
     NEXT_PAGE,
     REFERENCE_WIDTH_DEG,
@@ -414,7 +408,7 @@ def test_its_main_hud_carries_the_projection_list_and_angle_bar_for_kinos_video(
         tmp_path, faked_collaborators):
     unit = _a_main_unit(tmp_path)
     controls = faked_collaborators["Funestra"].call_args.args[1]._asdict()["host_controls"]
-    unit.verbs.projection, unit.verbs.fov = EQUIRECT_180_SBS, 160.0
+    unit.verbs.projection, unit.verbs.fov = Projection.EQUIRECT_180_SBS, 160.0
 
     unit.funestra.showing = MainMode.KINO
     with_kino = controls.hud()
@@ -782,7 +776,7 @@ class TestTheMainFunestrasPass:
         unit = _a_main_unit(tmp_path)
         if wrapped:
             unit.target.ready = True
-            unit.verbs.wrap_of = lambda _video: immersive_wrap(EQUIRECT_180_SBS)
+            unit.verbs.wrap_of = lambda _video: immersive_wrap(Projection.EQUIRECT_180_SBS)
 
         unit.pump(threading.Event(), 0.0)
 
@@ -1199,7 +1193,7 @@ class _FakeMainHudTexture:
 
 class TestTheConsoleUnderTheSlot:
     def _unit(self, *, wrapped=False, showing=False, edge=HudEdge.LOWER, minimized=False):
-        projection = EQUIRECT_180_SBS if wrapped else FLAT
+        projection = Projection.EQUIRECT_180_SBS if wrapped else Projection.FLAT
         posted: list[str] = []
         main_unit = _like(_MainUnit, _AMainStandIn(
             owns_the_slot=not showing,
@@ -2065,7 +2059,7 @@ class TestArrangingTheRoom:
 
     def test_a_carry_turns_the_room_whatever_the_main_funestra_is_showing(self):
         turned = []
-        for projection in (FLAT, EQUIRECT_180_SBS):
+        for projection in (Projection.FLAT, Projection.EQUIRECT_180_SBS):
             the_room = _a_room_to_arrange(main=_a_main_funestra(MainSetup(projection=projection)))
             arranging, _arranged = self._arrange(
                 the_room, _APointer(Frame(carried=(90.0, 0.0))))
@@ -2234,10 +2228,10 @@ class _AMainStandIn(SimpleNamespace):
 @dataclass(frozen=True)
 class MainSetup:
     frame: bool = True
-    projection: object = FLAT
+    projection: object = Projection.FLAT
     showing: bool = False
     flick: bool = True
-    flick_projection: object = FLAT
+    flick_projection: object = Projection.FLAT
     video: object = None
     fov: object = None
     height: object = None
@@ -2264,13 +2258,13 @@ class TestTheMainFunestrasFrameIsWrappedAsItsOwnVideo:
 
     def _showing(self, video):
         return _a_main_funestra(MainSetup(video=video, verbs=_VerbsStandIn(
-            projection_of={self.WIDE: EQUIRECT_180_SBS, self.FLAT_VIDEO: FLAT}.get,
+            projection_of={self.WIDE: Projection.EQUIRECT_180_SBS, self.FLAT_VIDEO: Projection.FLAT}.get,
             _video=Path(video), **_NEVER_DIALED)))
 
     def test_a_vr_videos_frame_stays_round_the_viewer_while_a_flat_one_opens(self):
         (hanging,) = self._showing(self.WIDE).hangings()
 
-        assert hanging.wrap == immersive_wrap(EQUIRECT_180_SBS)
+        assert hanging.wrap == immersive_wrap(Projection.EQUIRECT_180_SBS)
 
     def test_a_flat_videos_frame_stays_on_its_screen_while_a_vr_one_opens(self):
         (hanging,) = self._showing(self.FLAT_VIDEO).hangings()
@@ -2281,7 +2275,7 @@ class TestTheMainFunestrasFrameIsWrappedAsItsOwnVideo:
 class TestDialingTheMainFunestrasWrap:
     VIDEO = "C:/videos/wide.mp4"
 
-    def _main_unit(self, *, projection=FISHEYE_180_SBS, fov=None, height=None, showing=False):
+    def _main_unit(self, *, projection=Projection.FISHEYE_180_SBS, fov=None, height=None, showing=False):
         dialed = {}
         verbs = _VerbsStandIn(
             projection_of=lambda _video: projection,
@@ -2301,11 +2295,11 @@ class TestDialingTheMainFunestrasWrap:
 
         (hanging,) = main_unit.hangings()
 
-        assert hanging.wrap == immersive_wrap(FISHEYE_180_SBS, fov_deg=140.0, height=1.2)
+        assert hanging.wrap == immersive_wrap(Projection.FISHEYE_180_SBS, fov_deg=140.0, height=1.2)
 
     def test_a_wrapped_frame_can_be_dialed_but_never_a_flat_one_or_the_360(self):
-        for projection, dialed in ((FISHEYE_180_SBS, True), (EQUIRECT_180_SBS, True),
-                                   (RECTILINEAR_SBS, True), (EQUIRECT_360, False), (FLAT, False)):
+        for projection, dialed in ((Projection.FISHEYE_180_SBS, True), (Projection.EQUIRECT_180_SBS, True),
+                                   (Projection.RECTILINEAR_SBS, True), (Projection.EQUIRECT_360, False), (Projection.FLAT, False)):
             main_unit, _ = self._main_unit(projection=projection)
 
             assert _MainUnit.can_dial_the_wrap.fget(main_unit) is dialed, projection
@@ -2340,7 +2334,7 @@ class TestDialingTheMainFunestrasWrap:
 class TestTheReadoutOfAWrappedFrame:
     VIDEO = "C:/videos/wide.mp4"
 
-    def _main_unit(self, *, projection=FISHEYE_180_SBS, fov=None, height=None, showing=False):
+    def _main_unit(self, *, projection=Projection.FISHEYE_180_SBS, fov=None, height=None, showing=False):
         return _a_main_funestra(MainSetup(video=self.VIDEO, projection=projection, fov=fov, height=height,
                             showing=showing))
 
@@ -2418,8 +2412,8 @@ class TestTheBannerOverAWrappedFrame:
 
 
 _WRAPPED_ROUND_THE_VIEWER = [
-    MainSetup(projection=EQUIRECT_180_SBS),
-    MainSetup(showing=True, flick_projection=EQUIRECT_180_SBS),
+    MainSetup(projection=Projection.EQUIRECT_180_SBS),
+    MainSetup(showing=True, flick_projection=Projection.EQUIRECT_180_SBS),
 ]
 
 
@@ -2474,10 +2468,10 @@ class TestTheMainFunestraUnderThePointer:
         assert (screen.pressable, screen.immersive) == (True, True)
 
     def test_a_wrapped_video_goes_round_the_viewer_rather_than_on_a_quad(self):
-        (wrap,) = room.what_hangs(self._units(MainSetup(projection=EQUIRECT_180_SBS)))
+        (wrap,) = room.what_hangs(self._units(MainSetup(projection=Projection.EQUIRECT_180_SBS)))
 
         assert wrap.mesh is None
-        assert wrap.wrap == immersive_wrap(EQUIRECT_180_SBS)
+        assert wrap.wrap == immersive_wrap(Projection.EQUIRECT_180_SBS)
 
     @pytest.mark.parametrize("state", [
         MainSetup(frame=False),
@@ -2557,11 +2551,11 @@ class TestGenausFrameInTheSlot:
         unit = self._unit(vr_dirs=(vr,))
 
         self._handed(unit, vr / "scene one.mp4")
-        assert unit._flick_projection[1] == EQUIRECT_180_SBS
-        assert unit.hangings()[0].wrap == immersive_wrap(EQUIRECT_180_SBS)
+        assert unit._flick_projection[1] == Projection.EQUIRECT_180_SBS
+        assert unit.hangings()[0].wrap == immersive_wrap(Projection.EQUIRECT_180_SBS)
 
         self._handed(unit, Path("C:/flicks/2D/scene two.mp4"))
-        assert unit._flick_projection[1] == FLAT
+        assert unit._flick_projection[1] == Projection.FLAT
         assert unit.hangings()[0].wrap is None
 
     def test_nothing_is_uploaded_while_the_video_has_the_slot(self):
@@ -2616,7 +2610,7 @@ class TestEveryHangingScreenIsDrawn:
         renderer = _FakeRenderer()
         session = SimpleNamespace(
             bind_eye_framebuffer=lambda _i: None, release_eye_framebuffer=lambda _i: None)
-        main_unit = _a_main_funestra(MainSetup(frame=projection is not None, projection=projection or FLAT,
+        main_unit = _a_main_funestra(MainSetup(frame=projection is not None, projection=projection or Projection.FLAT,
                                  flick=False))
         main_unit.target.texture = object()
         main_unit.screen = SimpleNamespace(ready=True, mesh=MAIN, placement=SPOTS[MAIN])
@@ -2638,7 +2632,7 @@ class TestEveryHangingScreenIsDrawn:
     def test_the_main_hud_reaches_the_eyes(self):
         assert "panel" in self._draw().screens
 
-    @pytest.mark.parametrize("projection", [None, FLAT, EQUIRECT_180_SBS])
+    @pytest.mark.parametrize("projection", [None, Projection.FLAT, Projection.EQUIRECT_180_SBS])
     def test_the_dashboard_reaches_them_whichever_video_is_in_the_slot(self, projection):
         assert "dash" in self._draw(projection=projection).screens
 
@@ -2652,14 +2646,14 @@ class TestEveryHangingScreenIsDrawn:
         stacking = Stacking()
         stacking.take(MAIN_HUD)
 
-        drawn = self._draw(projection=FLAT, stacking=stacking).screens
+        drawn = self._draw(projection=Projection.FLAT, stacking=stacking).screens
 
         assert drawn.index(DASH) < drawn.index(MAIN) < drawn.index(MAIN_HUD)
 
     def test_the_pointer_is_drawn_over_every_screen(self):
         pointing = SimpleNamespace(draw=lambda renderer, _view_proj: renderer.screens.append("pointer"))
 
-        drawn = self._draw(projection=FLAT, showing=True, pointing=pointing).screens
+        drawn = self._draw(projection=Projection.FLAT, showing=True, pointing=pointing).screens
 
         assert drawn[-1] == "pointer"
         assert drawn.count("pointer") == 1
@@ -2668,7 +2662,7 @@ class TestEveryHangingScreenIsDrawn:
         stacking = Stacking()
         stacking.take(MAIN)
 
-        drawn = self._draw(projection=EQUIRECT_180_SBS, stacking=stacking).screens
+        drawn = self._draw(projection=Projection.EQUIRECT_180_SBS, stacking=stacking).screens
 
         assert drawn[0] == "immersive"
         assert sorted(drawn[1:]) == sorted([MAIN_HUD, DASH])
@@ -2740,7 +2734,7 @@ def _a_main_hud(*, ready=True):
 
 
 def _slot(*, wrapped=False):
-    return _a_main_funestra(MainSetup(projection=EQUIRECT_180_SBS if wrapped else FLAT))
+    return _a_main_funestra(MainSetup(projection=Projection.EQUIRECT_180_SBS if wrapped else Projection.FLAT))
 
 
 @dataclass

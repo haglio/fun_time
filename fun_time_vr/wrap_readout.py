@@ -1,32 +1,22 @@
 from __future__ import annotations
 
-from .projection import (
-    EQUIRECT_180_SBS,
-    EQUIRECT_360,
-    FISHEYE_180_SBS,
-    FISHEYE_190_SBS,
-    FISHEYE_200_EQUISOLID_SBS,
-    FISHEYE_200_STEREOGRAPHIC_SBS,
-    FISHEYE_220_SBS,
-    FLAT,
-    MKX200_SBS,
-    RECTILINEAR_SBS,
-)
+from app_support.vr_projection import Projection
+
 from .wraps import Wrap
 
 READOUT_EVERY_S = 0.1
 
 _LABELS = {
-    FLAT: "Flat",
-    EQUIRECT_180_SBS: "Equirectangular",
-    FISHEYE_180_SBS: "Fisheye",
-    FISHEYE_200_STEREOGRAPHIC_SBS: "Stereographic",
-    FISHEYE_200_EQUISOLID_SBS: "Equisolid",
-    RECTILINEAR_SBS: "Rectilinear",
-    EQUIRECT_360: "360°",
-    FISHEYE_190_SBS: "Fisheye 190",
-    MKX200_SBS: "MKX200",
-    FISHEYE_220_SBS: "Fisheye 220",
+    Projection.FLAT: "Flat",
+    Projection.EQUIRECT_180_SBS: "Equirectangular",
+    Projection.FISHEYE_180_SBS: "Fisheye",
+    Projection.FISHEYE_200_STEREOGRAPHIC_SBS: "Stereographic",
+    Projection.FISHEYE_200_EQUISOLID_SBS: "Equisolid",
+    Projection.RECTILINEAR_SBS: "Rectilinear",
+    Projection.EQUIRECT_360: "360°",
+    Projection.FISHEYE_190_SBS: "Fisheye 190",
+    Projection.MKX200_SBS: "MKX200",
+    Projection.FISHEYE_220_SBS: "Fisheye 220",
 }
 
 

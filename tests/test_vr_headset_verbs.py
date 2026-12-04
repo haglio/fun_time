@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from app_support.vr_projection import Projection
 from funestra.playback import Playback
 from funestra.playback_setup import PlaybackSetup
 from funestra.testing import FakeEngine
@@ -15,13 +16,7 @@ from fun_time.media_metadata import metadata_path_for
 from fun_time_vr.frame_shape import FISHEYE_CIRCLE
 from fun_time_vr.headset_verbs import DIAL_STILL_S, TILT_STEP_DEG, HeadsetVerbs
 from fun_time_vr.layout import TILT_LIMIT_DEG
-from fun_time_vr.projection import (
-    EQUIRECT_180_SBS,
-    FISHEYE_180_SBS,
-    FLAT,
-    RECTILINEAR_SBS,
-    ProjectionMemory,
-)
+from fun_time_vr.projection import ProjectionMemory
 from fun_time_vr.wraps import immersive_wrap
 from tests.disk_looks import DiskLooks
 from tests.held_files import held_by_another_program
@@ -92,16 +87,16 @@ def test_a_verb_that_is_not_the_headsets_own_is_refused(headset):
 
 class TestTheProjectionAFrameIsWrappedIn:
     def test_it_opens_on_the_first_item_in_its_projection(self, headset):
-        assert headset.verbs.projection == EQUIRECT_180_SBS
+        assert headset.verbs.projection == Projection.EQUIRECT_180_SBS
 
     def test_the_video_before_keeps_its_projection_once_the_next_is_up(self, headset):
         one, two, _three = headset.files
 
         _step(headset)
 
-        assert headset.verbs.projection_of(str(one)) == EQUIRECT_180_SBS
-        assert headset.verbs.projection_of(str(two)) == FLAT
-        assert headset.verbs.projection == FLAT
+        assert headset.verbs.projection_of(str(one)) == Projection.EQUIRECT_180_SBS
+        assert headset.verbs.projection_of(str(two)) == Projection.FLAT
+        assert headset.verbs.projection == Projection.FLAT
 
 
 class TestLookingAtWhatIsOnScreen:
@@ -141,14 +136,14 @@ class TestLookingAtWhatIsOnScreen:
         look = _ALook([])
         headset.verbs.look_with(look)
         _step(headset, -1)
-        assert headset.verbs.projection == EQUIRECT_180_SBS
+        assert headset.verbs.projection == Projection.EQUIRECT_180_SBS
 
         look.found(FISHEYE_CIRCLE)
 
-        assert headset.verbs.projection == FISHEYE_180_SBS
+        assert headset.verbs.projection == Projection.FISHEYE_180_SBS
         _step(headset)
         _step(headset, -1)
-        assert headset.verbs.projection == FISHEYE_180_SBS
+        assert headset.verbs.projection == Projection.FISHEYE_180_SBS
         assert headset.playback.current_video == headset.files[2]
 
     def test_a_shape_found_for_a_video_no_longer_on_screen_changes_nothing(self, headset):
@@ -160,7 +155,7 @@ class TestLookingAtWhatIsOnScreen:
 
         look.found(FISHEYE_CIRCLE, video=looked_at)
 
-        assert headset.verbs.projection == EQUIRECT_180_SBS
+        assert headset.verbs.projection == Projection.EQUIRECT_180_SBS
 
     def test_the_look_is_ended_with_the_session(self, headset):
         look = _ALook([])
@@ -173,14 +168,14 @@ class TestLookingAtWhatIsOnScreen:
     def test_a_session_with_nothing_looking_still_opens_its_videos(self, headset):
         _step(headset, -1)
 
-        assert headset.verbs.projection == EQUIRECT_180_SBS
+        assert headset.verbs.projection == Projection.EQUIRECT_180_SBS
 
 
 class TestProjectionCycling:
     def test_cycle_advances_and_persists_to_the_sidecar(self, headset):
         assert headset.verbs.apply("CYCLE_PROJECTION") is True
 
-        assert headset.verbs.projection == FISHEYE_180_SBS
+        assert headset.verbs.projection == Projection.FISHEYE_180_SBS
         sidecar = headset.metadata / "VR" / "finished" / "scene one.json"
         payload = json.loads(sidecar.read_text(encoding="utf-8"))
         assert payload["vr"]["projection"] == "fisheye_180_sbs"
@@ -189,7 +184,7 @@ class TestProjectionCycling:
         headset.verbs.apply("CYCLE_PROJECTION")
         _step(headset)
         _step(headset, -1)
-        assert headset.verbs.projection == FISHEYE_180_SBS
+        assert headset.verbs.projection == Projection.FISHEYE_180_SBS
 
     def test_a_choice_holds_for_a_vr_folder_kept_away_from_the_rest_of_the_library(self, tmp_path):
         metadata = tmp_path / "local" / "videos" / "metadata"
@@ -205,7 +200,7 @@ class TestProjectionCycling:
         playback.step(-1)
         verbs.tick(now=0.0)
 
-        assert verbs.projection == FISHEYE_180_SBS
+        assert verbs.projection == Projection.FISHEYE_180_SBS
 
     def test_a_cycle_aimed_at_a_video_already_gone_from_the_screen_changes_that_ones_and_leaves_the_screen_be(
             self, headset):
@@ -222,17 +217,17 @@ class TestProjectionCycling:
     def test_cycling_back_steps_the_other_way_and_persists_too(self, headset):
         assert headset.verbs.apply("CYCLE_PROJECTION_BACK") is True
 
-        assert headset.verbs.projection == FLAT
+        assert headset.verbs.projection == Projection.FLAT
         sidecar = headset.metadata / "VR" / "finished" / "scene one.json"
         assert json.loads(sidecar.read_text(encoding="utf-8"))["vr"]["projection"] == "flat"
 
     def test_one_picked_off_the_list_is_watched_in_and_persists_too(self, headset):
-        headset.verbs.watch_in(RECTILINEAR_SBS)
+        headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
 
-        assert headset.verbs.projection == RECTILINEAR_SBS
+        assert headset.verbs.projection == Projection.RECTILINEAR_SBS
         sidecar = headset.metadata / "VR" / "finished" / "scene one.json"
         assert json.loads(sidecar.read_text(encoding="utf-8"))["vr"]["projection"] == (
-            RECTILINEAR_SBS)
+            Projection.RECTILINEAR_SBS)
 
 
 class TestDialingAWrappedFrame:
@@ -540,37 +535,37 @@ def _a_headset_playing_from_a_reorganized_library(tmp_path, *filed_under: str) -
 
 
 def test_a_vr_video_watched_in_another_projection_is_filed_under_it_once_the_headset_has_let_go_of_it(tmp_path):
-    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, f"VR/{EQUIRECT_180_SBS}")
+    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}")
     headset.verbs.tick(now=0.0)
-    headset.verbs.watch_in(RECTILINEAR_SBS)
+    headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
     still_where_it_played_from = headset.files[0].exists()
 
     headset.verbs.file_what_was_watched_by_its_projection()
 
     assert still_where_it_played_from
     assert not headset.files[0].exists()
-    assert (tmp_path / "library" / "items" / "originals" / "videos" / "VR" / RECTILINEAR_SBS
+    assert (tmp_path / "library" / "items" / "originals" / "videos" / "VR" / Projection.RECTILINEAR_SBS
             / "non_AI" / "full" / "other" / "scene 1.mp4").is_file()
 
 
 def test_a_video_stays_where_it_is_filed_when_it_was_watched_flat_or_is_not_filed_as_a_vr_video(tmp_path):
     headset = _a_headset_playing_from_a_reorganized_library(
-        tmp_path, f"VR/{EQUIRECT_180_SBS}", "2D/landscape")
+        tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}", "2D/landscape")
     headset.verbs.tick(now=0.0)
-    headset.verbs.watch_in(FLAT)
+    headset.verbs.watch_in(Projection.FLAT)
     _step(headset)
-    headset.verbs.watch_in(RECTILINEAR_SBS)
+    headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
 
     headset.verbs.file_what_was_watched_by_its_projection()
 
     assert [video.is_file() for video in headset.files] == [True, True]
-    assert not (tmp_path / "library" / "items" / "originals" / "videos" / "2D" / RECTILINEAR_SBS).exists()
-    assert not (tmp_path / "library" / "items" / "originals" / "videos" / "VR" / FLAT).exists()
+    assert not (tmp_path / "library" / "items" / "originals" / "videos" / "2D" / Projection.RECTILINEAR_SBS).exists()
+    assert not (tmp_path / "library" / "items" / "originals" / "videos" / "VR" / Projection.FLAT).exists()
 
 
 def test_a_video_in_a_library_laid_out_as_before_stays_where_it_is_whatever_it_was_watched_in(headset):
     headset.verbs.tick(now=0.0)
-    headset.verbs.watch_in(RECTILINEAR_SBS)
+    headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
 
     headset.verbs.file_what_was_watched_by_its_projection()
 
@@ -579,11 +574,11 @@ def test_a_video_in_a_library_laid_out_as_before_stays_where_it_is_whatever_it_w
 
 def test_a_video_another_program_still_holds_stays_put_and_the_rest_are_still_filed(tmp_path, caplog):
     headset = _a_headset_playing_from_a_reorganized_library(
-        tmp_path, f"VR/{EQUIRECT_180_SBS}", f"VR/{FISHEYE_180_SBS}")
+        tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}", f"VR/{Projection.FISHEYE_180_SBS}")
     headset.verbs.tick(now=0.0)
-    headset.verbs.watch_in(RECTILINEAR_SBS)
+    headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
     _step(headset)
-    headset.verbs.watch_in(RECTILINEAR_SBS)
+    headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
     held, free = headset.files
 
     with held_by_another_program(held), caplog.at_level(logging.WARNING):

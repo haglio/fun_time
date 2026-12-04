@@ -4,20 +4,10 @@ import ast
 import inspect
 from dataclasses import replace
 
+from app_support.vr_projection import Projection
+
 from fun_time_vr import wraps
-from fun_time_vr.projection import (
-    EQUIRECT_180_SBS,
-    EQUIRECT_360,
-    FISHEYE_180_SBS,
-    FISHEYE_190_SBS,
-    FISHEYE_200_EQUISOLID_SBS,
-    FISHEYE_200_STEREOGRAPHIC_SBS,
-    FISHEYE_220_SBS,
-    FLAT,
-    MKX200_SBS,
-    PROJECTIONS,
-    RECTILINEAR_SBS,
-)
+from fun_time_vr.projection import PROJECTIONS
 from fun_time_vr.wraps import (
     _CURVE_EQUIDISTANT,
     _CURVE_EQUISOLID,
@@ -28,20 +18,20 @@ from fun_time_vr.wraps import (
     immersive_wrap,
 )
 
-_FISHEYES = (FISHEYE_180_SBS, FISHEYE_190_SBS, MKX200_SBS, FISHEYE_220_SBS,
-             FISHEYE_200_STEREOGRAPHIC_SBS, FISHEYE_200_EQUISOLID_SBS)
+_FISHEYES = (Projection.FISHEYE_180_SBS, Projection.FISHEYE_190_SBS, Projection.MKX200_SBS, Projection.FISHEYE_220_SBS,
+             Projection.FISHEYE_200_STEREOGRAPHIC_SBS, Projection.FISHEYE_200_EQUISOLID_SBS)
 
 
 def test_every_projection_but_flat_wraps_the_viewer_its_own_way():
     wraps = {projection: immersive_wrap(projection)
-             for projection in PROJECTIONS if projection != FLAT}
+             for projection in PROJECTIONS if projection != Projection.FLAT}
 
     assert None not in wraps.values(), "a wrap fell back to drawing as a screen"
     assert len(set(wraps.values())) == len(wraps)
 
 
 def test_a_flat_video_draws_as_a_screen_not_a_wrap():
-    assert immersive_wrap(FLAT) is None
+    assert immersive_wrap(Projection.FLAT) is None
 
 
 def test_an_unknown_projection_falls_back_to_the_screen():
@@ -50,43 +40,43 @@ def test_an_unknown_projection_falls_back_to_the_screen():
 
 class TestAWrapDrawnAtAFieldOfViewAndHeightOfItsOwn:
     def test_a_field_of_view_replaces_the_one_a_projection_carries(self):
-        assert immersive_wrap(FISHEYE_180_SBS, fov_deg=140.0).fov_deg == 140.0
-        assert immersive_wrap(EQUIRECT_180_SBS, fov_deg=130.0).fov_deg == 130.0
+        assert immersive_wrap(Projection.FISHEYE_180_SBS, fov_deg=140.0).fov_deg == 140.0
+        assert immersive_wrap(Projection.EQUIRECT_180_SBS, fov_deg=130.0).fov_deg == 130.0
 
     def test_a_field_of_view_leaves_the_mapping_and_the_curve_as_they_were(self):
-        for projection in (EQUIRECT_180_SBS, FISHEYE_200_STEREOGRAPHIC_SBS,
-                           FISHEYE_200_EQUISOLID_SBS):
+        for projection in (Projection.EQUIRECT_180_SBS, Projection.FISHEYE_200_STEREOGRAPHIC_SBS,
+                           Projection.FISHEYE_200_EQUISOLID_SBS):
             narrowed, original = immersive_wrap(projection, fov_deg=120.0), immersive_wrap(projection)
             assert (narrowed.mode, narrowed.curve) == (original.mode, original.curve)
 
     def test_the_360_and_the_screen_take_neither_a_field_of_view_nor_a_height(self):
-        assert immersive_wrap(EQUIRECT_360, fov_deg=100.0, height=1.5) == immersive_wrap(EQUIRECT_360)
-        assert immersive_wrap(FLAT, fov_deg=100.0, height=1.5) is None
+        assert immersive_wrap(Projection.EQUIRECT_360, fov_deg=100.0, height=1.5) == immersive_wrap(Projection.EQUIRECT_360)
+        assert immersive_wrap(Projection.FLAT, fov_deg=100.0, height=1.5) is None
 
     def test_a_fisheye_is_drawn_between_forty_and_two_hundred_forty_degrees(self):
-        assert immersive_wrap(FISHEYE_180_SBS, fov_deg=1.0).fov_deg == 40.0
-        assert immersive_wrap(FISHEYE_180_SBS, fov_deg=1000.0).fov_deg == 240.0
+        assert immersive_wrap(Projection.FISHEYE_180_SBS, fov_deg=1.0).fov_deg == 40.0
+        assert immersive_wrap(Projection.FISHEYE_180_SBS, fov_deg=1000.0).fov_deg == 240.0
 
     def test_an_equirect_is_never_wider_than_the_half_sphere_it_wraps(self):
-        assert immersive_wrap(EQUIRECT_180_SBS, fov_deg=1000.0).fov_deg == 180.0
+        assert immersive_wrap(Projection.EQUIRECT_180_SBS, fov_deg=1000.0).fov_deg == 180.0
 
     def test_a_height_is_held_between_half_and_twice_the_mastered_height(self):
-        assert immersive_wrap(FISHEYE_180_SBS, height=0.1).height == 0.5
-        assert immersive_wrap(FISHEYE_180_SBS, height=10.0).height == 2.0
+        assert immersive_wrap(Projection.FISHEYE_180_SBS, height=0.1).height == 0.5
+        assert immersive_wrap(Projection.FISHEYE_180_SBS, height=10.0).height == 2.0
 
     def test_a_projection_is_drawn_at_its_mastered_height_until_given_one(self):
-        assert immersive_wrap(FISHEYE_180_SBS).height == 1.0
+        assert immersive_wrap(Projection.FISHEYE_180_SBS).height == 1.0
 
     def test_a_rectilinear_window_opens_at_a_hundred_twenty_and_stays_under_a_hundred_eighty(self):
-        assert immersive_wrap(RECTILINEAR_SBS).fov_deg == 120.0
-        assert immersive_wrap(RECTILINEAR_SBS, fov_deg=1000.0).fov_deg == 170.0
+        assert immersive_wrap(Projection.RECTILINEAR_SBS).fov_deg == 120.0
+        assert immersive_wrap(Projection.RECTILINEAR_SBS, fov_deg=1000.0).fov_deg == 170.0
 
     def test_a_projection_says_the_angles_it_can_be_drawn_between(self):
-        assert angle_limits(EQUIRECT_180_SBS) == (40.0, 180.0)
-        assert angle_limits(FISHEYE_200_EQUISOLID_SBS) == (40.0, 240.0)
-        assert angle_limits(RECTILINEAR_SBS) == (40.0, 170.0)
-        assert angle_limits(EQUIRECT_360) is None
-        assert angle_limits(FLAT) is None
+        assert angle_limits(Projection.EQUIRECT_180_SBS) == (40.0, 180.0)
+        assert angle_limits(Projection.FISHEYE_200_EQUISOLID_SBS) == (40.0, 240.0)
+        assert angle_limits(Projection.RECTILINEAR_SBS) == (40.0, 170.0)
+        assert angle_limits(Projection.EQUIRECT_360) is None
+        assert angle_limits(Projection.FLAT) is None
 
     def test_the_shader_stretches_every_wrap_but_the_360_by_its_height(self):
         assert "uniform float height;" in IMMERSIVE_FRAGMENT_SHADER
@@ -96,7 +86,7 @@ class TestAWrapDrawnAtAFieldOfViewAndHeightOfItsOwn:
 class TestTheShaderAndTheTableAreOneSource:
     def test_every_mode_id_but_the_else_arms_reaches_the_shader(self):
         modes = {immersive_wrap(projection).mode
-                 for projection in PROJECTIONS if projection != FLAT}
+                 for projection in PROJECTIONS if projection != Projection.FLAT}
         for mode in modes - {_FISHEYE_MODE}:
             assert f"mode == {mode}" in IMMERSIVE_FRAGMENT_SHADER, mode
 
@@ -107,9 +97,9 @@ class TestTheShaderAndTheTableAreOneSource:
 
     def test_every_wrap_but_the_360_has_a_field_of_view(self):
         for projection in PROJECTIONS:
-            if projection not in (FLAT, EQUIRECT_360):
+            if projection not in (Projection.FLAT, Projection.EQUIRECT_360):
                 assert immersive_wrap(projection).fov_deg, projection
-        assert not immersive_wrap(EQUIRECT_360).fov_deg
+        assert not immersive_wrap(Projection.EQUIRECT_360).fov_deg
 
     def test_the_shader_is_handed_the_angle_and_holds_none_of_its_own(self):
         assert "uniform float fov_half;" in IMMERSIVE_FRAGMENT_SHADER
@@ -136,18 +126,18 @@ class TestTheShaderAndTheTableAreOneSource:
 
 class TestTheFisheyeCurvesBesideTheAngle:
     _CURVES_MASTERING_TOOLS_LIST_BESIDE_EQUIDISTANT = (
-        FISHEYE_200_STEREOGRAPHIC_SBS, FISHEYE_200_EQUISOLID_SBS)
+        Projection.FISHEYE_200_STEREOGRAPHIC_SBS, Projection.FISHEYE_200_EQUISOLID_SBS)
 
     def test_mkx200_on_another_curve_differs_in_nothing_but_the_curve(self):
-        on_the_plain_curve_its_maker_corrects_against = immersive_wrap(MKX200_SBS)
+        on_the_plain_curve_its_maker_corrects_against = immersive_wrap(Projection.MKX200_SBS)
         for projection in self._CURVES_MASTERING_TOOLS_LIST_BESIDE_EQUIDISTANT:
             assert (replace(immersive_wrap(projection), curve=_CURVE_EQUIDISTANT)
                     == on_the_plain_curve_its_maker_corrects_against), projection
 
     def test_each_entry_is_marked_for_the_curve_it_draws(self):
-        assert immersive_wrap(MKX200_SBS).curve == _CURVE_EQUIDISTANT
-        assert immersive_wrap(FISHEYE_200_STEREOGRAPHIC_SBS).curve == _CURVE_STEREOGRAPHIC
-        assert immersive_wrap(FISHEYE_200_EQUISOLID_SBS).curve == _CURVE_EQUISOLID
+        assert immersive_wrap(Projection.MKX200_SBS).curve == _CURVE_EQUIDISTANT
+        assert immersive_wrap(Projection.FISHEYE_200_STEREOGRAPHIC_SBS).curve == _CURVE_STEREOGRAPHIC
+        assert immersive_wrap(Projection.FISHEYE_200_EQUISOLID_SBS).curve == _CURVE_EQUISOLID
 
     def test_the_shader_computes_the_curves_the_optics_define(self):
         assert "uniform int curve;" in IMMERSIVE_FRAGMENT_SHADER

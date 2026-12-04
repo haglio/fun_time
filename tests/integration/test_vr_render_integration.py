@@ -7,18 +7,11 @@ import sys
 import glfw
 import numpy as np
 import pytest
+from app_support.vr_projection import Projection
 from OpenGL import GL
 
 from fun_time_vr.gl_contexts import hidden_gl_window
 from fun_time_vr.matrices import Fov, fov_to_projection_matrix
-from fun_time_vr.projection import (
-    EQUIRECT_180_SBS,
-    FISHEYE_180_SBS,
-    FISHEYE_200_EQUISOLID_SBS,
-    FISHEYE_200_STEREOGRAPHIC_SBS,
-    MKX200_SBS,
-    RECTILINEAR_SBS,
-)
 from fun_time_vr.render import FrameTexture, RenderTarget, SceneRenderer
 from fun_time_vr.texture_rows import rows_changed
 from fun_time_vr.wraps import immersive_wrap
@@ -38,9 +31,9 @@ AT_LEAST_THIS_DIFFERENT = 0.02
 EDGE_BAND = 0.03
 
 RADIUS_READ_AT = {
-    MKX200_SBS: lambda off_axis: off_axis / math.radians(100),
-    FISHEYE_200_STEREOGRAPHIC_SBS: lambda off_axis: np.tan(off_axis / 2) / math.tan(math.radians(50)),
-    FISHEYE_200_EQUISOLID_SBS: lambda off_axis: np.sin(off_axis / 2) / math.sin(math.radians(50)),
+    Projection.MKX200_SBS: lambda off_axis: off_axis / math.radians(100),
+    Projection.FISHEYE_200_STEREOGRAPHIC_SBS: lambda off_axis: np.tan(off_axis / 2) / math.tan(math.radians(50)),
+    Projection.FISHEYE_200_EQUISOLID_SBS: lambda off_axis: np.sin(off_axis / 2) / math.sin(math.radians(50)),
 }
 
 
@@ -179,28 +172,28 @@ def test_the_three_curves_draw_three_different_frames(renderer):
 @pytest.mark.parametrize("fov_deg", [180.0, 130.0])
 def test_an_equirect_reads_the_frame_across_the_angle_it_is_given(renderer, fov_deg):
     _the_coordinates_it_reads_are_where_it_should(
-        renderer, immersive_wrap(EQUIRECT_180_SBS, fov_deg=fov_deg),
+        renderer, immersive_wrap(Projection.EQUIRECT_180_SBS, fov_deg=fov_deg),
         _where_in_the_eye_an_equirect_reads(fov_deg))
 
 
 @pytest.mark.parametrize("fov_deg", [120.0, 90.0])
 def test_a_rectilinear_window_reads_the_frame_across_the_angle_it_is_given(renderer, fov_deg):
     _the_coordinates_it_reads_are_where_it_should(
-        renderer, immersive_wrap(RECTILINEAR_SBS, fov_deg=fov_deg),
+        renderer, immersive_wrap(Projection.RECTILINEAR_SBS, fov_deg=fov_deg),
         _where_in_the_eye_a_rectilinear_reads(fov_deg))
 
 
 @pytest.mark.parametrize("fov_deg", [190.0, 140.0])
 def test_a_fisheye_reads_the_frame_out_to_the_angle_it_is_given_and_past_its_circle(renderer, fov_deg):
     _the_coordinates_it_reads_are_where_it_should(
-        renderer, immersive_wrap(FISHEYE_180_SBS, fov_deg=fov_deg),
+        renderer, immersive_wrap(Projection.FISHEYE_180_SBS, fov_deg=fov_deg),
         _where_in_the_eye_a_fisheye_reads(fov_deg))
 
 
 @pytest.mark.parametrize(("projection", "reads"), [
-    (EQUIRECT_180_SBS, _where_in_the_eye_an_equirect_reads(180.0)),
-    (RECTILINEAR_SBS, _where_in_the_eye_a_rectilinear_reads(120.0)),
-    (FISHEYE_180_SBS, _where_in_the_eye_a_fisheye_reads(180.0)),
+    (Projection.EQUIRECT_180_SBS, _where_in_the_eye_an_equirect_reads(180.0)),
+    (Projection.RECTILINEAR_SBS, _where_in_the_eye_a_rectilinear_reads(120.0)),
+    (Projection.FISHEYE_180_SBS, _where_in_the_eye_a_fisheye_reads(180.0)),
 ], ids=["equirect", "rectilinear", "fisheye"])
 def test_a_height_stretches_the_frame_about_its_middle(renderer, projection, reads):
     _the_coordinates_it_reads_are_where_it_should(

@@ -7,7 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from app_support.vr_videos import VR_FILENAME_TOKENS, is_vr_video
+from app_support import vr_projection
+from app_support.vr_projection import Projection
+from app_support.vr_videos import is_vr_video
 
 from fun_time.media_metadata import load_metadata, metadata_path_for, recorded_for
 
@@ -15,42 +17,16 @@ from .frame_shape import FISHEYE_CIRCLE
 
 logger = logging.getLogger(__name__)
 
-FLAT = "flat"
-EQUIRECT_180_SBS = "equirect_180_sbs"
-FISHEYE_180_SBS = "fisheye_180_sbs"
-FISHEYE_190_SBS = "fisheye_190_sbs"
-MKX200_SBS = "mkx200_sbs"
-FISHEYE_220_SBS = "fisheye_220_sbs"
-FISHEYE_200_STEREOGRAPHIC_SBS = "fisheye_200_stereographic_sbs"
-FISHEYE_200_EQUISOLID_SBS = "fisheye_200_equisolid_sbs"
-RECTILINEAR_SBS = "rectilinear_sbs"
-EQUIRECT_360 = "equirect_360"
-
-PROJECTIONS: tuple[str, ...] = (
-    FLAT,
-    EQUIRECT_180_SBS,
-    FISHEYE_180_SBS,
-    FISHEYE_200_STEREOGRAPHIC_SBS,
-    FISHEYE_200_EQUISOLID_SBS,
-    RECTILINEAR_SBS,
-    EQUIRECT_360,
-)
-NAMED_PROJECTIONS: tuple[str, ...] = (*PROJECTIONS, FISHEYE_190_SBS, MKX200_SBS, FISHEYE_220_SBS)
-
-_HINT_PROJECTIONS: dict[str, str] = {
-    "mkx200": MKX200_SBS,
-    "fisheye": FISHEYE_190_SBS,
-    "rf52": FISHEYE_190_SBS,
-    "_360": EQUIRECT_360,
-    "_180": EQUIRECT_180_SBS,
-    "180_": EQUIRECT_180_SBS,
-}
-_FILENAME_HINTS: tuple[tuple[str, str], ...] = tuple(
-    (token, _HINT_PROJECTIONS[token]) for token in VR_FILENAME_TOKENS
+PROJECTIONS: tuple[Projection, ...] = (
+    Projection.FLAT,
+    Projection.EQUIRECT_180_SBS,
+    Projection.FISHEYE_180_SBS,
+    Projection.FISHEYE_200_STEREOGRAPHIC_SBS,
+    Projection.FISHEYE_200_EQUISOLID_SBS,
+    Projection.RECTILINEAR_SBS,
+    Projection.EQUIRECT_360,
 )
 
-_SIDECAR_BLOCK = "vr"
-_PROJECTION_FIELD = "projection"
 _SHAPE_FIELD = "picture"
 _FOV_FIELD = "fov"
 _HEIGHT_FIELD = "height"
@@ -63,13 +39,10 @@ def _positive_number(value: object) -> float | None:
 
 
 def default_projection(video_path: str, vr_dirs: Sequence[Path | str]) -> str:
-    name = Path(video_path).name.lower()
-    for token, projection in _FILENAME_HINTS:
-        if token in name:
-            return projection
-    if is_vr_video(video_path, vr_dirs):
-        return EQUIRECT_180_SBS
-    return FLAT
+    named = vr_projection.named_in(Path(video_path).name)
+    if named:
+        return named
+    return Projection.EQUIRECT_180_SBS if is_vr_video(video_path, vr_dirs) else Projection.FLAT
 
 
 def _stepped(current: str, step: int) -> str:
@@ -95,13 +68,15 @@ class KeptForAVideo:
     record: dict
 
     def _kept(self, field: str) -> object:
-        block = self.record.get(_SIDECAR_BLOCK)
+        block = self.record.get(vr_projection.RECORDED_UNDER)
         return block.get(field) if isinstance(block, dict) else None
 
     @property
     def saved(self) -> str | None:
-        value = self._kept(_PROJECTION_FIELD)
-        return value if value in NAMED_PROJECTIONS else None
+        chosen = vr_projection.chosen_in(self.record)
+        if chosen:
+            return chosen
+        return Projection.FLAT if self._kept(vr_projection.CHOSEN) == Projection.FLAT else None
 
     @property
     def saved_fov(self) -> float | None:
@@ -115,12 +90,12 @@ class KeptForAVideo:
         if self.saved:
             return self.saved
         named = default_projection(self.video_path, self.vr_dirs)
-        if named == EQUIRECT_180_SBS and self._kept(_SHAPE_FIELD) == FISHEYE_CIRCLE:
-            return FISHEYE_180_SBS
+        if named == Projection.EQUIRECT_180_SBS and self._kept(_SHAPE_FIELD) == FISHEYE_CIRCLE:
+            return Projection.FISHEYE_180_SBS
         return named
 
     def wants_a_look(self) -> bool:
-        return (default_projection(self.video_path, self.vr_dirs) == EQUIRECT_180_SBS
+        return (default_projection(self.video_path, self.vr_dirs) == Projection.EQUIRECT_180_SBS
                 and not self.saved and not self._kept(_SHAPE_FIELD))
 
 
@@ -140,7 +115,7 @@ class ProjectionMemory:
         return self.kept_for(video_path).saved
 
     def save(self, video_path: str, projection: str) -> bool:
-        return self._keep(video_path, _PROJECTION_FIELD, projection)
+        return self._keep(video_path, vr_projection.CHOSEN, projection)
 
     def saved_fov(self, video_path: str) -> float | None:
         return self.kept_for(video_path).saved_fov
@@ -166,7 +141,7 @@ class ProjectionMemory:
             logger.info("No sidecar path for %s; its %s is not remembered", video_path, field)
             return False
         payload = load_metadata(sidecar)
-        payload.setdefault(_SIDECAR_BLOCK, {})[field] = value
+        payload.setdefault(vr_projection.RECORDED_UNDER, {})[field] = value
         try:
             sidecar.parent.mkdir(parents=True, exist_ok=True)
             sidecar.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
