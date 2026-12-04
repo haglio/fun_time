@@ -15,7 +15,7 @@ from fun_time.satellite_control import read_satellite_status
 from fun_time.shared_state import SatelliteState
 from fun_time.windows_bridge_startup import reap_orphaned_satellites
 
-from .integration_support import let_seconds_pass, published_status
+from .integration_support import let_seconds_pass, paused_position, published_status
 from .lone_satellite import LoneSatellite, a_lone_satellite, library_videos_of
 
 pytestmark = [
@@ -48,7 +48,7 @@ def test_native_satellite_plays_and_obeys_commands():
         satellite.paused.write_text("1", encoding="utf-8")
         satellite.wait_for(lambda: read_satellite_status(satellite.status).paused,
                            desc="the satellite to report paused")
-        pos_a = published_status(read_satellite_status, satellite.status).position_ms
+        pos_a = paused_position(read_satellite_status, satellite.status)
         let_seconds_pass(1.2)
         pos_b = published_status(read_satellite_status, satellite.status).position_ms
         assert pos_b == pos_a, f"paused satellite kept playing ({pos_a} -> {pos_b})"

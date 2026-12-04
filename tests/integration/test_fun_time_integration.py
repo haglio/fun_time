@@ -46,6 +46,7 @@ from .integration_support import (
     build_integration_config,
     build_integration_temp_root,
     let_seconds_pass,
+    paused_position,
     published_status,
     seen_within,
     senders,
@@ -388,7 +389,7 @@ def test_fun_time_omnipause_freezes_the_satellites(
         lambda: read_satellite_status(landscape_status).paused,
         description="Landscape satellite to report paused under OmniPause",
     )
-    pos_a = published_status(read_satellite_status, portrait_status).position_ms
+    pos_a = paused_position(read_satellite_status, portrait_status)
     let_seconds_pass(1.2)
     pos_b = published_status(read_satellite_status, portrait_status).position_ms
     assert pos_b == pos_a, f"paused satellite kept playing ({pos_a} -> {pos_b})"
