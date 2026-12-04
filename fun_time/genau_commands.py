@@ -75,6 +75,17 @@ def _numeric(keyword: str, command: Command, state: BridgeState, config: BridgeC
     return _forward_to_genau(f"{keyword} {command.argument}", state, config, _target_path)
 
 
+def robot_hand_speed_step(way: str, state: BridgeState, config: BridgeConfig,
+                          target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    verb = _THE_MOTION_READOUTS_OWN_PLUS_AND_MINUS[f"robot_hand_speed_{way}"]
+    return _forward_to_genau(verb, state, config, target_path)
+
+
+def robot_hand_speed_at(command: Command, state: BridgeState, config: BridgeConfig,
+                        target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    return _numeric(_NUMERIC_COMMANDS["robot_hand_speed"], command, state, config, target_path)
+
+
 HANDLERS: dict[str, Handler] = {
     **{cmd: partial(_forward_to_genau, verb) for cmd, verb in _SENT_TO_THE_HAND_IN_EITHER_MODE.items()},
     TRASH_FLICK: _send_genaus_flick_to_trash,

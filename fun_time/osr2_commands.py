@@ -104,18 +104,18 @@ def _the_robot_hand_drives(state: BridgeState, config: BridgeConfig) -> bool:
     return osr2 is Osr2State.ROBOT_HAND
 
 
-def _osr2_speed_step(robot_hand_command: str, state: BridgeState, config: BridgeConfig,
+def _osr2_speed_step(way: str, state: BridgeState, config: BridgeConfig,
                      target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     if not _the_robot_hand_drives(state, config):
         return ignored(state, WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING)
-    return genau_commands.HANDLERS[robot_hand_command](state, config, target_path)
+    return genau_commands.robot_hand_speed_step(way, state, config, target_path)
 
 
 def _osr2_speed_at(command: Command, state: BridgeState, config: BridgeConfig,
                    target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     if not _the_robot_hand_drives(state, config):
         return ignored(state, WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING)
-    return genau_commands.VALUED["robot_hand_speed"](command, state, config, target_path)
+    return genau_commands.robot_hand_speed_at(command, state, config, target_path)
 
 
 def robot_hand_hold(control: str, state: BridgeState, config: BridgeConfig,
@@ -152,7 +152,7 @@ HANDLERS: dict[str, Handler] = {
     OSR2_CONTROL_BUTTONS[OSR2_PARKED]: partial(robot_hand_hold, OSR2_PARKED),
     OSR2_CONTROL_BUTTONS[OSR2_DRIVING]: _robot_hand_release,
     **{cmd: partial(_take_the_osr2, funestra) for cmd, funestra in TAKE_OSR2_COMMANDS.items()},
-    **{f"{OSR2_SPEED}_{way}": partial(_osr2_speed_step, f"robot_hand_speed_{way}")
+    **{f"{OSR2_SPEED}_{way}": partial(_osr2_speed_step, way)
        for way in ("up", "down")},
 }
 
