@@ -847,6 +847,18 @@ class TestTheMainFunestrasPass:
 
         assert closed == ["verbs", "funestra"]
 
+    def test_what_was_watched_is_filed_by_its_projection_only_once_nothing_of_the_headsets_holds_a_video(
+            self, tmp_path, a_fake_engine):
+        unit = _a_main_unit(tmp_path)
+        done: list[str] = []
+        unit.video.close = partial(done.append, "video closed")
+        unit.funestra.close = partial(done.append, "funestra closed")
+        unit.verbs.file_what_was_watched_by_its_projection = partial(done.append, "filed")
+
+        unit.close()
+
+        assert done == ["video closed", "funestra closed", "filed"]
+
 
 class TestAQuadAtItsCopiedSize:
     def _unit(self, *, shown, size=(640, 360)):
