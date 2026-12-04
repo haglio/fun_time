@@ -282,8 +282,9 @@ class FunTimeIntegrationSession:
 
 
     @property
-    def trash_dir(self) -> Path:
-        return self.config.paths.trash_dir
+    def kinos_trash(self) -> Path:
+        with on_the_runs_settings(self.config.config_path):
+            return kino_folder.trash_folder_in(kino_folder.kino_dir())
 
     def read_main_funestra_status(self) -> MainFunestraStatus:
         return published_status(read_main_funestra_status, self.config.main_funestra.status_file)

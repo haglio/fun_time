@@ -196,7 +196,6 @@ def build_bridge_config_from_manifest(
         main_list_builds=BuildsOffTheLoop(),
         portrait=manifest.portrait,
         landscape=manifest.landscape,
-        trash_dir=Path(manifest.media.trash_dir),
         state_dir=Path(commands.state_dir),
         loopback_port=manifest.loopback_port,
         main_sources=manifest.media.main_funestra_library_sources,

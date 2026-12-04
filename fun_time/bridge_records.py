@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 class BridgeConfig:
     portrait: SatelliteChannel
     landscape: SatelliteChannel
-    trash_dir: Path
     state_dir: Path
     main_sources: str
     broker_mode_file: Path

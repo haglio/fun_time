@@ -288,7 +288,7 @@ class TestTheVrVideosFolder:
 
 
 class TestKinosFolder:
-    def test_the_satellites_play_and_trash_into_the_kino_folder_all_of_haglio_shares(
+    def test_the_satellites_play_from_the_kino_folder_all_of_haglio_shares(
             self, cfg_path: Path, tmp_path: Path, monkeypatch):
         kino = tmp_path / "kino"
         settings = tmp_path / "kino_settings.json"
@@ -297,15 +297,13 @@ class TestKinosFolder:
 
         cfg = load_config(cfg_path)
 
-        assert (cfg.paths.portrait_dirs, cfg.paths.landscape_dirs, cfg.paths.trash_dir) == (
-            (kino / "2D" / "AI" / "portrait",), (kino / "2D" / "AI" / "landscape",), kino / "trash")
+        assert (cfg.paths.portrait_dirs, cfg.paths.landscape_dirs) == (
+            (kino / "2D" / "AI" / "portrait",), (kino / "2D" / "AI" / "landscape",))
 
     def test_folders_left_in_the_config_file_are_not_where_kino_is(self, cfg_factory, tmp_path: Path):
-        cfg = load_config(cfg_factory({"paths": {
-            "portrait_dirs": [str(tmp_path / "old portrait")], "trash_dir": str(tmp_path / "old trash")}}))
+        cfg = load_config(cfg_factory({"paths": {"portrait_dirs": [str(tmp_path / "old portrait")]}}))
 
         assert tmp_path / "old portrait" not in cfg.paths.portrait_dirs
-        assert cfg.paths.trash_dir != tmp_path / "old trash"
 
 
 class TestGenausFolders:

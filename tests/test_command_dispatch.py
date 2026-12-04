@@ -60,12 +60,9 @@ from tests.made_up_genau import the_flicks_are_called_pips
 def _make_config(tmp_path: Path, *, vr_main_funestra: bool = False) -> BridgeConfig:
     state_dir = tmp_path / "state"
     state_dir.mkdir(parents=True, exist_ok=True)
-    trash_dir = tmp_path / "trash"
-    trash_dir.mkdir(exist_ok=True)
     return made_up_bridge_config(
         state_dir,
         vr_main_funestra=vr_main_funestra,
-        trash_dir=trash_dir,
         main_sources=str(tmp_path / "primary"),
         broker_cmd_file=state_dir / "broker_cmd.txt",
     )

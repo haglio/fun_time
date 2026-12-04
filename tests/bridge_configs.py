@@ -11,7 +11,6 @@ def made_up_bridge_config(state_dir: Path, **overrides) -> BridgeConfig:
     settings = {
         "portrait": SatelliteChannel.in_state_dir(state_dir, FunTimeFunestra.PORTRAIT),
         "landscape": SatelliteChannel.in_state_dir(state_dir, FunTimeFunestra.LANDSCAPE),
-        "trash_dir": state_dir / "trash",
         "state_dir": state_dir,
         "main_sources": "",
         "broker_mode_file": state_dir / "broker_mode.txt",
