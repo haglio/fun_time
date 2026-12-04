@@ -58,6 +58,15 @@ def test_a_clip_s_column_is_its_full_video_then_the_other_clips_from_it(tmp_path
     assert kino_nav_map(library.nav, library.hers, full=library.nav.full_vid_of(library.hers)).column == (library.full, library.elsewhere)
 
 
+def test_a_clip_s_map_names_its_full_video_and_a_full_video_s_map_names_none(tmp_path):
+    library = _Library(tmp_path)
+
+    clip_map = kino_nav_map(library.nav, library.hers, full=library.nav.full_vid_of(library.hers))
+    full_map = kino_nav_map(library.nav, library.full, full=library.nav.full_vid_of(library.full))
+
+    assert (clip_map.full, full_map.full) == (library.full, None)
+
+
 def test_a_full_video_stands_alone_in_its_row_over_the_clips_from_it(tmp_path):
     library = _Library(tmp_path)
 

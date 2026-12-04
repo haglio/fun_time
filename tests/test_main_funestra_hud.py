@@ -301,6 +301,11 @@ class TestKinosNavMap:
         assert model.actions == (HudCell(path=str(_FULL), thumb="full.png"),)
         assert model.playing == ("seed", 0)
 
+    def test_the_full_video_in_the_column_is_labeled_full_video_and_the_clips_beside_it_are_not(self):
+        model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,), column=(_FULL, _CLIP_TWO), full=_FULL))
+
+        assert [cell.label for cell in model.actions] == ["Full video", ""]
+
     def test_the_map_takes_over_from_the_compilation_and_full_scene_buttons(self):
         model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)))
 

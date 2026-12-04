@@ -123,8 +123,11 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
     )
 
 
-def _cell(video: Path, picture_of: Callable[[Path], str]) -> HudCell:
-    return HudCell(path=str(video), thumb=picture_of(video))
+FULL_VIDEO = "Full video"
+
+
+def _cell(video: Path, picture_of: Callable[[Path], str], *, label: str = "") -> HudCell:
+    return HudCell(path=str(video), thumb=picture_of(video), label=label)
 
 
 def _next_up(coming: str, picture_of: Callable[[Path], str]) -> HudCell | None:
@@ -142,7 +145,8 @@ def _kinos_nav_map(main_funestra: MainFunestraStatus, picture_of: Callable[[Path
         "current_action": compilation_name(shown.compilation) if shown.compilation else "",
         "corner": _cell(shown.row[0], picture_of),
         "seeds": tuple(_cell(video, picture_of) for video in shown.row[1:]),
-        "actions": tuple(_cell(video, picture_of) for video in shown.column),
+        "actions": tuple(_cell(video, picture_of, label=FULL_VIDEO if video == shown.full else "")
+                         for video in shown.column),
         "playing": ("corner", 0) if shown.at == 0 else ("seed", shown.at - 1),
         "active_loop": main_funestra.loop,
         "next_up": _next_up(main_funestra.coming, picture_of),
