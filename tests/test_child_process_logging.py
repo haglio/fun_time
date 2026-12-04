@@ -39,7 +39,7 @@ def _entry_point(module_name: str) -> ModuleType:
 def _run_its_logging_step(module: ModuleType, tmp_path) -> None:
     step = getattr(module, THE_ONE_NAME_A_NEW_ENTRY_POINT_COPIES)
     config = SimpleNamespace(log_file=lambda name: tmp_path / f"{name}.log")
-    takes_a_config = bool(inspect.signature(step).parameters)
+    takes_a_config = any(asked.default is asked.empty for asked in inspect.signature(step).parameters.values())
     logger: logging.Logger = step(config) if takes_a_config else step()
 
     for handler in list(logger.handlers):
