@@ -6,9 +6,10 @@ import threading
 from pathlib import Path
 
 import pytest
-from shared_ui.message_shape import HEARD_MARK, answering_what_he_said
+from shared_ui.message_shape import HEARD_MARK, answering_his_command, answering_what_he_said
 
 from fun_time.event_log import (
+    FAVORITE,
     LEVEL_NAMES,
     MESSAGE,
     SOURCES,
@@ -131,6 +132,21 @@ class TestNotice:
 
         answered, pressed = read_events(log_path)[0]
         assert (answered.mark, pressed.mark) == (HEARD_MARK, "")
+
+    def test_while_his_command_is_answered_only_his_words_and_what_went_wrong_are_shown(
+            self, log_path: Path):
+        logger = _logger(log_path, "test.event_log.his_command")
+
+        with answering_his_command():
+            logger.info("Dispatching command: robot_hand_unpark")
+            flash_message(logger, "OSR2 on", source="main")
+            flash_message(logger, "Favorited", source="main", level=FAVORITE)
+            flash_message(logger, "the OSR2 is not connected", source="main",
+                          level=logging.WARNING)
+            flash_message(logger, "unpark", source="main", his_words=True)
+
+        assert [record.message for record in read_events(log_path)[0]] == [
+            "Dispatching command: robot_hand_unpark", "the OSR2 is not connected", "unpark"]
 
     def test_a_message_with_no_drawing_writes_no_mark_at_all(self, log_path: Path):
         logger = _logger(log_path, "test.event_log.unmarked")
@@ -272,6 +288,24 @@ class TestQueuedEventLog:
         answered, pressed = read_events(log_path)[0]
         assert (answered.message, answered.mark, pressed.mark) == ("next", HEARD_MARK, "")
 
+
+
+    def test_an_answer_to_his_command_is_left_out_on_the_logging_thread(self, log_path: Path):
+        queued = QueuedEventLog(writer=EventLogHandler(log_path))
+        logger = logging.getLogger("test.event_log.queued_his_command")
+        logger.handlers.clear()
+        logger.propagate = False
+        logger.setLevel(logging.DEBUG)
+        logger.addHandler(queued)
+        try:
+            with answering_his_command():
+                flash_message(logger, "OSR2 on", source="main")
+                flash_message(logger, "unpark", source="main", his_words=True)
+            queued.flush()
+        finally:
+            queued.close()
+
+        assert [record.message for record in read_events(log_path)[0]] == ["unpark"]
 
 
 class TestTheWakeAfterAnAnnouncement:

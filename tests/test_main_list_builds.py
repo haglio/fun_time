@@ -7,7 +7,9 @@ from dataclasses import replace
 
 from app_support.threading_utils import wait_until
 from funestra.modes import LengthMode
+from shared_ui.message_shape import answering_his_command
 
+from fun_time.event_log import EventLogHandler, read_events
 from fun_time.main_list import MainList, MainListSettings
 from fun_time.main_list_builds import BuildsOffTheLoop, MainListBuild
 
@@ -83,6 +85,28 @@ def test_a_press_that_leaves_videos_says_what_it_asked_for(tmp_path, caplog):
 
     assert [record.getMessage() for record in caplog.records
             if record.levelno >= logging.INFO] == ["Clips + Full"]
+
+
+def test_a_build_his_command_asked_for_adds_nothing_to_his_words_from_any_thread(
+        tmp_path, caplog):
+    library = tmp_path / "library"
+    library.mkdir()
+    (library / "scene one.mp4").write_text("x", encoding="utf-8")
+    with answering_his_command():
+        build = _main_list_build(tmp_path, MainListSettings(), says="Clips + Full")
+    events = tmp_path / "event_log.jsonl"
+    handler = EventLogHandler(events)
+    logger = logging.getLogger("fun_time.main_list_builds")
+    logger.addHandler(handler)
+    try:
+        with caplog.at_level(logging.INFO, logger=logger.name):
+            worker = threading.Thread(target=build.run)
+            worker.start()
+            worker.join()
+    finally:
+        logger.removeHandler(handler)
+
+    assert read_events(events)[0] == []
 
 
 def test_a_press_that_leaves_no_video_says_only_that(tmp_path, caplog):

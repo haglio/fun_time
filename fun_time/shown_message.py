@@ -4,8 +4,7 @@ from dataclasses import dataclass
 
 from shared_ui.message_shape import INFO, time_to_read_ms
 
-from fun_time.event_log import EventRecord
-from fun_time.level_colors import message_kind
+from fun_time.event_log import EventRecord, message_kind
 
 
 @dataclass(frozen=True)

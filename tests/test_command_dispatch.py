@@ -1908,7 +1908,7 @@ def test_a_length_press_hands_the_rebuild_what_it_left_to_say(tmp_path):
     state, ops = dispatch_command("main_funestra_length_clips", _make_state(), config)
 
     assert builds.asked[-1].says == "Clips only"
-    assert ops == [WindowOp(op=Op.NARROWING_ANSWERS)]
+    assert ops == []
 
     dispatch_command("main_funestra_length_mixed", state, config)
 
@@ -1923,7 +1923,7 @@ def test_an_orientation_press_narrows_the_main_funestras_list_and_says_so(tmp_pa
     assert (state.main_plays_portrait, state.main_plays_landscape) == (True, False)
     assert builds.asked[-1].settings.plays_landscape is False
     assert builds.asked[-1].says == "Portrait only"
-    assert ops == [WindowOp(op=Op.NARROWING_ANSWERS)]
+    assert ops == []
 
 
 def test_an_orientation_press_in_genau_mode_tells_genau_on_the_main_funestras_channel(tmp_path):
@@ -1937,7 +1937,7 @@ def test_an_orientation_press_in_genau_mode_tells_genau_on_the_main_funestras_ch
     assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == [
         "SET_GENAU_ORIENTATIONS landscape"]
     assert builds.asked == []
-    assert ops == [WindowOp(op=Op.NARROWING_ANSWERS)]
+    assert ops == []
 
 
 def test_neither_orientation_holds_genaus_flick_as_neither_shape_does(tmp_path, monkeypatch):
@@ -1975,7 +1975,7 @@ def test_a_shape_press_narrows_the_browse_and_rebuilds_the_playlist(tmp_path):
     assert (state.main_plays_vr, state.main_plays_flat) == (True, False)
     assert builds.asked[-1].settings.plays_flat is False
     assert builds.asked[-1].says == "VR only"
-    assert ops == [WindowOp(op=Op.NARROWING_ANSWERS)]
+    assert ops == []
 
 
 def test_a_narrowing_carries_on_from_the_video_on_screen(tmp_path):
@@ -2049,7 +2049,7 @@ def test_a_shape_press_in_genau_mode_narrows_genaus_flicks(tmp_path):
     assert (state.main_plays_vr, state.main_plays_flat) == (True, True)
     assert config.genau.cmd_file.read_text(encoding="utf-8").splitlines() == ["SHAPES vr"]
     assert builds.asked == []
-    assert ops == [WindowOp(op=Op.NARROWING_ANSWERS)]
+    assert ops == []
 
 
 def test_putting_genaus_other_shape_back_asks_it_for_both(tmp_path):
@@ -2060,7 +2060,7 @@ def test_putting_genaus_other_shape_back_asks_it_for_both(tmp_path):
 
     assert (state.genau_plays_vr, state.genau_plays_flat) == (True, True)
     assert config.genau.cmd_file.read_text(encoding="utf-8").splitlines() == ["SHAPES vr flat"]
-    assert ops == [WindowOp(op=Op.NARROWING_ANSWERS)]
+    assert ops == []
 
 
 def test_neither_of_genaus_shapes_holds_its_flick(tmp_path, monkeypatch):

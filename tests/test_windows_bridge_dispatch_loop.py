@@ -6,6 +6,7 @@ import logging
 import socket
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -25,6 +26,7 @@ from funestra.playlist import PlaylistItem, write_playlist
 from funestra.satellite_hud import HudModel, hud_text, parse_hud
 from funestra.status import StatusWriter
 from funestra.video_groups import normalize_path_key
+from shared_ui.message_shape import shows_beside_his_words
 from voice_core.commands import Recognition
 from voice_core.listening import Heard
 
@@ -43,6 +45,7 @@ from fun_time.dashboard_actions import (
 )
 from fun_time.dashboard_runtime import load_dashboard_snapshot
 from fun_time.dispatch_loop_setup import Publishing, SessionStart
+from fun_time.event_log import MESSAGE, message_kind
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.fun_time_windows import (
     MAIN_BLANK_SETTLE_S,
@@ -1008,8 +1011,7 @@ class TestDispatchLoopRunner:
         flashed = []
 
         with patch("fun_time.command_answering.flash_message",
-                   side_effect=lambda _log, msg, *, source, level=25: flashed.append(
-                       (msg, source, level))):
+                   side_effect=_what_shows_on_screen(flashed)):
             runner.tick()
 
         assert flashed == [("Nothing to accept", "system", logging.WARNING)]
@@ -1049,6 +1051,13 @@ class TestABareLineInTheHostedAppsWords:
             encoding="utf-8").split("\n")[0] == "SAY:populate on"
 
 
+def _what_shows_on_screen(flashed: list) -> Callable[..., None]:
+    def flash(_log, message, *, source, level=MESSAGE, mark="", his_words=False):
+        if level < MESSAGE or his_words or shows_beside_his_words(message_kind(level)):
+            flashed.append((message, source, level))
+    return flash
+
+
 class TestWhatASpokenCommandFlashes:
     @staticmethod
     def _flashed(tmp_path, line, ops=(), **state):
@@ -1059,8 +1068,7 @@ class TestWhatASpokenCommandFlashes:
         with patch("fun_time.command_answering.dispatch_command",
                    return_value=(runner.answering.state, list(ops))), \
              patch("fun_time.command_answering.flash_message",
-                   side_effect=lambda _log, msg, *, source, level=25: flashed.append(
-                       (msg, source, level))):
+                   side_effect=_what_shows_on_screen(flashed)):
             runner.tick()
         return flashed
 
@@ -1077,6 +1085,7 @@ class TestWhatASpokenCommandFlashes:
         ignored = WindowOp(op=Op.IGNORED, key="in Kino mode")
 
         assert self._flashed(tmp_path, spoken, [ignored]) == [
+            ("landscape experiments", "landscape", 25),
             ("ignored in Kino mode: landscape experiments", "landscape", logging.WARNING)]
 
     @pytest.mark.parametrize(("active_funestra", "source"), [(2, "portrait"), (1, "main")])
@@ -1089,11 +1098,11 @@ class TestWhatASpokenCommandFlashes:
 
         assert flashed == [("next", source, 25)]
 
-    def test_a_command_that_says_what_it_did_is_the_one_entry(self, tmp_path):
+    def test_a_command_that_says_what_it_did_shows_only_what_was_heard(self, tmp_path):
         spoken = format_spoken_command("portrait_more_seeds", spoken_at=1.0, said="more seeds")
         said_itself = WindowOp(op="message", key="More seeds", source="portrait")
 
-        assert self._flashed(tmp_path, spoken, [said_itself]) == [("More seeds", "portrait", 25)]
+        assert self._flashed(tmp_path, spoken, [said_itself]) == [("more seeds", "portrait", 25)]
 
     @staticmethod
     def _run_for_real(tmp_path, command, said, *, config=None, **state):
@@ -1103,8 +1112,7 @@ class TestWhatASpokenCommandFlashes:
             format_spoken_command(command, spoken_at=1.0, said=said), encoding="utf-8")
         flashed = []
         with patch("fun_time.command_answering.flash_message",
-                   side_effect=lambda _log, msg, *, source, level=25: flashed.append(
-                       (msg, source, level))):
+                   side_effect=_what_shows_on_screen(flashed)):
             runner.tick()
         return flashed
 
@@ -1124,7 +1132,8 @@ class TestWhatASpokenCommandFlashes:
         flashed = self._run_for_real(
             tmp_path, "main_funestra_compilation", "compilation", main_mode=MainMode.GENAU)
 
-        assert flashed == [("ignored in Genau mode: compilation", "main", logging.WARNING)]
+        assert flashed == [("compilation", "main", 25),
+                           ("ignored in Genau mode: compilation", "main", logging.WARNING)]
 
     def test_a_video_save_with_no_main_funestra_to_save_from_says_genau_mode_ignored_it(
         self, tmp_path,
@@ -1132,7 +1141,8 @@ class TestWhatASpokenCommandFlashes:
         flashed = self._run_for_real(
             tmp_path, "genaumacher_save", "save clip", main_mode=MainMode.GENAU)
 
-        assert flashed == [("ignored in Genau mode: save clip", "system", logging.WARNING)]
+        assert flashed == [("save clip", "system", 25),
+                           ("ignored in Genau mode: save clip", "system", logging.WARNING)]
 
     @pytest.mark.parametrize(("command", "said"), [
         ("landscape_trash", "landscape trash"),
@@ -1145,10 +1155,13 @@ class TestWhatASpokenCommandFlashes:
 
         assert flashed == [(said, "landscape", 25)]
 
-    def test_a_crossing_to_the_session_already_running_says_only_that(self, tmp_path):
+    def test_a_crossing_to_the_session_already_running_says_so_after_what_was_heard(
+        self, tmp_path,
+    ):
         flashed = self._run_for_real(tmp_path, "exit_vr", "exit VR")
 
-        assert flashed == [(f"Already running {DESKTOP.app_name}", "system", logging.WARNING)]
+        assert flashed == [("exit VR", "system", 25),
+                           (f"Already running {DESKTOP.app_name}", "system", logging.WARNING)]
 
     def test_a_jump_the_headsets_main_funestra_cannot_answer_says_what_was_heard(self, tmp_path):
         flashed = self._run_for_real(
@@ -1161,22 +1174,23 @@ class TestWhatASpokenCommandFlashes:
         "main_funestra_compilation", "main_funestra_full_vid", "main_funestra_clip_jump",
         "main_funestra_funscript_jump", "main_funestra_next_funscripted",
     ])
-    def test_a_jump_the_main_funestra_answers_itself_says_nothing_now(self, tmp_path, command):
+    def test_a_jump_the_main_funestra_answers_itself_says_what_was_heard(self, tmp_path, command):
         flashed = self._run_for_real(
             tmp_path, command, "whatever was said", main_mode=MainMode.KINO)
 
-        assert flashed == []
+        assert flashed == [("whatever was said", "main", 25)]
 
-    def test_a_video_save_that_answers_once_it_lands_says_nothing_now(self, tmp_path):
+    def test_a_video_save_says_what_was_heard(self, tmp_path):
         spoken = format_spoken_command("genaumacher_save", spoken_at=1.0, said="save clip")
 
         with patch.object(command_answering, "save_and_say"):
-            assert self._flashed(tmp_path, spoken, [WindowOp(op="save_clip")]) == []
+            assert self._flashed(tmp_path, spoken, [WindowOp(op="save_clip")]) == [
+                ("save clip", "system", 25)]
 
-    def test_a_narrowing_that_says_its_words_where_it_is_done_says_nothing_now(self, tmp_path):
+    def test_a_narrowing_says_what_was_heard(self, tmp_path):
         spoken = format_spoken_command("main_funestra_length_clips", spoken_at=1.0, said="clips")
 
-        assert self._flashed(tmp_path, spoken, [WindowOp(op=Op.NARROWING_ANSWERS)]) == []
+        assert self._flashed(tmp_path, spoken, []) == [("clips", "main", 25)]
 
     def test_a_pressed_command_flashes_only_what_it_says_itself(self, tmp_path):
         assert self._flashed(tmp_path, "landscape_next") == []
@@ -1207,11 +1221,10 @@ class TestWhatASpokenCommandFlashes:
             format_spoken_command(command, spoken_at=1.0, said=said), encoding="utf-8")
         flashed = []
         with patch("fun_time.command_answering.flash_message",
-                   side_effect=lambda _log, msg, *, source, level=25: flashed.append(
-                       (msg, source))):
+                   side_effect=_what_shows_on_screen(flashed)):
             runner.tick()
 
-        assert flashed == [(said, "landscape")]
+        assert flashed == [(said, "landscape", 25)]
 
 
 def test_a_word_the_app_hears_as_a_lock_locks_a_satellite_showing_the_hosted_app(tmp_path):

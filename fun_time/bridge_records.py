@@ -108,8 +108,6 @@ class Op(StrEnum):
     SUSPEND_HOTKEYS = "suspend_hotkeys"
     UNSUSPEND_HOTKEYS = "unsuspend_hotkeys"
     SAVE_CLIP = "save_clip"
-    MAIN_FUNESTRA_ANSWERS = "main_funestra_answers"
-    NARROWING_ANSWERS = "narrowing_answers"
     IGNORED = "ignored"
     FOLLOW_THE_LOCK = "follow_the_lock"
 

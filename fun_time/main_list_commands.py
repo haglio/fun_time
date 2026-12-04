@@ -24,7 +24,7 @@ from funestra.playback_rate import NORMAL_RATE
 from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_orientations
 from main_funestra.snippet_controller import SnippetState
 
-from .bridge_records import IN_GENAU_MODE, BridgeConfig, Handler, Op, WindowOp, ignored
+from .bridge_records import IN_GENAU_MODE, BridgeConfig, Handler, WindowOp, ignored
 from .event_log import SOURCE_MAIN
 from .funestra_status import MainFunestraStatus, read_main_funestra_status
 from .main_funestra_commands import MAIN_FUNESTRA_CMD_MAP, MAIN_LOCK_COMMANDS
@@ -168,13 +168,13 @@ def _dispatch_inclusion(
                 inclusions.kinds, pair.flash(wanted) or "neither")
     if on_the_main_funestra:
         rebuild_the_main_list(state, config, says=pair.flash(wanted))
-        return state, [WindowOp(op=Op.NARROWING_ANSWERS)]
+        return state, []
     if not any(wanted):
         append_command(config.genau.cmd_file, LOCK_ON)
         return state, [WindowOp(op="message", key=no_other_flicks(), source=SOURCE_MAIN,
                                 level=logging.WARNING)]
     inclusions.tell_genau(config, wanted)
-    return state, [WindowOp(op=Op.NARROWING_ANSWERS)]
+    return state, []
 
 
 def _the_main_list_is_narrowed_or_ordered(state: BridgeState, config: BridgeConfig) -> bool:
