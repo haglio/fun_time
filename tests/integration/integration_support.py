@@ -72,6 +72,7 @@ from tests.made_up_genau import (
     SETTINGS_NAME,
     genau_audio_beside,
     made_up_genau,
+    settings_of_a_reorganized_library,
     write_settings_naming_genau,
 )
 from tests.scratch import remove_scratch
@@ -806,10 +807,8 @@ def genau_where_this_machine_keeps_it() -> Iterator[None]:
 
 def _settings_of_a_reorganized_machine(folder: Path, machines: dict) -> Path:
     settings = folder / "the_machines_settings.json"
-    settings.write_text(json.dumps({
-        **haglio_settings.load(), "library_reorganized": True,
-        **{name: machines[name] for name in ("library_root", "genau_flick_words")},
-    }), encoding="utf-8")
+    settings.write_text(json.dumps(settings_of_a_reorganized_library(
+        machines["library_root"], genau_flick_words=machines["genau_flick_words"])), encoding="utf-8")
     return settings
 
 
