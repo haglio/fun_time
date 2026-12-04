@@ -45,12 +45,6 @@ def flicks_word() -> str:
     return haglio_settings.value("genau_flick_words", "many")
 
 
-def the_library_if_reorganized() -> Path | None:
-    if not haglio_settings.library_is_reorganized():
-        return None
-    return Path(haglio_settings.value("library_root"))
-
-
 def _vr_as_it_was_made(library: Path, item_type: str) -> Path:
     _enhanced, as_made = library_plays.folders_played(library, item_type)
     return as_made / library_layout.VR
@@ -321,7 +315,7 @@ def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir
         raise ValueError("paths.main_player_library_dirs must include at least one folder path")
 
     state_dir = require_path(paths_raw, "state_dir", source_path, base=project_dir, context="config.paths")
-    library = the_library_if_reorganized()
+    library = haglio_settings.the_library_if_reorganized()
     return PathsConfig(
         ahk_exe=require_path(paths_raw, "ahk_exe", source_path, base=project_dir, context="config.paths"),
         python_exe=require_path(paths_raw, "python_exe", source_path, base=project_dir, context="config.paths"),
@@ -387,7 +381,7 @@ def _load_random_faves_browser_config(
 def _load_regen_config(raw: dict[str, Any] | None, project_dir: Path) -> RegenConfig:
     values = raw or {}
     media_root = values.get("media_root")
-    library = the_library_if_reorganized()
+    library = haglio_settings.the_library_if_reorganized()
     metadata_root = (values.get("metadata_root") if library is None
                      else library_layout.Filing(library, reorganized=True).records)
     return RegenConfig(
@@ -411,7 +405,7 @@ def _load_voice_control_config(voice_raw: dict[str, Any] | None) -> VoiceControl
 
 
 def _the_vr_folder_all_of_haglio_shares() -> tuple[Path, ...]:
-    library = the_library_if_reorganized()
+    library = haglio_settings.the_library_if_reorganized()
     if library is not None:
         return (_vr_as_it_was_made(library, library_layout.VIDEOS),)
     try:

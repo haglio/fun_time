@@ -19,7 +19,7 @@ from app_support import (
 from app_support.gallery_records import FLIPPED, GENAU_SECTION, RECORD_COLUMNS, GalleryReading
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
-from .config import flicks_word, the_library_if_reorganized
+from .config import flicks_word
 from .modes import could_be_a_finished_video
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ def ai_videos_of_the_library() -> list[Path]:
 
 
 def _folders_holding_ai_videos() -> tuple[Path, ...]:
-    library = the_library_if_reorganized()
+    library = haglio_settings.the_library_if_reorganized()
     if library is not None:
         return (*library_plays.folders_played(library, library_layout.VIDEOS),
                 *library_plays.folders_played(library, flicks_word()))
