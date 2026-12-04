@@ -12,7 +12,6 @@ def _make_config(tmp_path: Path) -> BridgeConfig:
     state_dir = tmp_path / "state"
     return made_up_bridge_config(
         state_dir,
-        trash_dir=tmp_path / "trash",
         main_sources=str(tmp_path / "primary"),
     )
 

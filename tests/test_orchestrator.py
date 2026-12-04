@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import configparser
+import json
 import logging
 import threading
 from contextlib import ExitStack, contextmanager
@@ -11,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+from app_support import haglio_settings
 from app_support.win32 import stamp_pinned_shortcuts
 
 from fun_time import checkout_overrides, orchestrator
@@ -872,3 +874,14 @@ class TestALaunchThatNamesNoOrigenerator:
 
         launch.run_windows_bridge.assert_called_once()
         launch.show_fun_time_error.assert_not_called()
+
+
+def test_starting_makes_no_folder_in_the_library(cfg_path: Path, tmp_path: Path, monkeypatch):
+    kino = tmp_path / "library" / "kino"
+    settings = tmp_path / "kino_settings.json"
+    settings.write_text(json.dumps({**haglio_settings.load(), "kino_dir": str(kino)}), encoding="utf-8")
+    monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
+
+    orchestrator.ensure_runtime_files(load_config(cfg_path))
+
+    assert not kino.exists()

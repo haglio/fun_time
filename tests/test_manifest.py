@@ -38,7 +38,7 @@ _KEYS_EVERY_READER_SPELLS_VERBATIM: dict[str, set[str]] = {
     },
     "executables": {"python_exe", "origenerator_python_exe"},
     "media": {
-        "main_funestra_library_sources", "trash_dir",
+        "main_funestra_library_sources",
         "genau_flat_flicks", "genau_audio", "vr_library_dirs", "genau_vr_flicks",
     },
     "modules": {

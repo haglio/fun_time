@@ -57,7 +57,6 @@ class PathsConfig:
     main_funestra_library_dirs: tuple[Path, ...]
     portrait_dirs: tuple[Path, ...]
     landscape_dirs: tuple[Path, ...]
-    trash_dir: Path
     genau_dir: Path
     genau_audio_dir: Path
     state_dir: Path
@@ -324,7 +323,6 @@ def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir
             if library is None else library_plays.folders_played(library, library_layout.VIDEOS)),
         portrait_dirs=(_a_satellites_videos(library) / "portrait",),
         landscape_dirs=(_a_satellites_videos(library) / "landscape",),
-        trash_dir=kino_folder.trash_folder_in(kino_folder.kino_dir()),
         genau_dir=Path(haglio_settings.value("genau_dir")),
         genau_audio_dir=_genaus_sounds(library),
         state_dir=state_dir,

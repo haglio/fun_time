@@ -17,7 +17,6 @@ def _make_config(tmp_path: Path) -> BridgeConfig:
     state_dir.mkdir(parents=True, exist_ok=True)
     return made_up_bridge_config(
         state_dir,
-        trash_dir=tmp_path / "trash",
         main_sources=str(tmp_path / "primary"),
     )
 

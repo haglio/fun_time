@@ -61,7 +61,7 @@ def desktop_manifest(root: Path) -> LaunchManifest:
 
 def app_at_hand(root: Path, *, names_an_origenerator: bool = True):
     folders = {name: root / name for name in (
-        "primary", "portrait", "landscape", "vr", "trash", "state")}
+        "primary", "portrait", "landscape", "vr", "state")}
     for folder in folders.values():
         folder.mkdir(parents=True, exist_ok=True)
     paths = {
@@ -84,8 +84,7 @@ def app_at_hand(root: Path, *, names_an_origenerator: bool = True):
     }), encoding="utf-8")
     config = with_made_up_genau(load_config(config_file), root)
     return replace(config, paths=replace(
-        config.paths, portrait_dirs=(folders["portrait"],), landscape_dirs=(folders["landscape"],),
-        trash_dir=folders["trash"]))
+        config.paths, portrait_dirs=(folders["portrait"],), landscape_dirs=(folders["landscape"],)))
 
 
 TOLD_ACTIONS = {"alpha": ("alpha",)}

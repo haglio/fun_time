@@ -332,7 +332,7 @@ def test_a_trash_press_on_a_satellite_is_handed_to_the_hosted_app():
 
         wait_for(lambda: "TOLD PORTRAIT_TRASH" in _told_the_stub(session),
                  desc="the hosted app to be told of the trash press")
-        assert not any(session.trash_dir.iterdir())
+        assert not any(session.kinos_trash.iterdir())
     finally:
         session.stop()
 

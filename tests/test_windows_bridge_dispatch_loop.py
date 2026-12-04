@@ -2274,7 +2274,7 @@ class TestWatchTracking:
         assert stats[normalize_path_key(str(a))]["skips"] == 1
 
     def test_trash_suppresses_classifying_the_discarded_video(self, tmp_path):
-        config = make_config(tmp_path, trash_dir=tmp_path / "trash")
+        config = make_config(tmp_path)
         clock = HandDrivenClock()
         runner = make_runner(tmp_path, config=config, loop_clock=clock)
         a = tmp_path / "a.mp4"

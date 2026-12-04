@@ -58,7 +58,6 @@ def build_windows_bridge_manifest(
         "media": {
             "main_funestra_library_sources": main_funestra_sources(config),
             "vr_library_dirs": sources_spec(config.vr.library_dirs),
-            "trash_dir": str(config.paths.trash_dir),
             "genau_flat_flicks": sources_spec(config.paths.flat_flicks_dirs),
             "genau_vr_flicks": "",
             "genau_audio": str(config.paths.genau_audio_dir),
@@ -160,7 +159,6 @@ class Executables:
 @dataclass(frozen=True)
 class MediaSources:
     main_funestra_library_sources: str
-    trash_dir: str
     genau_flat_flicks: str
     genau_audio: str
     vr_library_dirs: str = ""
