@@ -8,7 +8,7 @@ from functools import partial
 from types import SimpleNamespace
 
 import pytest
-from funestra.drive_layout import MAX_INTENSITY
+from funestra.drive_layout import AMPLITUDE, CENTER, MAX_INTENSITY, SPEED
 from funestra.hud_kinds import HudFacts, HudKind, hud_rows, osr2_button, window_buttons
 from funestra.inclusion_pair import LENGTH, ORIENTATION, PROJECTION
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, aim_row, osr2_controls
@@ -42,6 +42,8 @@ _HUD_POSTED_WITH_A_VALUE = frozenset(form.rstrip("|") for form in PREFIXED_COMMA
     MAX_INTENSITY,
     "portrait_hud_restore_at", "landscape_hud_restore_at", "main_hud_restore_at",
 }
+
+_A_DRAGGED_OSR2_BAR_POSTS = frozenset(f"robot_hand_{bar}" for bar in (AMPLITUDE, CENTER, SPEED))
 
 _TOLD_BY_THE_HOSTED_APP = frozenset(
     f"{funestra}_{satellite_commands.LOCK_HELD}" for funestra in ("portrait", "landscape")
@@ -171,6 +173,7 @@ def test_every_route_is_reachable_from_some_surface():
         | _console_verbs_in_every_state()
         | _A_VR_STICK_PUSHED_LEFT_POSTS
         | _HUD_POSTED_WITH_A_VALUE
+        | _A_DRAGGED_OSR2_BAR_POSTS
         | _satellite_verbs()
         | {"portrait_lock", "landscape_lock"}
         | _TOLD_BY_THE_HOSTED_APP
@@ -234,6 +237,7 @@ def test_the_reference_and_the_routes_agree():
     assert not ghosts, f"reference rows naming unhandled commands: {sorted(ghosts)}"
 
     documented = _keys(reference | frozenset(IDS_POSTED_OFF_ONE_SURFACE_ALONE) | _HUD_POSTED_WITH_A_VALUE
+                       | _A_DRAGGED_OSR2_BAR_POSTS
                        | _expected_numeric_ids() | _TOLD_BY_THE_HOSTED_APP)
     undocumented = set(ROUTES) - documented
     assert not undocumented, f"routed commands the reference omits: {sorted(undocumented)}"
@@ -243,7 +247,7 @@ def test_the_session_keeps_only_the_funestras_own_controls_on_a_satellite_the_ap
     own = {
         "minimize", "crown", "take_osr2",
         "lock", "lock_on", "lock_off", "lock_held",
-        "speed", "speed_up", "speed_down",
+        "speed", "speed_up", "speed_down", "speed_min", "speed_max",
         "hud_minimize", "hud_restore", "hud_restore_at", "hud_left", "hud_right", "hud_up", "hud_down",
         "hud_upper_left", "hud_upper_right", "hud_lower_left", "hud_lower_right",
         "mute", "unmute", "volume_down", "volume_up",

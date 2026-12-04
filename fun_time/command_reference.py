@@ -6,6 +6,7 @@ from types import MappingProxyType
 
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.hud_placement import HudCorner
+from funestra.spoken_tens import SPOKEN_TENS
 from shared_ui.reference import (
     HOTKEY_HEADER,
     CommandRef,
@@ -113,10 +114,10 @@ def _said_to_a_slideshow(description: str, *phrases: str) -> _Row:
                 literal_voice=tuple(dict.fromkeys(as_he_reads_it(phrase) for phrase in phrases)))
 
 
-_SPEED_VOICE = ("quarter speed", "half speed", "double speed", "reset speed",
-                "speed one point five ex")
-_SPEED_STEPS = ("speed_25", "speed_50", "speed_75", "speed_100",
-                "speed_125", "speed_150", "speed_175", "speed_200")
+_SPEED_VOICE = ("min speed", "max speed", "speed 0\u2013100", "quarter speed", "half speed",
+                "double speed", "reset speed", "speed one point five ex")
+_SPEED_STEPS = ("speed_min", "speed_max", *(
+    f"speed_{percent}" for percent in sorted({*SPOKEN_TENS.values(), 25, 75, 125, 150, 175, 200})))
 _HUD_MOVE_KEYS = {
     "left": ("Ctrl+Left", "Ctrl+A", "Ctrl+M"),
     "right": ("Ctrl+Right", "Ctrl+D", "Ctrl+."),
@@ -246,7 +247,16 @@ _SECTIONS: tuple[_Section, ...] = (
                     ("L", "J"),
                     ("speed_up", "speed_down"),
                 ),
-                _Row("set speed", (), (), ("min speed", "max speed", "speed 0\u2013100",)),
+                _Row(
+                    "OSR2 speed up / down — the motion's rate, only while the Robot Hand "
+                    "drives the OSR2; Robot Hand can stand in for OSR2",
+                    (),
+                    ("osr2_speed_up", "osr2_speed_down"),
+                    voice_display=("OSR2 speed up", "Robot Hand speed up", "OSR2 slow down",
+                                   "OSR2 speed down"),
+                ),
+                _Row("set the OSR2's speed — only while the Robot Hand drives it", (), (),
+                     ("OSR2 min speed", "OSR2 max speed", "OSR2 speed 0\u2013100")),
                 _Row("previous waveform shape", (), ("robot_hand_cycle_shape_prev",)),
                 _Row("next waveform shape", ("I",), ("robot_hand_cycle_shape",)),
                 _Row(
@@ -431,7 +441,8 @@ _SECTIONS: tuple[_Section, ...] = (
                     "playback speed up / down — when the Main Funestra's rate changes, "
                     "both satellites take it",
                     commands=(*_sided("speed_up", "speed_down"), "main_funestra_speed_up", "main_funestra_speed_down"),
-                    voice_display=("playback speed up", "playback slow down", "playback speed down"),
+                    voice_display=("speed up", "slow down", "speed down", "playback speed up",
+                                   "playback slow down", "playback speed down"),
                 ),
                 _Row(
                     "set playback speed — 0.25\u00d7 to 2\u00d7; the Main Funestra's funscript follows",

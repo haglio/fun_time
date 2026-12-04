@@ -20,7 +20,7 @@ from .funestra_status import (
     read_main_funestra_status,
 )
 from .hud_transport import HudPublisher, hosted_model
-from .main_funestra_hud import MainFunestraInputs, main_hud_model, osr2_state
+from .main_funestra_hud import MainFunestraInputs, holders_osr2, main_hud_model
 from .main_list_commands import (
     genau_flick_shapes,
     main_video_shapes,
@@ -130,11 +130,10 @@ class HudFeed:
     def _holders_osr2(self, holder: FunTimeFunestra, main_mode: MainMode,
                       main_funestra: MainFunestraStatus, osr2_mode: Osr2Mode,
                       trouble: Osr2Trouble | None) -> Osr2State:
-        if holder is FunTimeFunestra.MAIN:
-            return osr2_state(main_mode=main_mode, osr2_mode=osr2_mode,
-                              funscript_driving=main_funestra.funscript_driving, trouble=trouble)
-        scripted = read_satellite_status(self.config.satellites[holder].status_file)
-        return Osr2State.of(osr2_mode, funscript_driving=scripted.funscript_driving, trouble=trouble)
+        scripted = (main_funestra if holder is FunTimeFunestra.MAIN
+                    else read_satellite_status(self.config.satellites[holder].status_file))
+        return holders_osr2(holder, main_mode=main_mode, scripted=scripted,
+                            osr2_mode=osr2_mode, trouble=trouble)
 
     def _main_funestra_shows_a_favorite(self, main_mode: MainMode,
                                         main_funestra: MainFunestraStatus,
