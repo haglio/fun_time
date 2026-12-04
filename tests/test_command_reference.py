@@ -52,7 +52,7 @@ from fun_time.voice_commands import (
 from fun_time.voice_control import SPOKEN_FOR_THE_KEYS_A_PAUSE_LEAVES_LIVE, SUSPEND_EXEMPT_COMMANDS
 from tests.ahk_script import script_text, suspend_exempt_block, suspend_exempt_keys
 
-_NUMERIC_RE = re.compile(r"^(robot_hand_(amp|center|speed)|genau_flick_seconds)_\d+$")
+_NUMERIC_RE = re.compile(r"^(robot_hand_(amp|center|speed)|osr2_speed|genau_flick_seconds)_\d+$")
 _AN_UNFILLED_PLACEHOLDER = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
 _QUEUED_RE = re.compile(r'QueueCommand\("([^"]+)"\)')
 
@@ -316,7 +316,8 @@ def test_the_shared_grid_carries_every_funestras_own_playback_speed():
     nudge = next(r for r in rows if "portrait_speed_up" in r.commands)
     rate = next(r for r in rows if "portrait_speed_50" in r.commands)
 
-    assert nudge.voice == ("playback speed up", "playback slow down", "playback speed down")
+    assert nudge.voice == ("speed up", "slow down", "speed down", "playback speed up",
+                           "playback slow down", "playback speed down")
     assert {"active_speed_up", "satellites_speed_down", "landscape_speed_up",
             "main_funestra_speed_up", "main_funestra_speed_down"} <= set(nudge.commands)
     assert {"active_speed_25", "active_speed_150", "satellites_speed_200",
@@ -433,7 +434,8 @@ def test_the_playback_nudge_is_its_own_spoken_row_ahead_of_the_absolute_sets():
     rows = _funestras_section().rows
     nudge = next(r for r in rows if "main_funestra_speed_up" in r.commands)
     assert _keys(nudge) == ()
-    assert nudge.voice == ("playback speed up", "playback slow down", "playback speed down")
+    assert nudge.voice == ("speed up", "slow down", "speed down", "playback speed up",
+                           "playback slow down", "playback speed down")
     assert _the_set_line_directly_follows_its_nudge(rows, nudge.description, "set playback speed")
 
 
@@ -734,15 +736,18 @@ def test_min_max_value_live_on_their_own_consecutive_set_lines():
     assert not any(("min" in v or "max" in v or "0\u2013100" in v) for v in amp_updown.voice)
 
     osr2_rows = _section("OSR2").rows
+    osr2_speed = next(r.description for r in osr2_rows if "osr2_speed_up" in r.commands)
+    set_osr2_speed = next(r.description for r in osr2_rows if "OSR2 min speed" in r.voice)
     for updown, setname in (
         ("amplitude up / down", "set amplitude"),
         ("center up / down", "set center"),
-        ("speed up / down", "set speed"),
+        (osr2_speed, set_osr2_speed),
     ):
         assert _the_set_line_directly_follows_its_nudge(osr2_rows, updown, setname), setname
-    for described, bar in (("set amplitude", "amp"), ("set center", "center"), ("set speed", "speed")):
+    for described, bar in (("set amplitude", "amp"), ("set center", "center"),
+                           (set_osr2_speed, "speed")):
         row = next(r for r in osr2_rows if r.description == described)
-        assert {f"min {bar}", f"max {bar}"} <= set(row.voice)
+        assert {f"min {bar}", f"max {bar}"} <= {said.removeprefix("OSR2 ") for said in row.voice}
 
 
 def test_human_inspired_motion_follows_the_waveform_and_lists_its_voice_on_before_off():

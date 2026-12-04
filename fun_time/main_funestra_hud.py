@@ -12,7 +12,7 @@ from funestra.satellite_hud import HudModel
 
 from .content import fill_height_name, genau_flick_noun
 from .fun_time_funestras import FunTimeFunestra
-from .funestra_status import GenauStatus, MainFunestraStatus
+from .funestra_status import GenauStatus, MainFunestraStatus, ScriptedStatus
 from .mode_plan import kino_shows
 
 
@@ -22,6 +22,14 @@ def osr2_state(*, main_mode: MainMode, osr2_mode: Osr2Mode, funscript_driving: b
     return Osr2State.of(osr2_mode,
                         funscript_driving=funscript_driving and status_is_of_a_video_now_on_screen,
                         trouble=trouble)
+
+
+def holders_osr2(holder: FunTimeFunestra, *, main_mode: MainMode, scripted: ScriptedStatus,
+                 osr2_mode: Osr2Mode, trouble: Osr2Trouble | None = None) -> Osr2State:
+    if holder is FunTimeFunestra.MAIN:
+        return osr2_state(main_mode=main_mode, osr2_mode=osr2_mode,
+                          funscript_driving=scripted.funscript_driving, trouble=trouble)
+    return Osr2State.of(osr2_mode, funscript_driving=scripted.funscript_driving, trouble=trouble)
 
 
 @dataclass(frozen=True)

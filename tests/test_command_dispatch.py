@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from app_support import osr2_hold
+from app_support.state_files import OSR2_SERIAL_RX
 from funestra.file_channel import append_command
 from funestra.funestra_verbs import play_file
 from funestra.hud_placement import HudCorner, HudEdge
@@ -1375,6 +1376,40 @@ def test_genau_center_writes_numeric_cmd_file(tmp_path: Path):
     _new_state, _ops = dispatch_command("robot_hand_center_80", state, config)
 
     assert config.genau.cmd_file.read_text(encoding="utf-8") == "CENTER 80\n"
+
+
+def _switch_the_osr2_on(config: BridgeConfig) -> None:
+    config.broker_state.mkdir(parents=True, exist_ok=True)
+    (config.broker_state / OSR2_SERIAL_RX).write_text(str(time.time()), encoding="utf-8")
+
+
+class TestTheOsr2sSpeedSaidByName:
+    def test_reaches_the_robot_hand_while_it_drives_the_osr2(self, tmp_path: Path):
+        config = _make_config(tmp_path)
+        _switch_the_osr2_on(config)
+        state = _make_state(main_mode=MainMode.GENAU)
+
+        for command in ("osr2_speed_up", "osr2_speed_down", "osr2_speed_30"):
+            assert dispatch_command(command, state, config) == (state, [])
+
+        assert config.genau.cmd_file.read_text(encoding="utf-8").splitlines() == [
+            "SPEED_UP", "SPEED_DOWN", "SPEED 30"]
+
+    @pytest.mark.parametrize("why", ["funscript", "parked", "switched off"])
+    def test_is_ignored_while_the_robot_hand_is_not_driving(self, tmp_path: Path, why: str):
+        config = _make_config(tmp_path)
+        if why != "switched off":
+            _switch_the_osr2_on(config)
+        _set_main_funestra_driving(config, driving=why == "funscript")
+        state = _make_state(main_mode=MainMode.KINO,
+                            osr2_control=OSR2_PARKED if why == "parked" else OSR2_DRIVING)
+
+        for command in ("osr2_speed_up", "osr2_speed_50"):
+            assert dispatch_command(command, state, config) == (
+                state, [WindowOp(op=Op.IGNORED, key="while the Robot Hand isn't driving the OSR2")])
+
+        assert not config.genau.cmd_file.exists()
+        assert not config.main_funestra.cmd_file.exists()
 
 
 def test_genau_speed_writes_numeric_cmd_file(tmp_path: Path):

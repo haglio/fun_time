@@ -145,9 +145,9 @@ class TestVoiceCommands:
             "favorites off main": "main_favorites_off",
             "main enhanced": "main_enhanced_on",
             "enhanced off main": "main_enhanced_off",
-            "slow down": "speed_down",
-            "speed down": "speed_down",
-            "speed up": "speed_up",
+            "slow down": "active_speed_down",
+            "speed down": "active_speed_down",
+            "speed up": "active_speed_up",
             "playback slow down": "active_speed_down",
             "playback speed down": "active_speed_down",
             "playback speed up": "active_speed_up",
@@ -541,16 +541,24 @@ class TestVoiceCommands:
     def test_contains_numeric_center_phrases(self):
         assert VOICE_COMMANDS["center eighty"] == "robot_hand_center_80"
 
-    def test_contains_numeric_speed_phrases(self):
-        assert VOICE_COMMANDS["speed thirty"] == "robot_hand_speed_30"
+    def test_a_spoken_speed_number_is_that_percent_of_playback_speed(self):
+        assert VOICE_COMMANDS["speed thirty"] == "active_speed_30"
 
     def test_min_max_extreme_phrases(self):
         assert VOICE_COMMANDS["min amp"] == "robot_hand_amp_0"
         assert VOICE_COMMANDS["max amp"] == "robot_hand_amp_100"
         assert VOICE_COMMANDS["min center"] == "robot_hand_center_0"
         assert VOICE_COMMANDS["max center"] == "robot_hand_center_100"
-        assert VOICE_COMMANDS["min speed"] == "robot_hand_speed_0"
-        assert VOICE_COMMANDS["max speed"] == "robot_hand_speed_100"
+        assert VOICE_COMMANDS["min speed"] == "active_speed_min"
+        assert VOICE_COMMANDS["max speed"] == "active_speed_max"
+
+    def test_a_speed_said_with_the_osr2s_name_sets_the_osr2s_speed(self):
+        assert VOICE_COMMANDS["osr two speed up"] == "osr2_speed_up"
+        assert VOICE_COMMANDS["robot hand slow down"] == "osr2_speed_down"
+        assert VOICE_COMMANDS["o s r two speed down"] == "osr2_speed_down"
+        assert VOICE_COMMANDS["robot hand min speed"] == "osr2_speed_0"
+        assert VOICE_COMMANDS["oh es are two max speed"] == "osr2_speed_100"
+        assert VOICE_COMMANDS["robot hand speed thirty"] == "osr2_speed_30"
 
     def test_a_named_multiplier_is_a_rate_in_percent(self):
         assert VOICE_COMMANDS["half speed"] == "active_speed_50"
@@ -573,6 +581,10 @@ class TestVoiceCommands:
             "playback speed up": "speed_up",
             "playback speed down": "speed_down",
             "playback slow down": "speed_down",
+            "speed up": "speed_up",
+            "slow down": "speed_down",
+            "min speed": "speed_min",
+            "speed fifty": "speed_50",
             "half speed": "speed_50",
             "speed one point five ex": "speed_150",
             "reset speed": "speed_100",

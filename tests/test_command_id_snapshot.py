@@ -78,6 +78,8 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "active_seed_loop",
     "active_shuffle",
     "active_speed_down",
+    "active_speed_max",
+    "active_speed_min",
     "active_speed_up",
     "active_trash",
     "active_unmute",
@@ -156,6 +158,8 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "landscape_seed_loop",
     "landscape_shuffle",
     "landscape_speed_down",
+    "landscape_speed_max",
+    "landscape_speed_min",
     "landscape_speed_up",
     "landscape_trash",
     "landscape_unmute",
@@ -187,6 +191,8 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "main_funestra_record_up",
     "main_funestra_snippet_cancel",
     "main_funestra_speed_down",
+    "main_funestra_speed_max",
+    "main_funestra_speed_min",
     "main_funestra_speed_up",
     "main_hud_down",
     "main_hud_left",
@@ -217,6 +223,8 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "main_reset",
     "main_shuffle",
     "omnipause_toggle",
+    "osr2_speed_down",
+    "osr2_speed_up",
     "pause",
     "play",
     "portrait_action_loop",
@@ -265,6 +273,8 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "portrait_seed_loop",
     "portrait_shuffle",
     "portrait_speed_down",
+    "portrait_speed_max",
+    "portrait_speed_min",
     "portrait_speed_up",
     "portrait_trash",
     "portrait_unmute",
@@ -319,6 +329,8 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "satellites_seed_loop",
     "satellites_shuffle",
     "satellites_speed_down",
+    "satellites_speed_max",
+    "satellites_speed_min",
     "satellites_speed_up",
     "satellites_trash",
     "satellites_unmute",
@@ -340,15 +352,16 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
 def _expected_numeric_ids() -> set[str]:
     ids = {
         f"robot_hand_{axis}_{value}"
-        for axis in ("amp", "center", "speed")
+        for axis in ("amp", "center")
         for value in range(0, 101, 10)
     }
     ids |= {f"genau_flick_seconds_{value}" for value in range(1, 61)}
     ids |= {
         f"{funestra}_speed_{pct}"
         for funestra in ("main_funestra", "active", "satellites", "portrait", "landscape")
-        for pct in (25, 50, 75, 100, 125, 150, 175, 200)
+        for pct in (*range(0, 101, 10), 25, 75, 125, 150, 175, 200)
     }
+    ids |= {f"osr2_speed_{value}" for value in range(0, 101, 10)}
     return ids
 
 
