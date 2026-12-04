@@ -67,7 +67,12 @@ from tests.integration.integration_support import (
 )
 from tests.integration.run_clock import keep_time_by
 from tests.made_up_clocks import SleepDrivenClock, StarvedRun
-from tests.made_up_genau import kino_upscales_at, made_up_genau, point_the_shared_settings_at
+from tests.made_up_genau import (
+    kino_upscales_at,
+    made_up_genau,
+    point_the_shared_settings_at,
+    settings_of_a_reorganized_library,
+)
 from tests.made_up_machine import running
 
 OSR2_SLOT_PORT = 50558
@@ -755,10 +760,8 @@ def _a_reorganized_machine(root: Path, monkeypatch) -> Path:
     library = root / "library"
     home = root / "home"
     (home / ".haglio").mkdir(parents=True)
-    (home / ".haglio" / "settings.json").write_text(json.dumps({
-        **haglio_settings.EXAMPLE, "library_root": str(library), "library_reorganized": True,
-        "genau_flick_words": {"one": "pip", "many": "pips"},
-    }), encoding="utf-8")
+    (home / ".haglio" / "settings.json").write_text(json.dumps(settings_of_a_reorganized_library(
+        library, genau_flick_words={"one": "pip", "many": "pips"})), encoding="utf-8")
     monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.setenv("HOME", str(home))
     for filed in ("items/enhanced/pips/2D/portrait/AI/origenerator/made/tall.mp4",
