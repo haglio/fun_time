@@ -45,6 +45,7 @@ from .integration_support import (
     library_videos,
     load_integration_config,
     one_video_per_video,
+    paused_position,
     published_status,
     readable_at_speed,
     sample_library_videos,
@@ -278,7 +279,7 @@ def _assert_a_paused_satellite_holds_still(pipeline: _Pipeline) -> None:
     portrait.paused_file.write_text("1", encoding="utf-8")
     wait_for(lambda: read_satellite_status(status).paused,
              desc="the portrait satellite to report paused")
-    position_before = published_status(read_satellite_status, status).position_ms
+    position_before = paused_position(read_satellite_status, status)
     pipeline.run_frames(90)
     let_seconds_pass(0.3)
     position_after = published_status(read_satellite_status, status).position_ms

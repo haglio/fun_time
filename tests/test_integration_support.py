@@ -54,6 +54,7 @@ from tests.integration.integration_support import (
     library_videos,
     load_integration_config,
     one_video_per_video,
+    paused_position,
     point_the_main_funestra_at,
     published_status,
     readable_at_speed,
@@ -1090,6 +1091,32 @@ def test_a_record_that_stays_empty_comes_back_once_its_wait_is_spent():
 
     assert empty == MainFunestraStatus()
     assert clock[0] >= 1.0
+
+
+class TestThePositionAPausedFunestraSettlesOn:
+    @staticmethod
+    def _watched(positions):
+        clock = [0.0]
+
+        def read(path):
+            return SimpleNamespace(position_ms=positions(clock[0]), paused=True)
+
+        def watch(look, *, seconds, every_s):
+            while not (seen := look()) and clock[0] < seconds:
+                clock[0] += every_s
+            return seen
+        return read, watch
+
+    def test_the_frame_mpv_shows_after_the_pause_is_reported_is_waited_for(self):
+        read, watch = self._watched(lambda t: 3716 if t < 0.1 else 3733)
+
+        assert paused_position(read, Path("portrait_status.txt"), watch=watch) == 3733
+
+    def test_a_funestra_that_plays_on_is_reported_as_playing(self):
+        read, watch = self._watched(lambda t: 3716 + round(t * 1000))
+
+        with pytest.raises(AssertionError, match="paused satellite kept playing"):
+            paused_position(read, Path("portrait_status.txt"), watch=watch)
 
 
 class TestPostingADashboardCommand:

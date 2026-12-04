@@ -117,6 +117,30 @@ def published_status(read, path: Path, *, budget_s: float = 2.0,
         status = read(path)
     return status
 
+class _PositionHeldStill:
+    def __init__(self, read, path: Path) -> None:
+        self._read, self._path = read, path
+        self._last: int | None = None
+
+    def __call__(self) -> tuple[int] | None:
+        position = published_status(self._read, self._path).position_ms
+        held, self._last = position == self._last, position
+        return (position,) if held else None
+
+
+def paused_position(read, path: Path, *, watch=None) -> int:
+    held = (watch or seen_within)(_PositionHeldStill(read, path), seconds=_A_PLAYING_VIDEO_HAS_SHOWN_IT_BY_S,
+                                  every_s=_LONGER_THAN_MPV_TAKES_TO_SHOW_ITS_LAST_FRAME_AFTER_A_PAUSE_S)
+    if not held:
+        raise AssertionError(f"paused satellite kept playing (never held still for "
+                             f"{_LONGER_THAN_MPV_TAKES_TO_SHOW_ITS_LAST_FRAME_AFTER_A_PAUSE_S}s)")
+    return held[0]
+
+
+_LONGER_THAN_MPV_TAKES_TO_SHOW_ITS_LAST_FRAME_AFTER_A_PAUSE_S = 0.5
+_A_PLAYING_VIDEO_HAS_SHOWN_IT_BY_S = 10.0
+
+
 INTEGRATION_CONFIG_NAME = "fun_time_integration_config.json"
 MACHINES_SETTINGS_ENV = "FUN_TIME_THE_MACHINES_HAGLIO_SETTINGS"
 _MACHINES_OWN_PORTS = frozenset({50555, 50556, 50558, LOOPBACK_PORT})
