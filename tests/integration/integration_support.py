@@ -22,7 +22,8 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
-from app_support import haglio_settings, kino_folder
+from app_support import haglio_settings, kino_folder, library_layout, library_plays
+from app_support.flick_folder import flat_flicks_in, flicks_folder_in, vr_flicks_in
 from app_support.osr2_slot import Osr2Slot
 from app_support.siblings import primary_checkout_of
 from app_support.state_files import OSR2_SERIAL_RX
@@ -39,6 +40,7 @@ from fun_time.config import (
     PROJECT_DIR,
     RANDOM_FAVES_BROWSER_KEY,
     SIBLING_CHECKOUTS_KEY,
+    PathsConfig,
     load_config,
 )
 from fun_time.dashboard_app import write_dashboard_command as press_as_the_dashboard_does
@@ -66,7 +68,12 @@ from fun_time.win32_process import (
 )
 from fun_time.windows_bridge_orchestrator import ChildProcess, kill_recorded_child
 from main_funestra.library import collapse_playlist_versions
-from tests.made_up_genau import SETTINGS_NAME, write_settings_naming_genau
+from tests.made_up_genau import (
+    SETTINGS_NAME,
+    genau_audio_beside,
+    made_up_genau,
+    write_settings_naming_genau,
+)
 from tests.scratch import remove_scratch
 
 from . import run_clock
@@ -780,11 +787,53 @@ def on_the_settings_this_machine_has() -> Iterator[None]:
 def genau_where_this_machine_keeps_it() -> Iterator[None]:
     with on_the_settings_this_machine_has():
         machines = haglio_settings.load()
-    settings = write_settings_naming_genau(
-        build_integration_temp_root(), Path(machines["genau_dir"]), Path(machines["genau_audio_dir"]),
-        kino=Path(machines["kino_dir"]))
-    with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(settings), MACHINES_SETTINGS_ENV: str(settings)}):
+        reorganized = haglio_settings.library_is_reorganized()
+    root = build_integration_temp_root()
+    if reorganized:
+        the_machines = _settings_of_a_reorganized_machine(root, machines)
+        with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(the_machines)}):
+            genau = _a_genau_laid_out_as_before_holding_samples_of(
+                load_config(the_machines_config_path()).paths, root)
+        the_runs = write_settings_naming_genau(root, genau, genau_audio_beside(genau))
+    else:
+        the_runs = the_machines = write_settings_naming_genau(
+            root, Path(machines["genau_dir"]), Path(machines["genau_audio_dir"]),
+            kino=Path(machines["kino_dir"]))
+    with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(the_runs),
+                                      MACHINES_SETTINGS_ENV: str(the_machines)}):
         yield
+
+
+def _settings_of_a_reorganized_machine(folder: Path, machines: dict) -> Path:
+    settings = folder / "the_machines_settings.json"
+    settings.write_text(json.dumps({
+        **haglio_settings.load(), "library_reorganized": True,
+        **{name: machines[name] for name in ("library_root", "genau_flick_words")},
+    }), encoding="utf-8")
+    return settings
+
+
+FLAT_FLICKS_A_RUN_SAMPLES = 12
+VR_FLICKS_A_RUN_SAMPLES = 4
+
+
+def _a_genau_laid_out_as_before_holding_samples_of(machines: PathsConfig, root: Path) -> Path:
+    genau = made_up_genau(root)
+    flicks = flicks_folder_in(genau)
+    for played_from, home, count, desc in (
+            (machines.flat_flicks_dirs, flat_flicks_in(flicks), FLAT_FLICKS_A_RUN_SAMPLES, "2D flicks"),
+            (machines.vr_flicks_dirs, vr_flicks_in(flicks), VR_FLICKS_A_RUN_SAMPLES, "VR flicks")):
+        home.mkdir(parents=True, exist_ok=True)
+        found = library_plays.played(library_videos(played_from))
+        for flick in sample_library_videos(found, min(count, len(found)), desc=desc):
+            linked = home / next(flick.relative_to(folder) for folder in played_from
+                                 if flick.is_relative_to(folder))
+            linked.parent.mkdir(parents=True, exist_ok=True)
+            _safe_link(flick, linked)
+            sound = library_layout.sound_of(flick)
+            if sound is not None and sound.exists():
+                _safe_link(sound, genau_audio_beside(genau) / sound.name)
+    return genau
 
 
 def where_failed_runs_are_kept(checkout: Path) -> Path:
@@ -950,7 +999,7 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path,
     machines_metadata_root = real_config.regen.metadata_root
     candidates = [(candidate, source_root)
                   for source_root in real_config.paths.main_funestra_library_dirs
-                  for candidate in library_videos([source_root])
+                  for candidate in _played_flat(library_videos([source_root]))
                   if matching_funscript(str(candidate), machines_metadata_root) is not None]
     if not candidates:
         raise FileNotFoundError(
@@ -976,6 +1025,15 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path,
             _safe_link(Path(script), copied)
         targets.append(target)
     return targets
+
+
+def _played_flat(videos: list[Path]) -> list[Path]:
+    return [video for video in library_plays.played(videos) if not _is_filed_for_the_headset(video)]
+
+
+def _is_filed_for_the_headset(video: Path) -> bool:
+    filed = library_layout.place_filed_at(video)
+    return filed is not None and filed.presentation == library_layout.VR
 
 
 def _link_sample_files(source_dirs: tuple[Path, ...], dest_dir: Path, *, count: int) -> list[Path]:

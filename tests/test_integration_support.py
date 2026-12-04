@@ -751,6 +751,88 @@ def test_a_run_finds_genau_where_this_machine_keeps_it_and_reads_the_rest_of_the
     assert haglio_settings.value("genau_dir") == before_the_run
 
 
+def _a_reorganized_machine(root: Path, monkeypatch) -> Path:
+    library = root / "library"
+    home = root / "home"
+    (home / ".haglio").mkdir(parents=True)
+    (home / ".haglio" / "settings.json").write_text(json.dumps({
+        **haglio_settings.EXAMPLE, "library_root": str(library), "library_reorganized": True,
+        "genau_flick_words": {"one": "pip", "many": "pips"},
+    }), encoding="utf-8")
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setenv("HOME", str(home))
+    for filed in ("items/enhanced/pips/2D/portrait/AI/origenerator/made/tall.mp4",
+                  "items/originals/pips/2D/portrait/AI/origenerator/made/tall.mp4",
+                  "items/originals/pips/2D/landscape/non_AI/genaumacher/cut/wide.mp4",
+                  "audio/non_trash/pips/2D/landscape/non_AI/genaumacher/cut/wide.mp3",
+                  "items/originals/pips/VR/equirect_180_sbs/non_AI/genaumacher/cut/round.mp4",
+                  "items/enhanced/videos/2D/portrait/AI/origenerator/made/alpha.mp4",
+                  "items/enhanced/videos/2D/portrait/AI/origenerator/made/beta.mp4",
+                  "items/enhanced/videos/2D/landscape/AI/origenerator/made/alpha.mp4",
+                  "items/enhanced/videos/2D/landscape/AI/origenerator/made/beta.mp4",
+                  "items/originals/videos/2D/landscape/non_AI/full/films/scene one.mp4",
+                  "funscripts/non_trash/videos/2D/landscape/non_AI/full/films/scene one.funscript",
+                  "items/originals/videos/VR/equirect_180_sbs/non_AI/full/films/scene round.mp4",
+                  "funscripts/non_trash/videos/VR/equirect_180_sbs/non_AI/full/films/scene round.funscript"):
+        (library / filed).parent.mkdir(parents=True, exist_ok=True)
+        (library / filed).write_bytes(b"")
+    config = _the_users_config()
+    config["paths"].update(main_player_library_dirs=[str(root / "nowhere")], state_dir=str(root / "state"))
+    config_path = root / "fun_time_config.json"
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: config_path)
+    return library
+
+
+def test_on_a_reorganized_machine_a_run_plays_samples_of_its_flicks_from_a_genau_folder_of_its_own_laid_out_as_before(
+        tmp_path, monkeypatch):
+    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    run = tmp_path / "run"
+    run.mkdir()
+    monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: run)
+
+    with genau_where_this_machine_keeps_it():
+        reorganized = haglio_settings.library_is_reorganized()
+        paths = integration_support.load_config(integration_support.the_machines_config_path()).paths
+        flat = {flick.relative_to(paths.flat_flicks_dirs[0]).as_posix()
+                for flick in library_videos(paths.flat_flicks_dirs)}
+        vr = {flick.relative_to(paths.vr_flicks_dirs[0]).as_posix()
+              for flick in library_videos(paths.vr_flicks_dirs)}
+        sounds = {sound.name for sound in paths.genau_audio_dir.rglob("*.mp3")}
+
+    assert not reorganized
+    assert run in paths.genau_dir.parents
+    assert run in paths.genau_audio_dir.parents
+    assert flat == {"portrait/AI/origenerator/made/tall.mp4", "landscape/non_AI/genaumacher/cut/wide.mp4"}
+    assert vr == {"equirect_180_sbs/non_AI/genaumacher/cut/round.mp4"}
+    assert sounds == {"wide.mp3"}
+
+
+def test_on_a_reorganized_machine_a_run_samples_the_2d_videos_kino_plays_and_the_satellites_enhanced_ones(
+        tmp_path, monkeypatch):
+    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    run = tmp_path / "run"
+    run.mkdir()
+    monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: run)
+
+    try:
+        with genau_where_this_machine_keeps_it():
+            config = load_integration_config(build_integration_config(run))
+            manifest = LaunchManifest.read(write_windows_bridge_manifest(
+                config, config.paths.state_dir / "windows_bridge_launch.ini"))
+            main_list = build_bridge_config_from_manifest(manifest).main_list
+            main_list.write(MainListSettings())
+            played = read_playlist(main_list.file)
+    finally:
+        close_the_runs_osr2s()
+
+    assert config.paths.reorganized_library is None
+    assert [Path(item.path).name for item in played] == ["scene one.mp4"]
+    assert all(item.funscript is not None and run in item.funscript.parents for item in played)
+    for satellite in (config.paths.portrait_dirs[0], config.paths.landscape_dirs[0]):
+        assert {path.name for path in satellite.iterdir()} == {"alpha.mp4", "beta.mp4"}
+
+
 def test_a_read_that_finishes_before_its_budget_runs_out_is_at_speed():
     def instant(path, size):
         return None
