@@ -608,6 +608,7 @@ class _MainUnit(_VideoUnit):
         self.verbs.close()
         self.video.close()  # frees mpv on the thread whose context it renders in
         self.funestra.close()
+        self.verbs.file_what_was_watched_by_its_projection()
         self.users_frame_texture.close()
         self._close_graphics()
 

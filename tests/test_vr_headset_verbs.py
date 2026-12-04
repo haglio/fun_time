@@ -24,6 +24,7 @@ from fun_time_vr.projection import (
 )
 from fun_time_vr.wraps import immersive_wrap
 from tests.disk_looks import DiskLooks
+from tests.held_files import held_by_another_program
 
 HOUR_MS = 3_600_000.0
 
@@ -523,3 +524,70 @@ class TestScenes:
         verbs.apply("NEXT_SCENE")
 
         assert engine.seeks == [90_000.0]
+
+
+def _a_headset_playing_from_a_reorganized_library(tmp_path, *filed_under: str) -> SimpleNamespace:
+    library = tmp_path / "library"
+    videos = [library / "items" / "originals" / "videos" / folders / "non_AI" / "full" / "other" / f"scene {number}.mp4"
+              for number, folders in enumerate(filed_under, 1)]
+    for video in videos:
+        video.parent.mkdir(parents=True)
+        video.write_bytes(b"")
+    playback = Playback(videos, engine=FakeEngine(duration_ms=HOUR_MS), setup=PlaybackSetup(locked=True))
+    verbs = HeadsetVerbs(playback, metadata_root=library / "metadata",
+                         vr_dirs=(library / "items" / "originals" / "videos" / "VR",))
+    return SimpleNamespace(verbs=verbs, playback=playback, files=videos)
+
+
+def test_a_vr_video_watched_in_another_projection_is_filed_under_it_once_the_headset_has_let_go_of_it(tmp_path):
+    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, f"VR/{EQUIRECT_180_SBS}")
+    headset.verbs.tick(now=0.0)
+    headset.verbs.watch_in(RECTILINEAR_SBS)
+    still_where_it_played_from = headset.files[0].exists()
+
+    headset.verbs.file_what_was_watched_by_its_projection()
+
+    assert still_where_it_played_from
+    assert not headset.files[0].exists()
+    assert (tmp_path / "library" / "items" / "originals" / "videos" / "VR" / RECTILINEAR_SBS
+            / "non_AI" / "full" / "other" / "scene 1.mp4").is_file()
+
+
+def test_a_video_stays_where_it_is_filed_when_it_was_watched_flat_or_is_not_filed_as_a_vr_video(tmp_path):
+    headset = _a_headset_playing_from_a_reorganized_library(
+        tmp_path, f"VR/{EQUIRECT_180_SBS}", "2D/landscape")
+    headset.verbs.tick(now=0.0)
+    headset.verbs.watch_in(FLAT)
+    _step(headset)
+    headset.verbs.watch_in(RECTILINEAR_SBS)
+
+    headset.verbs.file_what_was_watched_by_its_projection()
+
+    assert [video.is_file() for video in headset.files] == [True, True]
+    assert not (tmp_path / "library" / "items" / "originals" / "videos" / "2D" / RECTILINEAR_SBS).exists()
+    assert not (tmp_path / "library" / "items" / "originals" / "videos" / "VR" / FLAT).exists()
+
+
+def test_a_video_in_a_library_laid_out_as_before_stays_where_it_is_whatever_it_was_watched_in(headset):
+    headset.verbs.tick(now=0.0)
+    headset.verbs.watch_in(RECTILINEAR_SBS)
+
+    headset.verbs.file_what_was_watched_by_its_projection()
+
+    assert all(video.is_file() for video in headset.files)
+
+
+def test_a_video_another_program_still_holds_stays_put_and_the_rest_are_still_filed(tmp_path, caplog):
+    headset = _a_headset_playing_from_a_reorganized_library(
+        tmp_path, f"VR/{EQUIRECT_180_SBS}", f"VR/{FISHEYE_180_SBS}")
+    headset.verbs.tick(now=0.0)
+    headset.verbs.watch_in(RECTILINEAR_SBS)
+    _step(headset)
+    headset.verbs.watch_in(RECTILINEAR_SBS)
+    held, free = headset.files
+
+    with held_by_another_program(held), caplog.at_level(logging.WARNING):
+        headset.verbs.file_what_was_watched_by_its_projection()
+
+    assert [held.exists(), free.exists()] == [True, False]
+    assert "scene 1.mp4" in caplog.text

@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from app_support import library_layout, library_moves, vr_projection
 from funestra.control_registry import Control, Verb, bind, look_up
 
 from fun_time.event_log import SOURCE_MAIN, flash_message
@@ -34,6 +35,12 @@ TILT_STEP_DEG = 5.0
 DIAL_STILL_S = 0.6
 
 
+def _is_filed_as_a_vr_video_of_another_projection(video: Path, projection: str) -> bool:
+    filed = library_layout.place_filed_at(video)
+    return (filed is not None and filed.presentation == library_layout.VR
+            and projection in vr_projection.OF_VR_VIDEOS and filed.geometry != projection)
+
+
 class HostRequest:
     def __init__(self) -> None:
         self._asked = False
@@ -62,6 +69,7 @@ class HeadsetVerbs:
         self._remembered = ProjectionMemory(metadata_root, self._vr_dirs)
         self._look = None
         self._projections: dict[str, str] = {}
+        self._projections_he_chose: dict[Path, str] = {}
         self._fovs: dict[str, float] = {}
         self._heights: dict[str, float] = {}
         self._dial_seen: tuple[float | None, float | None] = (None, None)
@@ -201,8 +209,17 @@ class HeadsetVerbs:
     def watch_in(self, projection: str, *, video: Path | None = None) -> None:
         video = video or self._video
         self._projections[str(video)] = projection
+        self._projections_he_chose[Path(video)] = projection
         self._remembered.save(str(video), projection)
         logger.info("Projection: %s (%s)", projection, video.name)
+
+    def file_what_was_watched_by_its_projection(self) -> None:
+        for video, projection in self._projections_he_chose.items():
+            if _is_filed_as_a_vr_video_of_another_projection(video, projection):
+                try:
+                    library_moves.filed_again_with_every_version(video, geometry=projection)
+                except OSError:
+                    logger.warning("Could not file %s under %s", video, projection, exc_info=True)
 
     def set_fov(self, degrees: float) -> None:
         self._fovs[str(self._video)] = degrees
