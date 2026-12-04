@@ -39,10 +39,9 @@ def _positive_number(value: object) -> float | None:
 
 
 def default_projection(video_path: str, vr_dirs: Sequence[Path | str]) -> str:
-    named = vr_projection.named_in(Path(video_path).name)
-    if named:
-        return named
-    return Projection.EQUIRECT_180_SBS if is_vr_video(video_path, vr_dirs) else Projection.FLAT
+    if is_vr_video(video_path, vr_dirs):
+        return vr_projection.of_a_vr_video(Path(video_path).name)
+    return Projection.FLAT
 
 
 def _stepped(current: str, step: int) -> str:
