@@ -26,11 +26,8 @@ from .genau_verbs import apply_command as answer_genaus_verb
 class _TrashBesideTheFolders:
     folders: tuple[Path, ...]
 
-    def folder_for(self, flick: Path) -> Path:
-        return trash_folder_for(flick, self._folder_played_from(flick).parent)
-
     def take(self, flick: Path) -> Path | None:
-        return move_to_trash(flick, self.folder_for(flick))
+        return move_to_trash(flick, trash_folder_for(flick, self._folder_played_from(flick).parent))
 
     def _folder_played_from(self, flick: Path) -> Path:
         holding = [folder for folder in self.folders if flick.is_relative_to(folder)]
@@ -38,10 +35,6 @@ class _TrashBesideTheFolders:
 
 
 class _TrashOfAReorganizedLibrary:
-    @staticmethod
-    def folder_for(flick: Path) -> Path:
-        return library_layout.filed_again(flick, stage=library_layout.TRASH).parent
-
     @staticmethod
     def take(flick: Path) -> Path | None:
         return library_trash.to_the_trash(flick) if flick.exists() else None
@@ -51,9 +44,6 @@ class _TrashOfAReorganizedLibrary:
 class _TrashWhereverTheFlickIsFiled:
     beside_the_folders: _TrashBesideTheFolders
     tell: Callable[[Path, Path], None]
-
-    def folder_for(self, flick: Path) -> Path:
-        return self._trash_of(flick).folder_for(flick)
 
     def take(self, flick: Path) -> Path | None:
         return self._trash_of(flick).take(flick)

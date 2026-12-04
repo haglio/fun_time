@@ -184,14 +184,6 @@ class TestTakingAFlickToTheTrash:
         assert landed == trash_folder_in(tmp_path) / "2D" / "AI" / "flick one.mp4"
         assert (landed.is_file(), flick.exists()) == (True, False)
 
-    def test_a_flick_filed_in_a_reorganized_library_is_bound_for_the_same_place_in_its_trash(
-            self, tmp_path):
-        flick = tmp_path / "items/enhanced" / FILED / "flick one.mp4"
-
-        bound_for = LibraryFlicks((tmp_path / "items/enhanced/flicks/2D",)).trash.folder_for(flick)
-
-        assert bound_for == tmp_path / "items/trash" / FILED
-
     def test_a_flick_filed_in_a_reorganized_library_goes_to_its_trash_with_its_sound(self, tmp_path):
         flick = tmp_path / "items/enhanced" / FILED / "flick one.mp4"
         sound = tmp_path / "audio/non_trash" / FILED / "flick one.mp3"
