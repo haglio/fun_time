@@ -4,6 +4,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from contextvars import copy_context
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -13,7 +14,7 @@ from app_support.file_channel import read_flag
 from funestra import broker
 from funestra.file_channel import append_command
 from funestra.main_hud import BROKER_PRESS
-from shared_ui.message_shape import answering_what_he_said
+from shared_ui.message_shape import answering_his_command
 
 from .bridge_records import BridgeConfig, Op, WindowOp
 from .command_bell import ring as ring_the_bell
@@ -94,7 +95,6 @@ class CommandAnswering:
         self.lock_follower = LockFollower(what_the_main_funestra_holds(config))
         self._opening = opening
         self._clock = clock
-        self._answers = 0
         self._ignored_because = ""
         self._last_dashboard_warning = float("-inf")
         self._dashboard_snapshot = DashboardSnapshotWriter(self.config.dashboard_state_file)
@@ -106,7 +106,7 @@ class CommandAnswering:
         if line.spoken_at is None:
             self._answer_the_line(line)
             return
-        with answering_what_he_said():
+        with answering_his_command():
             self._answer_the_line(line)
 
     def _answer_the_line(self, line: CommandLine) -> None:
@@ -115,17 +115,14 @@ class CommandAnswering:
             self._what_its_funestra_already_did(said)
             return
         source = said.message_source(self.state.active_funestra)
-        answers_before = self._answers
         self._ignored_because = ""
+        if line.said:
+            flash_message(logger, line.said, source=source, his_words=True)
         for command in aimed_at_the_tracked_target(said, self.state).each():
             self.answer(command, line.spoken_at, pressed_at=line.pressed_at)
-        if not line.said:
-            return
-        if self._ignored_because:
+        if line.said and self._ignored_because:
             self.flash(f"ignored {self._ignored_because}: {line.said}", source=source,
                        level=logging.WARNING)
-        elif self._answers == answers_before:
-            self.flash(line.said, source=source)
 
     def _what_its_funestra_already_did(self, command: Command) -> None:
         logger.info("Its Funestra already took %s", command.text)
@@ -134,11 +131,7 @@ class CommandAnswering:
         self.keep(with_the_target_it_names(command, self.state))
 
     def flash(self, message: str, *, source: str, level: int = MESSAGE) -> None:
-        self.an_answer_was_given()
         flash_message(logger, message, source=source, level=level)
-
-    def an_answer_was_given(self) -> None:
-        self._answers += 1
 
     def it_was_ignored_because(self, why: str) -> None:
         self._ignored_because = why
@@ -392,17 +385,12 @@ def _run_window_work(answering: CommandAnswering, op: WindowOp) -> None:
 
 
 def _run_save_video_on_a_worker(answering: CommandAnswering, _op: WindowOp) -> None:
-    answering.an_answer_was_given()
     threading.Thread(
-        target=save_and_say,
-        args=(answering.config,),
+        target=copy_context().run,
+        args=(save_and_say, answering.config),
         daemon=True,
         name="genaumacher-save",
     ).start()
-
-
-def _run_an_answer_given_elsewhere(answering: CommandAnswering, _op: WindowOp) -> None:
-    answering.an_answer_was_given()
 
 
 def _run_ignored(answering: CommandAnswering, op: WindowOp) -> None:
@@ -431,8 +419,6 @@ OP_HANDLERS: dict[str, Callable[[CommandAnswering, WindowOp], None]] = {
     Op.MESSAGE: _run_notice,
     **dict.fromkeys(AHK_PASSTHROUGH_OPS, _run_ahk_passthrough),
     Op.SAVE_CLIP: _run_save_video_on_a_worker,
-    Op.MAIN_FUNESTRA_ANSWERS: _run_an_answer_given_elsewhere,
-    Op.NARROWING_ANSWERS: _run_an_answer_given_elsewhere,
     Op.IGNORED: _run_ignored,
     Op.FOLLOW_THE_LOCK: _run_follow_the_lock,
 }

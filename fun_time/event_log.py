@@ -10,13 +10,35 @@ from dataclasses import dataclass
 from logging.handlers import QueueHandler, QueueListener
 from pathlib import Path
 
-from shared_ui.message_shape import mark_of_a_message_said_now
+from shared_ui.message_shape import (
+    ERROR,
+    INFO,
+    WARNING,
+    mark_of_a_message_said_now,
+    shows_beside_his_words,
+)
+from shared_ui.message_shape import FAVORITE as FAVORITE_KIND
 
 MESSAGE = 25
 logging.addLevelName(MESSAGE, "NOTICE")
 
 FAVORITE = MESSAGE + 1
 logging.addLevelName(FAVORITE, "FAVORITE")
+
+_KIND_FROM_THE_LOUDEST_LEVEL_REACHED = (
+    (logging.ERROR, ERROR), (logging.WARNING, WARNING), (FAVORITE, FAVORITE_KIND),
+)
+
+
+def message_kind(level: int) -> str:
+    return next((kind for threshold, kind in _KIND_FROM_THE_LOUDEST_LEVEL_REACHED
+                 if level >= threshold), INFO)
+
+
+def _shown_beside_his_words(record: logging.LogRecord) -> bool:
+    return (record.levelno < MESSAGE or getattr(record, "his_words", False)
+            or shows_beside_his_words(message_kind(record.levelno)))
+
 
 LEVELS_BY_NAME: dict[str, int] = {
     "DEBUG": logging.DEBUG,
@@ -81,6 +103,7 @@ class EventLogHandler(logging.Handler):
         super().__init__()
         self.path = Path(path)
         self._after_an_announcement = after_an_announcement
+        self.addFilter(_shown_beside_his_words)
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
@@ -110,6 +133,7 @@ class QueuedEventLog(QueueHandler):
     def __init__(self, *, writer: logging.Handler) -> None:
         super().__init__(queue.Queue())
         self.setFormatter(_TheMessageAlone())
+        self.addFilter(_shown_beside_his_words)
         self.writer = writer
         self._listener = QueueListener(self.queue, writer)
         self._listener.start()
@@ -162,8 +186,8 @@ def parse_event_line(line: str | bytes) -> EventRecord | None:
 
 
 def flash_message(logger: logging.Logger, message: str, *, source: str, level: int = MESSAGE,
-                  mark: str = "") -> None:
-    logger.log(level, message, extra={"source": source, "mark": mark})
+                  mark: str = "", his_words: bool = False) -> None:
+    logger.log(level, message, extra={"source": source, "mark": mark, "his_words": his_words})
 
 
 def list_message(logger: logging.Logger, message: str, *, source: str, level: int = MESSAGE,

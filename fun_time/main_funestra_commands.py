@@ -10,7 +10,6 @@ from funestra.funestra_verbs import (
     LOCK_OFF,
     LOCK_ON,
     NEXT,
-    NEXT_FUNSCRIPTED,
     PREV,
     SEEK_BACK,
     SEEK_FWD,
@@ -72,11 +71,6 @@ MAIN_FUNESTRA_CMD_MAP = {
 }
 
 
-_VERBS_THE_MAIN_FUNESTRA_ANSWERS = frozenset({
-    "PLAY_COMPILATION", "PLAY_FULL_VID", "PLAY_CLIP_JUMP", JUMP_TO_FUNSCRIPT, NEXT_FUNSCRIPTED,
-})
-
-
 MAIN_LOCK_COMMANDS = {
     "main_lock": TOGGLE_LOCK,
     "main_lock_on": LOCK_ON,
@@ -136,8 +130,6 @@ def _forward_to_main_funestra_on_screen(verb: str, state: BridgeState, config: B
     if not kino_shows(state.main_mode):
         return ignored(state, IN_GENAU_MODE)
     append_command(config.main_funestra.cmd_file, verb)
-    if verb in _VERBS_THE_MAIN_FUNESTRA_ANSWERS and not config.vr_main_funestra:
-        return state, [WindowOp(op="main_funestra_answers")]
     return state, []
 
 

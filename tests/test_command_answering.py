@@ -13,7 +13,7 @@ from fun_time.command_bell import CommandBell
 from fun_time.command_value import parse_command
 from fun_time.dashboard_bridge import DashboardSnapshotWriter
 from fun_time.dashboard_runtime import load_dashboard_snapshot, snapshot_in
-from fun_time.event_log import EventLogHandler, read_events
+from fun_time.event_log import MESSAGE, SOURCE_MAIN, EventLogHandler, read_events
 from fun_time.session_end import SESSION_END_MARKER
 from fun_time.shared_state import BridgeState, read_shared_state
 from fun_time.voice_commands import CommandLine
@@ -96,19 +96,44 @@ class TestWhatALineSaidAloudFlashes:
                    return_value=(answering.state, ops)), \
              patch("fun_time.command_answering.flash_message") as flash:
             answering.handle_line(CommandLine("portrait_next", said="next", spoken_at=1.0))
-        return [(call.args[1], call.kwargs["level"]) for call in flash.call_args_list]
+        return [(call.args[1], call.kwargs.get("level", MESSAGE)) for call in flash.call_args_list]
 
     def test_a_line_nothing_else_answered_is_flashed_as_it_was_said(self, tmp_path):
         (message, _level), = self._flashed(tmp_path, [])
 
         assert message == "next"
 
-    def test_a_line_the_dispatch_ignored_says_why(self, tmp_path):
+    def test_a_line_the_dispatch_ignored_says_why_after_his_words(self, tmp_path):
         assert self._flashed(tmp_path, [WindowOp(op=Op.IGNORED, key="in Genau mode")]) == [
-            ("ignored in Genau mode: next", logging.WARNING)]
+            ("next", MESSAGE), ("ignored in Genau mode: next", logging.WARNING)]
 
-    def test_a_line_answered_elsewhere_is_not_flashed_a_second_time(self, tmp_path):
-        assert self._flashed(tmp_path, [WindowOp(op=Op.MAIN_FUNESTRA_ANSWERS)]) == []
+
+class TestALineSaidAloudShowsHisWordsAlone:
+    def _shown(self, tmp_path, caplog, ops) -> list[str]:
+        events = tmp_path / "event_log.jsonl"
+        handler = EventLogHandler(events)
+        logger = logging.getLogger("fun_time.command_answering")
+        logger.addHandler(handler)
+        answering = made_up_answering(tmp_path)
+        try:
+            with patch("fun_time.command_answering.dispatch_command",
+                       return_value=(answering.state, ops)):
+                with caplog.at_level(logging.DEBUG, logger=logger.name):
+                    answering.handle_line(CommandLine("portrait_next", said="next",
+                                                      spoken_at=1.0))
+        finally:
+            logger.removeHandler(handler)
+        return [record.message for record in read_events(events)[0] if record.level >= MESSAGE]
+
+    def test_what_the_command_did_is_not_shown_beside_his_words(self, tmp_path, caplog):
+        assert self._shown(tmp_path, caplog, [WindowOp(op=Op.MESSAGE, key="Videos only",
+                                               source=SOURCE_MAIN)]) == ["next"]
+
+    def test_a_warning_is_shown_beside_his_words(self, tmp_path, caplog):
+        assert self._shown(tmp_path, caplog, [WindowOp(op=Op.MESSAGE, key="Nothing that way",
+                                               source=SOURCE_MAIN,
+                                               level=logging.WARNING)]) == [
+            "next", "Nothing that way"]
 
 
 class TestWhatALineSaidAloudIsMarkedWith:

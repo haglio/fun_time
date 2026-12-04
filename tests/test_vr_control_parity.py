@@ -66,7 +66,7 @@ _OPS_IN_THE_GENAUMACHERS_PROCESS = frozenset({Op.SAVE_CLIP})
 _FILE_WORK_ON_FUNESTRA_CHANNELS = frozenset({
     Op.FOLLOW_THE_LOCK,
 })
-_OPS_THAT_ONLY_FLASH = frozenset({Op.IGNORED, Op.NARROWING_ANSWERS})
+_OPS_THAT_ONLY_FLASH = frozenset({Op.IGNORED})
 _OPS_THE_HEADSET_PAINTS_OFF_THE_EVENT_LOG = frozenset({Op.MESSAGE})
 _OPS_THAT_STILL_ACT = (
     _OPS_THE_HOTKEY_SCRIPT_RUNS
@@ -75,8 +75,6 @@ _OPS_THAT_STILL_ACT = (
     | _OPS_THAT_ONLY_FLASH
     | _OPS_THE_HEADSET_PAINTS_OFF_THE_EVENT_LOG
 )
-
-_OPS_A_HEADSET_NEVER_RAISES = frozenset({Op.MAIN_FUNESTRA_ANSWERS})
 
 
 _ONE_SLOW_SWEEP_SERVES_EVERY_TEST = "module"
@@ -316,14 +314,7 @@ class TestWhatAHeadsetDoesNotHost:
             f"window ops a VR session neither acts on nor states as a no-op: {unclassified}"
         )
 
-    def test_nothing_it_sends_waits_on_an_answer_its_main_funestra_never_gives(self, landed):
-        waiting = {
-            where for where, written in landed.items()
-            if set(written.get("__ops__", ())) & _OPS_A_HEADSET_NEVER_RAISES
-        }
-        assert not waiting, f"these wait on the headset's Main Funestra to answer: {waiting}"
-
     def test_the_op_sets_between_them_loading_screen_the_whole_vocabulary(self):
-        placed = (_OPS_WITH_NO_WINDOWS, _OPS_THAT_STILL_ACT, _OPS_A_HEADSET_NEVER_RAISES)
+        placed = (_OPS_WITH_NO_WINDOWS, _OPS_THAT_STILL_ACT)
         assert set(Op) == frozenset().union(*placed)
         assert sum(map(len, placed)) == len(set(Op))

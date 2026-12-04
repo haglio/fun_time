@@ -5,8 +5,8 @@ import logging
 from shared_ui import message_shape
 from shared_ui.palette import GREEN, RED, TEXT_MUTED, TEXT_PRIMARY, YELLOW
 
-from fun_time.event_log import FAVORITE, MESSAGE
-from fun_time.level_colors import level_rgb, message_kind
+from fun_time.event_log import FAVORITE, MESSAGE, message_kind
+from fun_time.level_colors import level_rgb
 
 
 class TestTheColorOfANotice:

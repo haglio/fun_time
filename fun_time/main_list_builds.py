@@ -3,7 +3,8 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from contextvars import Context, copy_context
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Protocol
 
@@ -27,6 +28,7 @@ class MainListBuild:
     on_screen: str = ""
     start_at_top: bool = False
     says: str = ""
+    asked_in: Context = field(default_factory=copy_context, compare=False, repr=False)
 
     def run(self, overtaken: Callable[[], bool] = lambda: False) -> None:
         written = self.main_list.write(self.settings, on_screen=self.on_screen,
@@ -43,8 +45,8 @@ class MainListBuild:
         for verb in verbs:
             append_command(Path(self.main_funestra_cmd_file), verb)
         if answer.says:
-            flash_message(logger, answer.says, source=SOURCE_MAIN,
-                          level=logging.WARNING if answer.warns else MESSAGE)
+            self.asked_in.run(flash_message, logger, answer.says, source=SOURCE_MAIN,
+                              level=logging.WARNING if answer.warns else MESSAGE)
 
     def _jump_onto_the_list_just_reloaded(self, head: str) -> str:
         with_the_script_the_osr2_is_driven_from = scripted_item(head, self.main_list.metadata_root)
