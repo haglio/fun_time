@@ -7,7 +7,7 @@ from types import MappingProxyType
 
 from funestra.hud_kinds import FILL_HEIGHT_COMMAND
 from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA, aimed_at
-from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2, Osr2Speed
+from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
 from funestra.spoken_tens import SPOKEN_TENS
 
 from fun_time.filter_vocab import named_first_or_last
@@ -16,7 +16,7 @@ from .command_value import main_funestras_own, say_command
 from .content import Noun, genau_flick_noun, load_content
 from .crown import Crown
 from .fun_time_funestras import FunTimeFunestra
-from .osr2_section import OSR2_SPEED
+from .osr2_section import OSR2
 
 logger = logging.getLogger(__name__)
 
@@ -91,12 +91,6 @@ def _said_to_a_funestra(commands: dict[str, str]) -> None:
             commands.update(dict.fromkeys(aimed_at("main", phrase), on_the_main))
         if verb in _ANSWERED_BY_ALL:
             commands.update(named_first_or_last("all", phrase, _ANSWERED_BY_ALL[verb]))
-
-
-def _osr2_speed_command(speed: Osr2Speed) -> str:
-    if speed.percent is not None:
-        return f"{OSR2_SPEED}_{speed.percent}"
-    return f"{OSR2_SPEED}_{'up' if speed.step > 0 else 'down'}"
 
 
 def _mode_and_reference_phrases(commands: dict[str, str]) -> None:
@@ -253,7 +247,7 @@ def build_voice_commands(
     _mode_and_reference_phrases(commands)
     _said_to_a_funestra(commands)
     _number_phrases(commands, flick)
-    commands.update({said: _osr2_speed_command(speed) for said, speed in SAID_TO_THE_OSR2.items()})
+    commands.update({said: f"{OSR2}_{verb}" for said, verb in SAID_TO_THE_OSR2.items()})
 
     _shadowed = set(filter_commands) & set(commands)
     if _shadowed:
