@@ -11,7 +11,8 @@ from .fun_time_funestras import FunTimeFunestra
 from .hosted_contract import written_for_the_hosted_app
 
 DASHBOARD_OSR2_PART = "dashboard_osr2"
-OSR2_SPEED = "osr2_speed"
+OSR2 = "osr2"
+OSR2_SPEED = f"{OSR2}_speed"
 
 
 def osr2_part_path(state_dir: Path) -> Path:
