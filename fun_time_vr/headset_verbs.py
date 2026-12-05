@@ -215,12 +215,15 @@ class HeadsetVerbs:
         return choices
 
     def cycle_projection(self, video: Path | None = None) -> None:
-        video = video or self._video
-        self.watch_in(next_projection(self.projection_of(str(video)), self._choices_of(video)), video=video)
+        self._step_projection(next_projection, video)
 
     def cycle_projection_back(self, video: Path | None = None) -> None:
+        self._step_projection(previous_projection, video)
+
+    def _step_projection(self, step, video: Path | None) -> None:
         video = video or self._video
-        self.watch_in(previous_projection(self.projection_of(str(video)), self._choices_of(video)), video=video)
+        if choices := self._choices_of(video):
+            self.watch_in(step(self.projection_of(str(video)), choices), video=video)
 
     def watch_in(self, projection: str, *, video: Path | None = None) -> None:
         video = video or self._video

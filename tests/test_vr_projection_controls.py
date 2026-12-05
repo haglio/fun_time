@@ -75,6 +75,26 @@ class TestTheProjectionList:
         assert controls.hud().chosen == "Fisheye"
 
 
+class TestAFlatVideo:
+    def test_its_field_is_shown_off_still_naming_the_projection_it_is_shown_in(self):
+        controls, _verbs, _showing = _controls(Projection.FLAT, fov=None, choices=())
+
+        assert controls.hud().enabled is False
+        assert controls.hud().chosen == "Flat"
+
+    def test_a_pick_off_it_changes_nothing(self):
+        controls, verbs, _showing = _controls(Projection.FLAT, fov=None, choices=())
+
+        controls.pick(0)
+
+        assert verbs.picked == []
+
+    def test_a_vr_videos_field_is_on(self):
+        controls, _verbs, _showing = _controls(choices=VR_PROJECTIONS)
+
+        assert controls.hud().enabled is True
+
+
 class TestTheAngleBar:
     def test_reads_the_angle_the_video_was_dialed_to_between_its_projections_ends(self):
         controls, _verbs, _showing = _controls(Projection.EQUIRECT_180_SBS, fov=160.0)

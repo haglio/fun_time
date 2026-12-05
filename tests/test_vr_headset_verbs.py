@@ -16,7 +16,7 @@ from fun_time.media_metadata import metadata_path_for
 from fun_time_vr.frame_shape import FISHEYE_CIRCLE
 from fun_time_vr.headset_verbs import DIAL_STILL_S, TILT_STEP_DEG, HeadsetVerbs
 from fun_time_vr.layout import TILT_LIMIT_DEG
-from fun_time_vr.projection import ProjectionMemory
+from fun_time_vr.projection import VR_PROJECTIONS, ProjectionMemory
 from fun_time_vr.wraps import immersive_wrap
 from tests.disk_looks import DiskLooks
 from tests.held_files import held_by_another_program
@@ -221,21 +221,23 @@ class TestProjectionCycling:
         sidecar = headset.metadata / "VR" / "finished" / "scene one.json"
         assert json.loads(sidecar.read_text(encoding="utf-8"))["vr"]["projection"] == Projection.EQUIRECT_360
 
-    def test_a_flat_video_still_cycles_round_to_flat(self, headset):
+    @pytest.mark.parametrize("verb", ["CYCLE_PROJECTION", "CYCLE_PROJECTION_BACK"])
+    def test_a_flat_video_stays_in_its_projection_and_nothing_is_written_for_it(self, headset, verb):
         _step(headset)
+        flat_video = headset.playback.current_video
 
-        headset.verbs.apply("CYCLE_PROJECTION_BACK")
-        backed_onto = headset.verbs.projection
-        headset.verbs.apply("CYCLE_PROJECTION")
+        assert headset.verbs.apply(verb) is True
+        assert headset.verbs.apply(f"{verb} {flat_video}") is True
 
-        assert (backed_onto, headset.verbs.projection) == (Projection.EQUIRECT_360, Projection.FLAT)
+        assert headset.verbs.projection == Projection.FLAT
+        assert not (headset.metadata / "2D" / "non_AI" / "scene two.json").exists()
 
     def test_the_choices_are_those_of_the_video_on_screen(self, headset):
         on_a_vr_video = headset.verbs.choices
         _step(headset)
 
-        assert Projection.FLAT not in on_a_vr_video
-        assert Projection.FLAT in headset.verbs.choices
+        assert on_a_vr_video == VR_PROJECTIONS
+        assert headset.verbs.choices == ()
 
     def test_one_picked_off_the_list_is_watched_in_and_persists_too(self, headset):
         headset.verbs.watch_in(Projection.RECTILINEAR_SBS)

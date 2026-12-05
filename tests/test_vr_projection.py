@@ -106,11 +106,11 @@ class TestTheChoicesForAVideo:
 
         assert choices_for(videos / "VR" / "finished" / "scene one.mp4", [videos / "VR"]) == VR_PROJECTIONS
 
-    def test_a_flat_video_is_offered_flat_too_even_with_a_vr_projection_in_its_name(self, library):
+    def test_a_flat_video_is_offered_no_projection_even_with_a_vr_projection_in_its_name(self, library):
         videos, _metadata = library
 
-        assert choices_for(videos / "2D" / "non_AI" / "scene one.mp4", [videos / "VR"]) == PROJECTIONS
-        assert choices_for(videos / "2D" / "non_AI" / "scene one_180.mp4", [videos / "VR"]) == PROJECTIONS
+        assert choices_for(videos / "2D" / "non_AI" / "scene one.mp4", [videos / "VR"]) == ()
+        assert choices_for(videos / "2D" / "non_AI" / "scene one_180.mp4", [videos / "VR"]) == ()
 
     def test_a_vr_video_of_a_reorganized_library_is_never_offered_flat_whatever_folders_were_named(self, tmp_path):
         videos = tmp_path / "library" / "items" / "originals" / "videos"
@@ -119,7 +119,7 @@ class TestTheChoicesForAVideo:
 
         assert choices_for(vr_video, [videos / "VR"]) == VR_PROJECTIONS
         assert choices_for(vr_video, []) == VR_PROJECTIONS
-        assert choices_for(flat_video, [videos]) == PROJECTIONS
+        assert choices_for(flat_video, [videos]) == ()
 
 
 class TestSidecarPersistence:
