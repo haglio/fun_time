@@ -514,7 +514,7 @@ def _refused_in_place(session: FunTimeIntegrationSession, portrait: SatelliteCha
         description=lambda: f'"{warning}" over the Portrait Funestra; it flashed '
                             f"{_flashed_since(session, flashed_before)}",
     )
-    assert (said, "portrait") not in _flashed_since(session, flashed_before)
+    assert _flashed_since(session, flashed_before)[:2] == [(said, "portrait"), (warning, "portrait")]
     assert not seen_within(
         lambda: abs(read_satellite_status(portrait.status_file).position_ms - held_ms)
         > NUDGE_SLACK_MS,
