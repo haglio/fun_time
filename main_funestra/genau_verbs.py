@@ -9,6 +9,8 @@ from funestra.genau import NarrowSaying
 from funestra.inclusion_pair import BOTH, ORIENTATION, Included
 from shared_ui.orientation import LANDSCAPE, ORIENTATIONS, PORTRAIT
 
+from fun_time.vr_videos import SHAPES
+
 SET_GENAU_FAVORITES = "SET_GENAU_FAVORITES"
 SET_GENAU_ENHANCED = "SET_GENAU_ENHANCED"
 SET_GENAU_ORIENTATIONS = "SET_GENAU_ORIENTATIONS"
@@ -31,7 +33,10 @@ def orientations_from(words: Collection[str] | None) -> Included:
 
 
 def shapes_from(words: Collection[str] | None) -> Included:
-    return BOTH if words is None else ("flat" in words, "vr" in words)
+    if words is None:
+        return BOTH
+    plays_vr, plays_flat = (word in words for word in SHAPES)
+    return plays_flat, plays_vr
 
 
 def genau_orientations(included: Included) -> str:
