@@ -317,7 +317,7 @@ class TestVoiceCommands:
             assert heard[f"{phrase} satellites"] == f"satellites_say_{said}"
         assert VOICE_COMMANDS["favorites"] == "active_favorites_on"
 
-    def test_genau_alone_stays_the_mode_and_animates_a_picture_only_with_a_side_named(self):
+    def test_genau_alone_stays_the_mode_and_animates_an_image_only_with_a_side_named(self):
         heard = build_voice_commands(filter_commands={}, clip_jump_phrases=(), flick_flip_phrases=(),
                                      origenerator_phrases=("genau", "go now"))
         assert heard["genau"] == heard["go now"] == "genau_activate"

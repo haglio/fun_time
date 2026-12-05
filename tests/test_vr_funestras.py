@@ -193,7 +193,7 @@ from fun_time_vr.scene import (
 from fun_time_vr.stacking import Stacking
 from fun_time_vr.stick_scrolling import WHEEL_NOTCH
 from fun_time_vr.surfaces import HudBitmap, LatestFrame
-from fun_time_vr.texture_rows import Picture, Rows
+from fun_time_vr.texture_rows import Rows, TextureImage
 from fun_time_vr.thumbs import NUDGE_FORWARD
 from fun_time_vr.wrap_readout import WrapReadout, label
 from fun_time_vr.wraps import immersive_wrap
@@ -1000,10 +1000,10 @@ def test_a_screen_rehangs_when_its_placement_moves_and_only_then():
 def test_a_panel_already_uploaded_still_rehangs_where_a_drag_put_it():
     rehung: list[float] = []
     texture = SimpleNamespace(ready=True, aspect=1.5, upload=lambda _rgba, **_how: None)
-    picture = Picture()
-    picture.put(np.zeros((2, 2, 4), np.uint8))
-    picture.send_to(texture)
-    unit = SimpleNamespace(_picture=picture, texture=texture,
+    image = TextureImage()
+    image.put(np.zeros((2, 2, 4), np.uint8))
+    image.send_to(texture)
+    unit = SimpleNamespace(_image=image, texture=texture,
                            screen=SimpleNamespace(rehang=rehung.append))
 
     _MessageUnit.render_latest_frame(unit)
@@ -2375,7 +2375,7 @@ class TestTheBannerOverAWrappedFrame:
         unit = SimpleNamespace(
             _main_unit=SimpleNamespace(wraps_the_viewer=wraps),
             _messages=SimpleNamespace(flashed=lambda _screen: flashed),
-            _picture=Picture(), _painted=None,
+            _image=TextureImage(), _painted=None,
             texture=SimpleNamespace(ready=True, texture=object(), aspect=6.0),
             screen=SimpleNamespace(placement=Placement(0.0, 24.0, 1.0)),
         )
@@ -2393,9 +2393,9 @@ class TestTheBannerOverAWrappedFrame:
         assert hanging.screen.name == MESSAGE_SCREEN
         assert not hanging.screen.pressable
         assert not hanging.screen.movable
-        assert unit._picture.pixels is not None
+        assert unit._image.pixels is not None
         assert unit.screen.placement.width_deg == pytest.approx(
-            unit._picture.pixels.shape[1] / funestras.MESSAGE_PX_PER_DEG)
+            unit._image.pixels.shape[1] / funestras.MESSAGE_PX_PER_DEG)
 
     def test_it_hangs_nothing_over_a_flat_frame_which_draws_its_own(self):
         flash_message = SimpleNamespace(shown=ShownMessage("Flat"))
@@ -2801,7 +2801,7 @@ class TestTheDashUnderThePointer:
         unit.pump(threading.Event(), 0.0)
 
         rect = dash_actions()[HELP_REFERENCE]
-        assert tuple(unit._picture.pixels[rect.y + rect.height // 2, rect.x][:3]) == BLUE
+        assert tuple(unit._image.pixels[rect.y + rect.height // 2, rect.x][:3]) == BLUE
 
     def test_the_reference_flag_is_opened_once_while_nothing_writes_it(self, tmp_path, monkeypatch):
         flag = tmp_path / REFERENCE_OPEN_FILENAME
@@ -2863,14 +2863,14 @@ class TestTheOsr2PartOnTheDash:
 
         drawn = with_the_osr2_part(paint_dash(DashState(), []), Osr2ControlsHost(post=[].append).drawing(
             MainHud(main_hud_model=part, drive=readout)))
-        assert np.array_equal(self._in_its_room(unit._picture.pixels), self._in_its_room(drawn))
+        assert np.array_equal(self._in_its_room(unit._image.pixels), self._in_its_room(drawn))
 
     def test_until_the_room_publishes_one_the_room_kept_for_it_stays_empty(self, tmp_path):
         unit = _a_dash(tmp_path)
 
         self._pumped(unit)
 
-        assert np.array_equal(self._in_its_room(unit._picture.pixels),
+        assert np.array_equal(self._in_its_room(unit._image.pixels),
                               self._in_its_room(paint_dash(DashState(), [])))
 
     def test_each_pump_draws_it_afresh_while_one_is_up_for_the_dot_walks_by_the_clock(
@@ -2891,15 +2891,15 @@ class TestTheOsr2PartOnTheDash:
         unit = _a_dash(tmp_path)
         published(tmp_path, a_part())
         self._pumped(unit)
-        first = unit._picture.pixels
+        first = unit._image.pixels
 
         self._pumped(unit)
-        unchanged = unit._picture.pixels
+        unchanged = unit._image.pixels
         handed_on(tmp_path, FunTimeFunestra.MAIN, a_readout())
         self._pumped(unit)
 
         assert unchanged is first
-        assert unit._picture.pixels is not first
+        assert unit._image.pixels is not first
 
     def test_a_readout_that_changes_on_its_own_sends_the_card_only_the_parts_rows(self, tmp_path):
         texture = _RowsSent()
@@ -2984,13 +2984,13 @@ class TestTheOsr2PartOnTheDash:
         unit = _a_dash(tmp_path)
         part = published(tmp_path, a_part())
         self._pumped(unit)
-        unlit = self._in_its_room(unit._picture.pixels).copy()
+        unlit = self._in_its_room(unit._image.pixels).copy()
         x, y = center_of(part, "broker_panel")
 
         unit.point(Frame(hover=Hover(DASH, SURFACE, *self._uv(x, y))))
         self._pumped(unit)
 
-        lit = self._in_its_room(unit._picture.pixels)
+        lit = self._in_its_room(unit._image.pixels)
         assert not np.array_equal(lit[y - 4:y + 4, x - 4:x + 4], unlit[y - 4:y + 4, x - 4:x + 4])
 
 

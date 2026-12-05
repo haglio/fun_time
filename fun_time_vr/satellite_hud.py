@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-ITEM = "picture"
+ITEM = "item"
 HUD = "hud"
 HUD_GAP_DEG = 0.6
 

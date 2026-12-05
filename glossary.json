@@ -157,7 +157,7 @@
     },
     {
       "id": "icon",
-      "thing": "the small picture on a button",
+      "thing": "the small image on a button",
       "screen": null,
       "his_word": "icon (2026-10-13, 2026-10-16)",
       "code_today": [
@@ -414,7 +414,7 @@
     },
     {
       "id": "thumbnail",
-      "thing": "the small picture of a video",
+      "thing": "the small image of a video, on a tile or the Nav Map",
       "screen": null,
       "his_word": "thumbnail",
       "code_today": [
@@ -422,9 +422,13 @@
       ],
       "code_word": "thumbnail",
       "status": "ruled",
-      "ruled": "Origenerator's glossary",
+      "ruled": "Origenerator's glossary; his ruling of 2026-11-05: thumbnail for the small one on a tile or the Nav Map, never picture",
       "retired": [
-        "library stills"
+        "library stills",
+        "picture"
+      ],
+      "keep": [
+        "_SHAPE_FIELD = \"picture\""
       ]
     },
     {
@@ -575,7 +579,7 @@
     },
     {
       "id": "image",
-      "thing": "a still picture in the library or made by Origenerator, as opposed to a video",
+      "thing": "a still image in the library or made by Origenerator, as opposed to a video",
       "screen": [
         "Cycle action — same seed or initial image, another action"
       ],
@@ -585,7 +589,13 @@
       ],
       "code_word": "image",
       "status": "ruled",
-      "ruled": "his ruling of 2026-11-05, given with the command reference's lines for the Satellites' loops and cycles"
+      "ruled": "his ruling of 2026-11-05, given with the command reference's lines for the Satellites' loops and cycles",
+      "retired": [
+        "picture"
+      ],
+      "keep": [
+        "_SHAPE_FIELD = \"picture\""
+      ]
     },
     {
       "id": "settings",

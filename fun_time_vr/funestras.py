@@ -178,7 +178,7 @@ from .scene import (
 from .stacking import Stacking
 from .stick_scrolling import WHEEL_NOTCH, scroll_from_stick
 from .surfaces import HudBitmap, LatestFrame
-from .texture_rows import Picture, Rows
+from .texture_rows import Rows, TextureImage
 from .thumbs import Thumb, Thumbs, strongest
 from .video_thread import VideoThread
 from .wrap_readout import WrapReadout, readout
@@ -925,7 +925,7 @@ class _DashUnit:
         self._presses = _Presses(DASH)
         self._bar_and_log = None
         self._painted = None
-        self._picture = Picture()
+        self._image = TextureImage()
         self._key = None
         self.texture = FrameTexture()
         self.screen = _HangingScreen(self._spot_over_a_flat_video)
@@ -1002,7 +1002,7 @@ class _DashUnit:
         if key == self._key:
             return
         only_the_part_changed = self._key is not None and self._key[0] == painted
-        self._picture.put(np.asarray(with_the_osr2_part(self._bar_and_log, part)),
+        self._image.put(np.asarray(with_the_osr2_part(self._bar_and_log, part)),
                           only=_THE_OSR2_PARTS_ROWS if only_the_part_changed else None)
         self._key = key
 
@@ -1010,7 +1010,7 @@ class _DashUnit:
         self.screen.placement = (
             self._spot_carrying_the_main_hud if self.carrying_the_main_hud
             else self._spot_over_a_flat_video)
-        if self._picture.send_to(self.texture):
+        if self._image.send_to(self.texture):
             self.screen.rehang(self.texture.aspect)
 
     def close(self) -> None:
@@ -1031,7 +1031,7 @@ class _ReferenceUnit:
         self._scrolled = 0.0
         self._presses = _Presses(REFERENCE)
         self._lock = threading.Lock()
-        self._picture = Picture()
+        self._image = TextureImage()
         self._key = None
         self.texture = FrameTexture()
         self.screen = _HangingScreen(dash.screen.placement)
@@ -1079,11 +1079,11 @@ class _ReferenceUnit:
         state = self._pointer.state
         if state == self._key:
             return
-        self._picture.put(np.asarray(paint_reference(state, pages)))
+        self._image.put(np.asarray(paint_reference(state, pages)))
         self._key = state
 
     def render_latest_frame(self) -> None:
-        if not self._picture.send_to(self.texture):
+        if not self._image.send_to(self.texture):
             return
         under = self._main_hud if self._dash.carrying_the_main_hud else self._dash
         self.screen.placement = attached_below(
@@ -1115,7 +1115,7 @@ class _MessageUnit:
     def __init__(self, main_unit, messages) -> None:
         self._main_unit = main_unit
         self._messages = messages
-        self._picture = Picture()
+        self._image = TextureImage()
         self._painted: tuple[str, int] | None = None
         self.texture = FrameTexture()
         self.screen = _HangingScreen(Placement(0.0, MESSAGE_ELEVATION_DEG, 1.0))
@@ -1145,11 +1145,11 @@ class _MessageUnit:
             image = paint_message(painted, max_width=MESSAGE_MAX_WIDTH_PX, size=MESSAGE_FONT_PX)
             self.screen.placement = Placement(
                 0.0, MESSAGE_ELEVATION_DEG, image.width / MESSAGE_PX_PER_DEG)
-            self._picture.put(np.asarray(image))
+            self._image.put(np.asarray(image))
         self._painted = painted
 
     def render_latest_frame(self) -> None:
-        if self._picture.send_to(self.texture):
+        if self._image.send_to(self.texture):
             self.screen.rehang(self.texture.aspect)
 
     def close(self) -> None:
@@ -1171,7 +1171,7 @@ class _GalleryUnit:
         self._shared_state = ReadWhenChanged(shared_state_file, read_shared_state)
         self._presses = _Presses(GALLERY)
         self._lock = threading.Lock()
-        self._picture = Picture()
+        self._image = TextureImage()
         self._hovered: tuple[int, int] | None = None
         self._scrolled = 0.0
         self.showing = False
@@ -1222,7 +1222,7 @@ class _GalleryUnit:
         if frame is None:
             return
         width, height, pixels = frame
-        self._picture.put(np.frombuffer(pixels, np.uint8).reshape(height, width, 4))
+        self._image.put(np.frombuffer(pixels, np.uint8).reshape(height, width, 4))
 
     def _send_the_pointer(self) -> None:
         aim = self._presses.hover
@@ -1238,7 +1238,7 @@ class _GalleryUnit:
             self._panel.send(gallery_scroll_line(notches))
 
     def render_latest_frame(self) -> None:
-        if self._picture.send_to(self.texture):
+        if self._image.send_to(self.texture):
             self.screen.rehang(self.texture.aspect)
 
     def close(self) -> None:

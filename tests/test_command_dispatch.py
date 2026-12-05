@@ -2261,12 +2261,12 @@ def test_a_spoken_unlock_reaches_a_hosted_satellite_saying_he_said_it(tmp_path):
 def test_a_spoken_lock_reaches_a_hosted_satellite_with_no_time_to_go_back_to_again(tmp_path):
     config = replace(_make_config(tmp_path),
                      origenerator_when_said=WhenSaid(" @{said_at_epoch_seconds}"))
-    _set_current(config, FunTimeFunestra.PORTRAIT, "C:\\pictures\\moved on to.png")
+    _set_current(config, FunTimeFunestra.PORTRAIT, "C:\\images\\moved on to.png")
 
     dispatch_command("portrait_lock_on", _handed_over(FunTimeFunestra.PORTRAIT), config,
-                     target_path="C:\\pictures\\meant.png", given_at=time.monotonic() - 2.0)
+                     target_path="C:\\images\\meant.png", given_at=time.monotonic() - 2.0)
 
-    assert _origenerator_cmds(config) == ["GO_TO|C:\\pictures\\meant.png",
+    assert _origenerator_cmds(config) == ["GO_TO|C:\\images\\meant.png",
                                           "portrait_lock_on_led_by_the_session"]
 
 
