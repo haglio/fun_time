@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from funestra.drive_layout import MAX_INTENSITY
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import SET_MAX_INTENSITY
+from funestra.his_command import tell_a_funestra
 from funestra.robot_hand import FULL_INTENSITY
 
 from .bridge_records import BridgeConfig, Route, WindowOp
@@ -27,7 +27,7 @@ def funestras_that_can_drive_the_osr2(config) -> tuple[Path, ...]:
 def publish_max_intensity(command_files: Iterable[Path], *, max_intensity: int) -> None:
     verb = f"{SET_MAX_INTENSITY} {max_intensity}"
     for command_file in command_files:
-        append_command(command_file, verb)
+        tell_a_funestra(command_file, verb)
 
 
 def set_max_intensity(command: Command, state: BridgeState, config: BridgeConfig,

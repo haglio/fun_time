@@ -5,7 +5,7 @@ from dataclasses import replace
 from enum import StrEnum
 from functools import partial
 
-from funestra.file_channel import append_command
+from funestra.his_command import tell_a_funestra
 from funestra.hud_title import ENHANCED_LABEL, FAVORITES_LABEL
 
 from main_funestra.genau_verbs import genau_enhanced, genau_favorites
@@ -79,7 +79,7 @@ def _tell_the_main_funestra(state: BridgeState, config: BridgeConfig, collection
         state = replace(state, **{collection.kinos_field: enabled})
         rebuild_the_main_list(state, config)
         return state
-    append_command(config.main_funestra.cmd_file, collection.told_to_genau(enabled))
+    tell_a_funestra(config.main_funestra.cmd_file, collection.told_to_genau(enabled))
     return replace(state, **{collection.genaus_field: enabled})
 
 

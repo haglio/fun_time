@@ -3,9 +3,9 @@ from __future__ import annotations
 import logging
 from functools import partial
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import NEXT, TRASH
 from funestra.genau_buttons import ABOUT_GENAUS_FLICK, GENAU_VALUED, GENAU_VERBS, TRASH_FLICK
+from funestra.his_command import tell_a_funestra
 
 from .bridge_records import BridgeConfig, Handler, Route, WindowOp
 from .command_value import Command
@@ -54,7 +54,7 @@ _NUMERIC_COMMANDS = {
 
 def _forward_to_genau(verb: str, state: BridgeState, config: BridgeConfig,
                       _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    append_command(config.genau.cmd_file, verb)
+    tell_a_funestra(config.genau.cmd_file, verb)
     return state, []
 
 
@@ -64,9 +64,9 @@ def _send_genaus_flick_to_trash(state: BridgeState, config: BridgeConfig,
     flick = target_path or on_screen
     if unfavorited(flick, config):
         if same_file_to_windows(flick, on_screen):
-            append_command(config.genau.cmd_file, NEXT)
+            tell_a_funestra(config.genau.cmd_file, NEXT)
         return state, [WindowOp(op="message", key=UNFAVORITED, source=SOURCE_MAIN)]
-    append_command(config.genau.cmd_file, f"{TRASH} {flick}" if flick else TRASH)
+    tell_a_funestra(config.genau.cmd_file, f"{TRASH} {flick}" if flick else TRASH)
     return state, [WindowOp(op="message", key=SENT_TO_TRASH, source=SOURCE_MAIN)]
 
 

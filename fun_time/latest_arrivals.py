@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import play_next
+from funestra.his_command import tell_a_funestra
 
 from .arrivals import Arrivals
 from .bridge_records import BridgeConfig
@@ -32,7 +32,7 @@ class _TheMainFunestra:
         return self.config.main_list.lets_through(paths, MainListSettings.of(self.state))
 
     def put_up_next(self, path: str) -> None:
-        append_command(self.config.main_funestra.cmd_file,
+        tell_a_funestra(self.config.main_funestra.cmd_file,
                        play_next(scripted_item(path, self.config.regen_metadata_root)))
 
 

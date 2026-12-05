@@ -109,6 +109,23 @@ def test_a_build_his_command_asked_for_adds_nothing_to_his_words_from_any_thread
     assert read_events(events)[0] == []
 
 
+def test_a_build_his_command_asked_for_tells_the_main_funestra_it_was_heard_from_any_thread(
+        tmp_path):
+    library = tmp_path / "library"
+    library.mkdir()
+    (library / "scene one.mp4").write_text("x", encoding="utf-8")
+    with answering_his_command():
+        build = _main_list_build(tmp_path, MainListSettings(), start_at_top=True)
+
+    worker = threading.Thread(target=build.run)
+    worker.start()
+    worker.join()
+
+    told = build.main_funestra_cmd_file.read_text(encoding="utf-8").splitlines()
+    assert told
+    assert all(line.endswith(" heard") for line in told), told
+
+
 def test_a_press_that_leaves_no_video_says_only_that(tmp_path, caplog):
     _full_videos_for_want_of_a_record(tmp_path, "scene one.mp4")
     build = _main_list_build(tmp_path, MainListSettings(length=LengthMode.CLIPS),

@@ -17,7 +17,7 @@ from funestra.hud_title import ENHANCED_LABEL, FAVORITES_LABEL
 from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.modes import LengthMode, MainMode
 from funestra.playlist import PlaylistItem
-from shared_ui.message_shape import answering_what_he_said
+from shared_ui.message_shape import answering_his_command, answering_what_he_said
 
 from fun_time import genaumacher_save
 from fun_time.bridge_records import BridgeConfig, Op, WindowOp
@@ -388,6 +388,21 @@ def test_a_length_button_is_ignored_while_the_main_funestra_is_off_screen(tmp_pa
     assert builds.asked == []
     assert not config.main_funestra.cmd_file.exists()
     assert [op.op for op in ops] == [Op.IGNORED]
+
+
+@pytest.mark.parametrize(("command", "verb"), [
+    ("main_funestra_compilation", "PLAY_COMPILATION"),
+    ("main_funestra_full_vid", "PLAY_FULL_VID"),
+    ("main_funestra_clip_jump", "PLAY_CLIP_JUMP"),
+])
+def test_a_spoken_command_tells_the_main_funestra_it_was_heard_so_it_adds_no_line_of_its_own(
+        tmp_path: Path, command, verb):
+    config = _make_config(tmp_path)
+
+    with answering_his_command():
+        dispatch_command(command, _make_state(main_mode=MainMode.KINO), config)
+
+    assert config.main_funestra.cmd_file.read_text(encoding="utf-8") == f"{verb} heard\n"
 
 
 def test_compilation_writes_play_compilation(tmp_path: Path):

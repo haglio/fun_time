@@ -5,7 +5,6 @@ from dataclasses import replace
 from functools import partial
 
 from app_support import osr2_device, osr2_hold
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import (
     JUMP_TO_FUNSCRIPT,
     NEXT_FUNSCRIPTED,
@@ -14,6 +13,7 @@ from funestra.funestra_verbs import (
     SPEED_UP,
     rate_at_percent,
 )
+from funestra.his_command import tell_a_funestra
 from funestra.main_hud import HOLD_VERB, OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED
 from funestra.modes import Osr2State
 
@@ -83,9 +83,9 @@ def _speed(verb: str, by_driver: bool, state: BridgeState, config: BridgeConfig,
     if target is None:
         if not by_driver:
             return ignored(state, IN_GENAU_MODE)
-        append_command(config.genau.cmd_file, verb)
+        tell_a_funestra(config.genau.cmd_file, verb)
     elif target is FunTimeFunestra.MAIN:
-        append_command(config.main_funestra.cmd_file, verb)
+        tell_a_funestra(config.main_funestra.cmd_file, verb)
     else:
         send_satellite(config, target, verb)
     return state, []
