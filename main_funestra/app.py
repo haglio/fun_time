@@ -41,7 +41,7 @@ from .cli import (
 )
 from .contract import MainChannels
 from .gallery_names import GalleryNames
-from .genau_verbs import orientations_from
+from .genau_verbs import orientations_from, shapes_from
 from .library_flicks import LibraryFlicks
 from .loading import LoadingCanceled, LoadingScreen
 
@@ -69,9 +69,11 @@ def _genau(args, zoom: ZoomToFit | ZoomsNothing):
     return lambda _playback: Genau(
         LibraryFlicks(
             args.genau_folders,
+            vr_folders=args.genau_vr_folders,
             favorites=args.genau_favorites,
             enhanced=args.genau_enhanced,
             orientations=orientations_from(args.genau_orientations),
+            shapes=shapes_from(args.genau_shapes),
             metadata_root=Path(args.metadata_dir) if args.metadata_dir else None,
             gallery=the_librarys_gallery(),
             gallery_names=GalleryNames(args.gallery_names_file),
@@ -132,7 +134,7 @@ def _run(args) -> int:
     scripted = sum(1 for item in items if item.funscript is not None)
     logger.info("Found %d item(s), %d with funscripts", len(items), scripted)
 
-    zoom = zoom_leaving_vr_alone(the_computers_library(), args.vr_folder)
+    zoom = zoom_leaving_vr_alone(the_computers_library(), [*args.vr_folder, *args.genau_vr_folders])
     funestra = Funestra.on_window(wid, FunestraSetup(
         channels=MainChannels.from_args(args), playlist=items,
         audible=not audio_muted(args), tiles=True, locked=True, sound_is_the_rooms=True,

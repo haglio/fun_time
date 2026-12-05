@@ -444,3 +444,34 @@ class TestTurnedAsAsked:
         world.genau.apply_command(genau_orientations((False, True)))
 
         assert set(self._shown(world)) == {"beta two"}
+
+
+class TestKeepingAShape:
+    def test_vr_flicks_play_beside_the_2d_ones_until_one_shape_is_kept(self, tmp_path):
+        flat = tmp_path / "flicks" / "2D" / "non_AI"
+        vr = tmp_path / "flicks" / "VR"
+        for folder, name in ((flat, "alpha one.mp4"), (vr, "beta two_180.mp4")):
+            folder.mkdir(parents=True)
+            (folder / name).write_bytes(b"flick")
+        flicks = LibraryFlicks((tmp_path / "flicks" / "2D",), vr_folders=(vr,))
+
+        def listed() -> set[str]:
+            return {flick.name for flick in flicks.listed(recent=False, shuffled=False)}
+
+        assert listed() == {"alpha one.mp4", "beta two_180.mp4"}
+        flicks.keep_shapes(False, True)
+        assert listed() == {"alpha one.mp4"}
+        flicks.keep_shapes(True, False)
+        assert listed() == {"beta two_180.mp4"}
+
+    def test_a_shape_kept_when_genau_last_closed_is_kept_from_the_start(self, tmp_path):
+        flat = tmp_path / "flicks" / "2D"
+        vr = tmp_path / "flicks" / "VR"
+        for folder, name in ((flat, "alpha one.mp4"), (vr, "beta two_180.mp4")):
+            folder.mkdir(parents=True)
+            (folder / name).write_bytes(b"flick")
+
+        flicks = LibraryFlicks((flat,), vr_folders=(vr,), shapes=(False, True))
+
+        assert [flick.name for flick in flicks.listed(recent=False, shuffled=False)] == [
+            "beta two_180.mp4"]

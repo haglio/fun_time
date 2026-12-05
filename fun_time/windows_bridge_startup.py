@@ -21,6 +21,7 @@ from funestra.program.launch import Asked, launch_command
 from funestra.program.placement import WindowPlacement
 from funestra.robot_hand import FULL_INTENSITY
 
+from fun_time.vr_videos import shape_words
 from main_funestra.contract import MainChannels
 from main_funestra.genau_verbs import orientation_words
 from satellite.contract import SatelliteChannels
@@ -341,6 +342,7 @@ class GenauStart:
     favorites: bool = False
     enhanced: bool = False
     orientations: Included = BOTH
+    shapes: Included = BOTH
 
 
 def _rect_args(prefix: str, rect) -> list[str]:
@@ -462,6 +464,11 @@ def launch_main_funestra(
     ]
     if m.media.genau_flat_flicks:
         cmd += ["--genau-folders", m.media.genau_flat_flicks]
+    if m.media.genau_vr_flicks:
+        cmd += ["--genau-vr-folders", m.media.genau_vr_flicks]
+    plays_flat, plays_vr = genau.shapes
+    if plays_flat != plays_vr:
+        cmd += ["--genau-shapes", *shape_words(plays_vr=plays_vr, plays_flat=plays_flat)]
     if genau.start_flick:
         cmd += ["--genau-start-flick", genau.start_flick]
     if genau.latest:

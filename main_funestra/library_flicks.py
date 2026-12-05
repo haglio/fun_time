@@ -11,6 +11,7 @@ from funestra.genau import NarrowSaying, Opening
 from funestra.inclusion_pair import BOTH, Included
 from shared_ui.orientation import PORTRAIT
 
+from fun_time import vr_videos
 from fun_time.arrivals import LOOK_EVERY_S, Arrivals
 from fun_time.gallery import Gallery, GalleryFlips
 from fun_time.main_list import has_an_enhanced_version
@@ -58,22 +59,24 @@ class _TrashWhereverTheFlickIsFiled:
 
 
 class LibraryFlicks:
-    keep_shapes = None
-
     def __init__(
         self,
         folders: Iterable[Path],
         *,
+        vr_folders: Iterable[Path] = (),
         favorites: bool = False,
         enhanced: bool = False,
         orientations: Included = BOTH,
+        shapes: Included = BOTH,
         metadata_root: Path | None = None,
         gallery: Gallery | None = None,
         gallery_names: GalleryNames = NO_GALLERY_NAMES,
         origenerator_commands: Path | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._folders = tuple(Path(folder) for folder in folders)
+        self._vr_folders = tuple(Path(folder) for folder in vr_folders)
+        self._folders = (*self._vr_folders, *(Path(folder) for folder in folders))
+        self._shapes = shapes
         self._favorites = favorites
         self._enhanced = enhanced
         self._orientations = orientations
@@ -125,6 +128,9 @@ class LibraryFlicks:
     def keep_orientations(self, orientations: Included) -> None:
         self._orientations = orientations
 
+    def keep_shapes(self, plays_vr: bool, plays_flat: bool) -> None:
+        self._shapes = (plays_flat, plays_vr)
+
     def _arriving_kept(self, flicks: list[Path]) -> list[Path]:
         return self._kept_of(self._shaped(flicks))
 
@@ -147,7 +153,9 @@ class LibraryFlicks:
         return self._shaped(scan_flicks(self._folders, shuffle_on_load=shuffled, recent=recent))
 
     def _shaped(self, flicks: list[Path]) -> list[Path]:
-        return flicks
+        plays_flat, plays_vr = self._shapes
+        return vr_videos.keep_shapes(flicks, vr_dirs=self._vr_folders,
+                                     plays_vr=plays_vr, plays_flat=plays_flat)
 
     def _collections_of(self, flicks: list[Path], records: RecordsRead) -> list[Path]:
         return self._enhanced_of(self._favorites_of(flicks, records))

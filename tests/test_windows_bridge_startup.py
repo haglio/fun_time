@@ -13,6 +13,7 @@ from unittest.mock import patch
 import pytest
 from app_support import osr2_hold
 from funestra.channel_manifest import channel_flag
+from funestra.inclusion_pair import BOTH
 from funestra.modes import MainMode
 from funestra.playlist import read_playlist
 from funestra.program.launch import Asked, launch_command
@@ -795,6 +796,7 @@ _MANIFEST_FIELDS_OF_A_MAIN_FUNESTRA = {
     "genau_paused_file": ("commands", "genau_paused_file"),
     "genau_status_file": ("commands", "genau_status_file"),
     "genau_folders": ("media", "genau_flat_flicks"),
+    "genau_vr_folders": ("media", "genau_vr_flicks"),
     "metadata_dir": ("regen", "metadata_root"),
     "origenerator_dir": ("runtime", "origenerator_dir"),
     "origenerator_cmd_file": ("commands", "origenerator_cmd_file"),
@@ -802,7 +804,7 @@ _MANIFEST_FIELDS_OF_A_MAIN_FUNESTRA = {
 }
 _GENAU_STARTS = {"genau_start_flick": "start_flick", "genau_latest": "latest",
                  "genau_favorites": "favorites", "genau_enhanced": "enhanced",
-                 "genau_orientations": "orientations"}
+                 "genau_orientations": "orientations", "genau_shapes": "shapes"}
 
 
 def _a_main_funestra_launch(tmp_path: Path, **overrides) -> dict:
@@ -810,7 +812,7 @@ def _a_main_funestra_launch(tmp_path: Path, **overrides) -> dict:
         python_exe="python.exe", main_funestra_module="main_funestra", config_path="cfg.json",
         playlist_file="pl.tsv", command_file="cmd", paused_file="paused",
         status_file="status", console_file="console.json",
-        dashboard_cmd_file="dash_cmd.txt", notice_file="", osr2_port="", genau_folders="",
+        dashboard_cmd_file="dash_cmd.txt", notice_file="", osr2_port="", genau_folders="", genau_vr_folders="",
         metadata_dir="", sibling_checkouts="", state_dir="a-state-dir",
         origenerator_dir="", origenerator_cmd_file="", vr_library_dirs="",
         main_funestra_x=0, main_funestra_y=0, main_funestra_width=100, main_funestra_height=100,
@@ -916,6 +918,19 @@ def test_the_launch_names_favorites_only_for_a_session_left_with_them(tmp_path: 
 def test_the_launch_names_enhanceds_only_for_a_session_left_with_it(tmp_path: Path):
     assert "--genau-enhanced" in _launched_main_funestra(tmp_path, genau_enhanced=True)
     assert "--genau-enhanced" not in _launched_main_funestra(tmp_path, genau_enhanced=False)
+
+
+def test_genau_on_the_desktop_is_launched_with_its_vr_flicks_and_the_shape_it_was_left_on(
+        tmp_path: Path):
+    def parsed(shapes):
+        command = _launched_main_funestra(
+            tmp_path, genau_folders="C:/example/flicks/2D", genau_vr_folders="C:/example/flicks/VR",
+            genau_shapes=shapes)
+        return main_funestra_parser({}).parse_args(command[command.index("-m") + 2:])
+
+    assert parsed(BOTH).genau_vr_folders == (Path("C:/example/flicks/VR"),)
+    assert [parsed(shapes).genau_shapes for shapes in (BOTH, (True, False), (False, True))] == [
+        None, ["flat"], ["vr"]]
 
 
 def test_the_launch_names_genaus_orientations_only_for_a_session_left_narrowed(tmp_path: Path):

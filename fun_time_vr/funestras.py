@@ -65,6 +65,7 @@ from main_funestra.cli import kino_on, library_source, load_config, mode_memory,
 from main_funestra.contract import MainChannels
 from main_funestra.gallery_names import GalleryNames
 from main_funestra.kino import Kino
+from main_funestra.library_flicks import LibraryFlicks
 from satellite.contract import SatelliteChannels
 
 from . import room
@@ -84,7 +85,7 @@ from .frame_look import FrameLook
 from .gallery_panel import GalleryPanel
 from .gallery_panel import hover_line as gallery_hover_line
 from .gallery_panel import scroll_line as gallery_scroll_line
-from .genau_in_the_headset import FlicksInTheHeadset, GenauInTheHeadset
+from .genau_in_the_headset import GenauInTheHeadset
 from .headset_engine import HeadsetEngine
 from .headset_verbs import HeadsetVerbs
 from .headset_wear import HeadsetWear
@@ -621,8 +622,8 @@ def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, k
     commands = manifest.commands
     resumed = read_shared_state(shared_state_path(Path(commands.state_dir))) or BridgeState()
     users[MainMode.GENAU] = lambda _playback: GenauInTheHeadset(
-        FlicksInTheHeadset(
-            vr.flat_flicks_folders, vr.vr_flicks_folders,
+        LibraryFlicks(
+            vr.flat_flicks_folders, vr_folders=vr.vr_flicks_folders,
             favorites=resumed.genau_favorites_filter,
             enhanced=resumed.genau_enhanced_filter,
             orientations=(resumed.genau_plays_portrait, resumed.genau_plays_landscape),

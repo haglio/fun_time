@@ -513,7 +513,7 @@ class TestGenauOnTheMainFunestra:
             vr_flicks_folders=(vr_flicks_in(flicks_folder),))
         stop = threading.Event()
         with patch.multiple("fun_time_vr.funestras", GenauInTheHeadset=DEFAULT,
-                            FlicksInTheHeadset=DEFAULT,
+                            LibraryFlicks=DEFAULT,
                             GenauNotifier=DEFAULT, Osr2Sender=DEFAULT, MessageWriter=DEFAULT,
                             the_librarys_gallery=DEFAULT) as fakes, \
                 patch("fun_time_vr.funestras.read_genau_status",
@@ -533,11 +533,12 @@ class TestGenauOnTheMainFunestra:
 
         assert set(built.users) == {MainMode.KINO, MainMode.GENAU}
         handed = built.fakes["GenauInTheHeadset"].call_args.kwargs
-        flicks = built.fakes["FlicksInTheHeadset"].call_args
+        flicks = built.fakes["LibraryFlicks"].call_args
         commands = built.manifest.commands
         assert built.fakes["GenauInTheHeadset"].call_args.args == (
-            built.fakes["FlicksInTheHeadset"].return_value,)
-        assert flicks.args == ((flat_flicks_in(tmp_path),), (vr_flicks_in(tmp_path),))
+            built.fakes["LibraryFlicks"].return_value,)
+        assert flicks.args == ((flat_flicks_in(tmp_path),),)
+        assert flicks.kwargs["vr_folders"] == (vr_flicks_in(tmp_path),)
         assert handed["channels"] == GenauChannels(
             command=Path(commands.genau_cmd_file), paused=Path(commands.genau_paused_file),
             status=Path(commands.genau_status_file), drive=Path(commands.genau_drive_file))
@@ -565,7 +566,7 @@ class TestGenauOnTheMainFunestra:
         built = self._users(tmp_path, flicks_folder=tmp_path,
                             resumed=BridgeState(genau_favorites_filter=True))
 
-        assert built.fakes["FlicksInTheHeadset"].call_args.kwargs["favorites"] is True
+        assert built.fakes["LibraryFlicks"].call_args.kwargs["favorites"] is True
 
     def test_its_drive_file_is_written_behind_the_loop_as_the_main_funestras_is(self, tmp_path):
         built = self._users(tmp_path, flicks_folder=tmp_path)
@@ -1682,7 +1683,7 @@ def _keyword_given(source_of, call: str, keyword: str) -> str:
 
 
 def test_the_headsets_genau_keeps_its_flips_where_the_library_keeps_its_records():
-    assert _keyword_given(funestras._users, "FlicksInTheHeadset", "metadata_root") == (
+    assert _keyword_given(funestras._users, "LibraryFlicks", "metadata_root") == (
         "manifest.regen.metadata_folder")
 
 
