@@ -7,6 +7,7 @@ from types import MappingProxyType
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.hud_placement import HudCorner
 from funestra.said_to_a_funestra import SPEEDS_SET
+from funestra.said_to_either_app import GENAU_SAID
 from shared_ui.reference import (
     HOTKEY_HEADER,
     CommandRef,
@@ -18,7 +19,7 @@ from shared_ui.reference import render_reference_html as _render
 
 from fun_time.content import Noun, fill_height_name, genau_flick_noun
 from fun_time.filter_vocab import Acts, display_forms, set_commands_for_scope
-from fun_time.voice_commands import GENAU_SAID, VOICE_COMMANDS
+from fun_time.voice_commands import VOICE_COMMANDS
 
 _DETAIL_DASH = " — "
 
