@@ -1238,7 +1238,7 @@ def test_a_word_the_app_hears_as_a_lock_locks_a_satellite_showing_the_hosted_app
 
     runner.tick()
 
-    assert (tmp_path / "portrait_cmd.txt").read_text(encoding="utf-8").split() == ["LOCK_ON"]
+    assert (tmp_path / "portrait_cmd.txt").read_text(encoding="utf-8").split() == ["LOCK_ON", "heard"]
     assert (tmp_path / "origenerator_cmd.txt").read_text(encoding="utf-8").split() == [
         "portrait_lock_on_led_by_the_session"]
 

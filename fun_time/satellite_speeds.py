@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import set_speed
+from funestra.his_command import tell_a_funestra
 
 from .config import FunestraChannel
 from .funestra_status import MainFunestraStatus, read_main_funestra_status
@@ -22,4 +22,4 @@ class SatelliteSpeeds:
         if last is None or self._main_funestra.speed == last.speed:
             return
         for cmd_file in self._satellite_cmd_files:
-            append_command(cmd_file, set_speed(self._main_funestra.speed))
+            tell_a_funestra(cmd_file, set_speed(self._main_funestra.speed))

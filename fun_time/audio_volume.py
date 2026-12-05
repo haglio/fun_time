@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import set_volume
+from funestra.his_command import tell_a_funestra
 from funestra.volume import MAX_VOLUME, MIN_VOLUME
 
 _NEVER_SILENT_FOR_WANT_OF_A_READABLE_LEVEL = MAX_VOLUME
@@ -30,5 +30,5 @@ def publish_audio_level(
     volume: int, muted: bool,
 ) -> None:
     for funestra_that_draws_the_level in (main_funestra_cmd_file, genau_cmd_file):
-        append_command(funestra_that_draws_the_level, set_volume(volume, muted=muted))
+        tell_a_funestra(funestra_that_draws_the_level, set_volume(volume, muted=muted))
     write_volume(audio_volume_file, _the_level_for_a_companion_that_draws_no_control(volume, muted))

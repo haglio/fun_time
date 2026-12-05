@@ -7,8 +7,8 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import set_fill_height
+from funestra.his_command import tell_a_funestra
 from funestra.hud_kinds import FILL_HEIGHT_COMMAND, crown_command
 
 from .mode_plan import kino_shows
@@ -69,7 +69,7 @@ class Seating:
 
 def _filling_the_height(state: BridgeState, config: BridgeConfig, fills: bool) -> BridgeState:
     if fills != state.main_fills_height:
-        append_command(config.main_funestra.cmd_file, set_fill_height(fills))
+        tell_a_funestra(config.main_funestra.cmd_file, set_fill_height(fills))
     return replace(state, main_fills_height=fills)
 
 

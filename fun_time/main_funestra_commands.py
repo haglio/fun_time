@@ -4,7 +4,6 @@ import logging
 from functools import partial
 from pathlib import Path
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import (
     JUMP_TO_FUNSCRIPT,
     LOCK_OFF,
@@ -17,6 +16,7 @@ from funestra.funestra_verbs import (
     TRASH,
     play_file,
 )
+from funestra.his_command import tell_a_funestra
 from funestra.hud_controls import why_it_cannot_step
 from funestra.hud_kinds import VIDEO
 
@@ -104,7 +104,7 @@ def _step_through(verb: str, state: BridgeState, config: BridgeConfig,
                   _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     if refused := step_refused(FunTimeFunestra.MAIN, verb, config):
         return state, refused
-    append_command(config.main_funestra.cmd_file, verb)
+    tell_a_funestra(config.main_funestra.cmd_file, verb)
     return state, []
 
 
@@ -121,7 +121,7 @@ def _locked_as_whatever_is_on_the_main_screen_reports(state: BridgeState, config
 def _forward_to_whatever_is_on_the_main_funestra(
     verb: str, state: BridgeState, config: BridgeConfig, _target_path: str,
 ) -> tuple[BridgeState, list[WindowOp]]:
-    append_command(_cmd_file_of_whatever_is_on_the_main_screen(state, config), verb)
+    tell_a_funestra(_cmd_file_of_whatever_is_on_the_main_screen(state, config), verb)
     return state, []
 
 
@@ -129,7 +129,7 @@ def _forward_to_main_funestra_on_screen(verb: str, state: BridgeState, config: B
                               _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     if not kino_shows(state.main_mode):
         return ignored(state, IN_GENAU_MODE)
-    append_command(config.main_funestra.cmd_file, verb)
+    tell_a_funestra(config.main_funestra.cmd_file, verb)
     return state, []
 
 
@@ -155,7 +155,7 @@ def _forward_to_the_vr_main_funestra(verb: str, state: BridgeState, config: Brid
     if not config.vr_main_funestra:
         return ignored(state, OUTSIDE_VR)
     aimed = verb in AIMED_AT_A_VIDEO and target_path
-    append_command(config.main_funestra.cmd_file, f"{verb} {target_path}" if aimed else verb)
+    tell_a_funestra(config.main_funestra.cmd_file, f"{verb} {target_path}" if aimed else verb)
     return state, []
 
 
@@ -164,11 +164,11 @@ def _main_lock(verb: str, state: BridgeState, config: BridgeConfig,
     if kino_shows(state.main_mode) and _gone_from_kinos_screen(target_path, config):
         if verb == LOCK_OFF:
             return state, []
-        append_command(config.main_funestra.cmd_file,
+        tell_a_funestra(config.main_funestra.cmd_file,
                        play_file(scripted_item(target_path, config.regen_metadata_root)))
         verb = LOCK_ON
     locked = _locked_as_whatever_is_on_the_main_screen_reports(state, config)
-    append_command(_cmd_file_of_whatever_is_on_the_main_screen(state, config), verb)
+    tell_a_funestra(_cmd_file_of_whatever_is_on_the_main_screen(state, config), verb)
     if verb == LOCK_ON or (verb == TOGGLE_LOCK and not locked):
         return state, [WindowOp(op=Op.FOLLOW_THE_LOCK, key=state.main_mode)]
     return state, []
@@ -196,12 +196,12 @@ def _trash_kinos_video(state: BridgeState, config: BridgeConfig,
         return state, []
     on_screen = same_file_to_windows(video, status.video)
     if on_screen and status.locked:
-        append_command(config.main_funestra.cmd_file, LOCK_OFF)
+        tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
     if unfavorited(video, config):
         if on_screen:
-            append_command(config.main_funestra.cmd_file, NEXT)
+            tell_a_funestra(config.main_funestra.cmd_file, NEXT)
         return state, [WindowOp(op="message", key=UNFAVORITED, source=SOURCE_MAIN)]
-    append_command(config.main_funestra.cmd_file, f"{TRASH} {video}")
+    tell_a_funestra(config.main_funestra.cmd_file, f"{TRASH} {video}")
     written_for_the_hosted_app([trash_file_line(video)], config)
     return state, [WindowOp(op="message", key=SENT_TO_TRASH, source=SOURCE_MAIN)]
 

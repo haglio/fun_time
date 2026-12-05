@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import logging
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import LOCK_ON, play_file
+from funestra.his_command import tell_a_funestra
 
 from .bridge_records import BridgeConfig
 from .fun_time_funestras import FunTimeFunestra
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def send_satellite(config: BridgeConfig, funestra: FunTimeFunestra, verb: str) -> None:
-    append_command(config.satellites[funestra].cmd_file, verb)
+    tell_a_funestra(config.satellites[funestra].cmd_file, verb)
 
 
 def lock_on_what_was_meant(funestra: FunTimeFunestra, config: BridgeConfig,

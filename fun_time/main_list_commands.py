@@ -5,9 +5,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import partial
 
-from funestra.file_channel import append_command
 from funestra.flick_folder import no_other_flicks
 from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, set_speed
+from funestra.his_command import tell_a_funestra
 from funestra.hud_title import LATEST_LABEL, SHUFFLE_LABEL
 from funestra.inclusion_pair import (
     LENGTH,
@@ -55,7 +55,7 @@ def _dispatch_main_reorder(
         rebuild_the_main_list(state, config, start_at_top=True)
     else:
         state = replace(state, genau_latest=recent)
-        append_command(config.genau.cmd_file, _GENAU_ORDER_CMD[recent])
+        tell_a_funestra(config.genau.cmd_file, _GENAU_ORDER_CMD[recent])
     label = LATEST_LABEL if recent else SHUFFLE_LABEL
     logger.info("%s: the Main Funestra (%s)", label, "kino" if kino else "genau")
     return state, [WindowOp(op="message", key=label, source=SOURCE_MAIN)]
@@ -103,11 +103,11 @@ def _shapes_offered_in_genau(state: BridgeState, config: BridgeConfig) -> bool:
 
 def _tell_genau_its_shapes(config: BridgeConfig, wanted: Included) -> None:
     plays_flat, plays_vr = wanted
-    append_command(config.genau.cmd_file, shapes_verb(plays_vr=plays_vr, plays_flat=plays_flat))
+    tell_a_funestra(config.genau.cmd_file, shapes_verb(plays_vr=plays_vr, plays_flat=plays_flat))
 
 
 def _tell_genau_its_orientations(config: BridgeConfig, wanted: Included) -> None:
-    append_command(config.main_funestra.cmd_file, genau_orientations(wanted))
+    tell_a_funestra(config.main_funestra.cmd_file, genau_orientations(wanted))
 
 
 _INCLUSIONS_ON_THE_MAIN_FUNESTRA: dict[InclusionPair, _Inclusions] = {
@@ -170,7 +170,7 @@ def _dispatch_inclusion(
         rebuild_the_main_list(state, config, says=pair.flash(wanted))
         return state, []
     if not any(wanted):
-        append_command(config.genau.cmd_file, LOCK_ON)
+        tell_a_funestra(config.genau.cmd_file, LOCK_ON)
         return state, [WindowOp(op="message", key=no_other_flicks(), source=SOURCE_MAIN,
                                 level=logging.WARNING)]
     inclusions.tell_genau(config, wanted)
@@ -214,7 +214,7 @@ def _dispatch_main_reset(
         rebuild_the_main_list(state, config, start_at_top=True)
     if kino_shows(state.main_mode):
         for verb in _MAIN_FUNESTRA_RESET_VERBS:
-            append_command(config.main_funestra.cmd_file, verb)
+            tell_a_funestra(config.main_funestra.cmd_file, verb)
     logger.info("Reset Main Funestra")
     return state, [WindowOp(op="message", key="Reset", source=SOURCE_MAIN)]
 
@@ -236,15 +236,15 @@ _GENAU_STARTS_WITH = BridgeState()
 _GENAUS_SETTINGS = (
     _GenausSetting(("genau_plays_flat", "genau_plays_vr"), _tell_genau_its_shapes),
     _GenausSetting(("genau_plays_portrait", "genau_plays_landscape"), _tell_genau_its_orientations),
-    _GenausSetting(("genau_favorites_filter",), lambda config, held: append_command(
+    _GenausSetting(("genau_favorites_filter",), lambda config, held: tell_a_funestra(
         config.main_funestra.cmd_file, genau_favorites(*held))),
-    _GenausSetting(("genau_enhanced_filter",), lambda config, held: append_command(
+    _GenausSetting(("genau_enhanced_filter",), lambda config, held: tell_a_funestra(
         config.main_funestra.cmd_file, genau_enhanced(*held))),
-    _GenausSetting(("genau_latest",), lambda config, held: append_command(
+    _GenausSetting(("genau_latest",), lambda config, held: tell_a_funestra(
         config.genau.cmd_file, _GENAU_ORDER_CMD[held[0]])),
-    _GenausSetting(("genau_flick_seconds",), lambda config, held: append_command(
+    _GenausSetting(("genau_flick_seconds",), lambda config, held: tell_a_funestra(
         config.genau.cmd_file, f"{FLICK_SECONDS} {held[0]}")),
-    _GenausSetting(("genau_locked",), lambda config, held: append_command(
+    _GenausSetting(("genau_locked",), lambda config, held: tell_a_funestra(
         config.genau.cmd_file, LOCK_ON if held[0] else LOCK_OFF)),
 )
 

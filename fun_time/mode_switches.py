@@ -5,8 +5,8 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import play_file
+from funestra.his_command import tell_a_funestra
 from funestra.playlist import PlaylistItem
 
 from .bridge_records import BridgeConfig, Handler, Route, WindowOp
@@ -84,7 +84,7 @@ PLAY_IN_KINO = "kino_play"
 def _play_in_kino(command: Command, state: BridgeState, config: BridgeConfig,
                   _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     state, ops = _dispatch_mode_switch(MAIN_KINO_MODE, state, config, [])
-    append_command(config.main_funestra.cmd_file,
+    tell_a_funestra(config.main_funestra.cmd_file,
                    play_file(scripted_item(command.argument, config.regen_metadata_root)))
     return state, ops
 
@@ -94,7 +94,7 @@ PLAY_IN_GENAU = "genau_play"
 
 def _play_in_genau(command: Command, state: BridgeState, config: BridgeConfig,
                    _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    append_command(config.genau.cmd_file, play_file(PlaylistItem(Path(command.argument))))
+    tell_a_funestra(config.genau.cmd_file, play_file(PlaylistItem(Path(command.argument))))
     if state.main_mode == MAIN_GENAU_MODE:
         return state, []
     return replace(state, genau_waits_for=command.argument), []

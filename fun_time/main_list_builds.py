@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Protocol
 
 from app_support.threading_utils import start_daemon_thread
-from funestra.file_channel import append_command
 from funestra.funestra_verbs import LOCK_ON, RELOAD_PLAYLIST, play_file
+from funestra.his_command import tell_a_funestra
 from funestra.inclusion_pair import answer_to_a_narrowing
 
 from .event_log import MESSAGE, SOURCE_MAIN, flash_message
@@ -43,7 +43,7 @@ class MainListBuild:
         elif self.start_at_top:
             verbs.append(self._jump_onto_the_list_just_reloaded(written.videos[0]))
         for verb in verbs:
-            append_command(Path(self.main_funestra_cmd_file), verb)
+            self.asked_in.run(tell_a_funestra, Path(self.main_funestra_cmd_file), verb)
         if answer.says:
             self.asked_in.run(flash_message, logger, answer.says, source=SOURCE_MAIN,
                               level=logging.WARNING if answer.warns else MESSAGE)
