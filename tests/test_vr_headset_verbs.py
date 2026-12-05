@@ -214,12 +214,28 @@ class TestProjectionCycling:
         sidecar = headset.metadata / "VR" / "finished" / "scene one.json"
         assert json.loads(sidecar.read_text(encoding="utf-8"))["vr"]["projection"] == "fisheye_180_sbs"
 
-    def test_cycling_back_steps_the_other_way_and_persists_too(self, headset):
+    def test_cycling_back_steps_the_other_way_past_flat_and_persists_too(self, headset):
         assert headset.verbs.apply("CYCLE_PROJECTION_BACK") is True
 
-        assert headset.verbs.projection == Projection.FLAT
+        assert headset.verbs.projection == Projection.EQUIRECT_360
         sidecar = headset.metadata / "VR" / "finished" / "scene one.json"
-        assert json.loads(sidecar.read_text(encoding="utf-8"))["vr"]["projection"] == "flat"
+        assert json.loads(sidecar.read_text(encoding="utf-8"))["vr"]["projection"] == Projection.EQUIRECT_360
+
+    def test_a_flat_video_still_cycles_round_to_flat(self, headset):
+        _step(headset)
+
+        headset.verbs.apply("CYCLE_PROJECTION_BACK")
+        backed_onto = headset.verbs.projection
+        headset.verbs.apply("CYCLE_PROJECTION")
+
+        assert (backed_onto, headset.verbs.projection) == (Projection.EQUIRECT_360, Projection.FLAT)
+
+    def test_the_choices_are_those_of_the_video_on_screen(self, headset):
+        on_a_vr_video = headset.verbs.choices
+        _step(headset)
+
+        assert Projection.FLAT not in on_a_vr_video
+        assert Projection.FLAT in headset.verbs.choices
 
     def test_one_picked_off_the_list_is_watched_in_and_persists_too(self, headset):
         headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
@@ -548,19 +564,24 @@ def test_a_vr_video_watched_in_another_projection_is_filed_under_it_once_the_hea
             / "non_AI" / "full" / "other" / "scene 1.mp4").is_file()
 
 
-def test_a_video_stays_where_it_is_filed_when_it_was_watched_flat_or_is_not_filed_as_a_vr_video(tmp_path):
-    headset = _a_headset_playing_from_a_reorganized_library(
-        tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}", "2D/landscape")
+def test_a_video_not_filed_as_a_vr_video_stays_where_it_is_filed_whatever_it_was_watched_in(tmp_path):
+    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, "2D/landscape")
     headset.verbs.tick(now=0.0)
-    headset.verbs.watch_in(Projection.FLAT)
-    _step(headset)
     headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
 
     headset.verbs.file_what_was_watched_by_its_projection()
 
-    assert [video.is_file() for video in headset.files] == [True, True]
+    assert headset.files[0].is_file()
     assert not (tmp_path / "library" / "items" / "originals" / "videos" / "2D" / Projection.RECTILINEAR_SBS).exists()
-    assert not (tmp_path / "library" / "items" / "originals" / "videos" / "VR" / Projection.FLAT).exists()
+
+
+def test_a_vr_video_of_a_reorganized_library_never_cycles_onto_flat(tmp_path):
+    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}")
+    headset.verbs.tick(now=0.0)
+
+    headset.verbs.apply("CYCLE_PROJECTION_BACK")
+
+    assert headset.verbs.projection == Projection.EQUIRECT_360
 
 
 def test_a_video_in_a_library_laid_out_as_before_stays_where_it_is_whatever_it_was_watched_in(headset):

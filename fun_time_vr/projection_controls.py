@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import cache
 from typing import Protocol
 
+from app_support.vr_projection import Projection
 from funestra.host_controls import BarHud, HostControlsHud
 
-from .projection import PROJECTIONS
 from .wrap_readout import label
 from .wraps import angle_limits, immersive_wrap
 
 ANGLE_LABEL = "Angle"
 
-_NAMES = tuple(label(projection) for projection in PROJECTIONS)
+
+@cache
+def _names(choices: tuple[Projection, ...]) -> tuple[str, ...]:
+    return tuple(label(projection) for projection in choices)
 
 
 def _angle_bar(projection: str, fov_deg: float | None) -> BarHud | None:
@@ -25,6 +29,7 @@ def _angle_bar(projection: str, fov_deg: float | None) -> BarHud | None:
 class ProjectionVerbs(Protocol):
     projection: str
     fov: float | None
+    choices: tuple[Projection, ...]
 
     def watch_in(self, projection: str) -> None: ...
 
@@ -41,11 +46,12 @@ class ProjectionControls:
         verbs = self._verbs()
         if verbs is None or not self._showing():
             return None
-        return HostControlsHud(label(verbs.projection), _NAMES,
+        return HostControlsHud(label(verbs.projection), _names(verbs.choices),
                                bar=_angle_bar(verbs.projection, verbs.fov))
 
     def pick(self, index: int) -> None:
-        self._verbs().watch_in(PROJECTIONS[index])
+        verbs = self._verbs()
+        verbs.watch_in(verbs.choices[index])
 
     def set_bar(self, value: float) -> None:
         self._verbs().set_fov(value)

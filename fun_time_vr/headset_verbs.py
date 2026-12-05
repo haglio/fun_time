@@ -4,7 +4,8 @@ import logging
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from app_support import library_layout, library_moves, vr_projection
+from app_support import library_layout, library_moves
+from app_support.vr_projection import Projection
 from funestra.control_registry import Control, Verb, bind, look_up
 
 from fun_time.event_log import SOURCE_MAIN, flash_message
@@ -21,7 +22,13 @@ from fun_time.vr_main_funestra_verbs import (
 )
 
 from .layout import clamp_tilt
-from .projection import KeptForAVideo, ProjectionMemory, next_projection, previous_projection
+from .projection import (
+    KeptForAVideo,
+    ProjectionMemory,
+    choices_for,
+    next_projection,
+    previous_projection,
+)
 from .video_scenes import scene_starts_ms
 from .wraps import Wrap, immersive_wrap
 
@@ -37,8 +44,7 @@ DIAL_STILL_S = 0.6
 
 def _is_filed_as_a_vr_video_of_another_projection(video: Path, projection: str) -> bool:
     filed = library_layout.place_filed_at(video)
-    return (filed is not None and filed.presentation == library_layout.VR
-            and projection in vr_projection.OF_VR_VIDEOS and filed.geometry != projection)
+    return filed is not None and filed.presentation == library_layout.VR and filed.geometry != projection
 
 
 class HostRequest:
@@ -70,6 +76,7 @@ class HeadsetVerbs:
         self._look = None
         self._projections: dict[str, str] = {}
         self._projections_he_chose: dict[Path, str] = {}
+        self._choices: dict[Path, tuple[Projection, ...]] = {}
         self._fovs: dict[str, float] = {}
         self._heights: dict[str, float] = {}
         self._dial_seen: tuple[float | None, float | None] = (None, None)
@@ -198,13 +205,22 @@ class HeadsetVerbs:
         else:
             flash_message(logger, "No scenes are marked in this video yet", source=SOURCE_MAIN)
 
+    @property
+    def choices(self) -> tuple[Projection, ...]:
+        return self._choices_of(self._video)
+
+    def _choices_of(self, video: Path) -> tuple[Projection, ...]:
+        if (choices := self._choices.get(video)) is None:
+            choices = self._choices[video] = choices_for(video, self._vr_dirs)
+        return choices
+
     def cycle_projection(self, video: Path | None = None) -> None:
         video = video or self._video
-        self.watch_in(next_projection(self.projection_of(str(video))), video=video)
+        self.watch_in(next_projection(self.projection_of(str(video)), self._choices_of(video)), video=video)
 
     def cycle_projection_back(self, video: Path | None = None) -> None:
         video = video or self._video
-        self.watch_in(previous_projection(self.projection_of(str(video))), video=video)
+        self.watch_in(previous_projection(self.projection_of(str(video)), self._choices_of(video)), video=video)
 
     def watch_in(self, projection: str, *, video: Path | None = None) -> None:
         video = video or self._video

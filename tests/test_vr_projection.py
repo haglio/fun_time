@@ -9,7 +9,9 @@ from app_support.vr_projection import Projection
 from fun_time_vr.frame_shape import FISHEYE_CIRCLE, FULL_FRAME
 from fun_time_vr.projection import (
     PROJECTIONS,
+    VR_PROJECTIONS,
     ProjectionMemory,
+    choices_for,
     default_projection,
     next_projection,
     previous_projection,
@@ -76,22 +78,48 @@ class TestCycle:
             Projection.FLAT, Projection.EQUIRECT_180_SBS, Projection.FISHEYE_180_SBS, Projection.FISHEYE_200_STEREOGRAPHIC_SBS,
             Projection.FISHEYE_200_EQUISOLID_SBS, Projection.RECTILINEAR_SBS, Projection.EQUIRECT_360)
 
-    def test_cycles_through_every_projection_and_wraps(self):
-        seen = [Projection.FLAT]
-        while True:
-            step = next_projection(seen[-1])
-            if step == Projection.FLAT:
-                break
+    def test_a_vr_videos_stops_are_the_same_without_flat(self):
+        assert tuple(projection for projection in PROJECTIONS if projection != Projection.FLAT) == VR_PROJECTIONS
+
+    @pytest.mark.parametrize("choices", [PROJECTIONS, VR_PROJECTIONS])
+    def test_cycles_through_every_choice_and_wraps(self, choices):
+        seen = [choices[0]]
+        while (step := next_projection(seen[-1], choices)) != choices[0]:
             seen.append(step)
 
-        assert tuple(seen) == PROJECTIONS
+        assert tuple(seen) == choices
 
-    def test_unknown_value_restarts_the_cycle(self):
-        assert next_projection("no_such_projection") == PROJECTIONS[0]
+    @pytest.mark.parametrize("choices", [PROJECTIONS, VR_PROJECTIONS])
+    def test_a_projection_off_the_choices_steps_onto_their_first(self, choices):
+        assert next_projection(Projection.FISHEYE_190_SBS, choices) == choices[0]
+        assert next_projection("no_such_projection", choices) == choices[0]
 
-    def test_stepping_back_walks_the_same_ring_the_other_way(self):
-        for projection in PROJECTIONS:
-            assert previous_projection(next_projection(projection)) == projection
+    @pytest.mark.parametrize("choices", [PROJECTIONS, VR_PROJECTIONS])
+    def test_stepping_back_walks_the_same_ring_the_other_way(self, choices):
+        for projection in choices:
+            assert previous_projection(next_projection(projection, choices), choices) == projection
+
+
+class TestTheChoicesForAVideo:
+    def test_a_video_filed_as_a_vr_video_is_never_offered_flat(self, library):
+        videos, _metadata = library
+
+        assert choices_for(videos / "VR" / "finished" / "scene one.mp4", [videos / "VR"]) == VR_PROJECTIONS
+
+    def test_a_flat_video_is_offered_flat_too_even_with_a_vr_projection_in_its_name(self, library):
+        videos, _metadata = library
+
+        assert choices_for(videos / "2D" / "non_AI" / "scene one.mp4", [videos / "VR"]) == PROJECTIONS
+        assert choices_for(videos / "2D" / "non_AI" / "scene one_180.mp4", [videos / "VR"]) == PROJECTIONS
+
+    def test_a_vr_video_of_a_reorganized_library_is_never_offered_flat_whatever_folders_were_named(self, tmp_path):
+        videos = tmp_path / "library" / "items" / "originals" / "videos"
+        vr_video = videos / "VR" / Projection.EQUIRECT_180_SBS / "non_AI" / "full" / "other" / "scene one.mp4"
+        flat_video = videos / "2D" / "landscape" / "non_AI" / "full" / "other" / "scene two.mp4"
+
+        assert choices_for(vr_video, [videos / "VR"]) == VR_PROJECTIONS
+        assert choices_for(vr_video, []) == VR_PROJECTIONS
+        assert choices_for(flat_video, [videos]) == PROJECTIONS
 
 
 class TestSidecarPersistence:
@@ -147,7 +175,7 @@ class TestSidecarPersistence:
 
     def test_a_saved_flat_reads_back_though_no_vr_video_is_filed_under_it(self, library):
         videos, metadata = library
-        video = videos / "VR" / "finished" / "scene nine.mp4"
+        video = videos / "2D" / "non_AI" / "scene nine_180.mp4"
         memory = ProjectionMemory(metadata)
         memory.save(str(video), Projection.FLAT)
 
@@ -184,9 +212,9 @@ class TestSidecarPersistence:
 
 
 class TestResolve:
-    def test_saved_choice_beats_the_default(self, library):
+    def test_flat_saved_for_a_flat_video_beats_the_vr_default_its_name_gives(self, library):
         videos, metadata = library
-        video = videos / "VR" / "finished" / "scene one.mp4"
+        video = videos / "2D" / "non_AI" / "scene one_180.mp4"
         memory = ProjectionMemory(metadata, (videos / "VR",))
         memory.save(str(video), Projection.FLAT)
 

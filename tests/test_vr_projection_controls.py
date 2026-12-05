@@ -3,14 +3,15 @@ from __future__ import annotations
 from app_support.vr_projection import Projection
 from funestra.host_controls import BarHud
 
-from fun_time_vr.projection import PROJECTIONS
+from fun_time_vr.projection import PROJECTIONS, VR_PROJECTIONS
 from fun_time_vr.projection_controls import ANGLE_LABEL, ProjectionControls
 from fun_time_vr.wrap_readout import label
 
 
 class _Verbs:
-    def __init__(self, projection: str = Projection.EQUIRECT_180_SBS, fov: float | None = 160.0) -> None:
-        self.projection, self.fov = projection, fov
+    def __init__(self, projection: str = Projection.EQUIRECT_180_SBS, fov: float | None = 160.0,
+                 choices: tuple[Projection, ...] = PROJECTIONS) -> None:
+        self.projection, self.fov, self.choices = projection, fov, choices
         self.picked: list[str] = []
         self.angles: list[float] = []
 
@@ -31,8 +32,9 @@ class _Showing:
         return self.now
 
 
-def _controls(projection: str = Projection.EQUIRECT_180_SBS, fov: float | None = 160.0):
-    verbs, showing = _Verbs(projection, fov), _Showing()
+def _controls(projection: str = Projection.EQUIRECT_180_SBS, fov: float | None = 160.0,
+              choices: tuple[Projection, ...] = PROJECTIONS):
+    verbs, showing = _Verbs(projection, fov, choices), _Showing()
     return ProjectionControls(verbs=lambda: verbs, showing=showing), verbs, showing
 
 
@@ -41,6 +43,18 @@ class TestTheProjectionList:
         controls, _verbs, _showing = _controls()
 
         assert controls.hud().choices == tuple(label(projection) for projection in PROJECTIONS)
+
+    def test_offers_a_vr_video_only_the_projections_it_may_be_watched_in(self):
+        controls, _verbs, _showing = _controls(choices=VR_PROJECTIONS)
+
+        assert controls.hud().choices == tuple(label(projection) for projection in VR_PROJECTIONS)
+
+    def test_a_projection_picked_off_a_vr_videos_list_is_the_one_it_names(self):
+        controls, verbs, _showing = _controls(choices=VR_PROJECTIONS)
+
+        controls.pick(VR_PROJECTIONS.index(Projection.EQUIRECT_360))
+
+        assert verbs.picked == [Projection.EQUIRECT_360]
 
     def test_its_field_names_the_projection_the_video_is_shown_in(self):
         controls, _verbs, _showing = _controls(Projection.FISHEYE_180_SBS)
