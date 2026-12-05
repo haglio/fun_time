@@ -13,7 +13,7 @@ from funestra.satellite_hud_paint import HudRenderer
 
 from fun_time import main_funestra_hud
 from fun_time.content import Noun
-from fun_time.funestra_status import GenauStatus, MainFunestraStatus
+from fun_time.funestra_status import kinos_nav_map_from, GenauStatus, MainFunestraStatus
 from fun_time.main_funestra_hud import MainFunestraInputs, main_hud_model, osr2_state
 from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
@@ -294,17 +294,34 @@ def _kino(**status) -> HudModel:
 
 class TestKinosNavMap:
     def test_the_maps_row_is_the_compilation_with_the_video_on_screen_lit(self):
-        model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO), at=1, column=(_FULL,)))
+        model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO), at=1, column=(_FULL,), full=_FULL))
 
         assert model.corner == HudCell(path=str(_CLIP_ONE), thumb="clip one.png")
         assert model.seeds == (HudCell(path=str(_CLIP_TWO), thumb="clip two.png"),)
-        assert model.actions == (HudCell(path=str(_FULL), thumb="full.png"),)
+        assert model.actions == (HudCell(path=str(_FULL), thumb="full.png", label="Full video"),)
         assert model.playing == ("seed", 0)
 
-    def test_the_full_video_in_the_column_is_labeled_full_video_and_the_clips_beside_it_are_not(self):
+    def test_the_full_video_in_the_column_is_labeled_full_video_and_the_clips_beside_it_clip(self):
         model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,), column=(_FULL, _CLIP_TWO), full=_FULL))
 
-        assert [cell.label for cell in model.actions] == ["Full video", ""]
+        assert [cell.label for cell in model.actions] == ["Full video", "Clip"]
+
+    def test_a_video_of_the_column_playing_puts_the_white_frame_on_it(self):
+        model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,), column=(_FULL, _CLIP_TWO), full=_FULL,
+                                         column_at=1))
+
+        assert model.playing == ("action", 1)
+
+    def test_the_column_stays_under_the_clip_the_loop_down_it_began_on(self):
+        model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO), at=1, column=(_FULL,), full=_FULL,
+                                         column_at=0))
+
+        assert (model.playing, model.column_under) == (("action", 0), ("seed", 0))
+
+    def test_the_column_entry_playing_comes_back_from_the_status_file(self):
+        shown = KinoNavMap(row=(_CLIP_ONE,), column=(_FULL, _CLIP_TWO), full=_FULL, column_at=1)
+
+        assert kinos_nav_map_from(shown.text()) == shown
 
     def test_the_map_takes_over_from_the_compilation_and_full_scene_buttons(self):
         model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)))
@@ -352,7 +369,7 @@ def test_kinos_row_is_labeled_with_its_compilations_series_and_volume():
     model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE, _CLIP_TWO),
                                      compilation="various - Example Set - Volume 6 (v1)"))
 
-    assert model.current_action == "Example Set - Volume 6"
+    assert model.current_action == "Example Set - Vol. 6"
 
 
 def test_the_thumbnails_nearest_the_video_on_screen_are_asked_for_first():
