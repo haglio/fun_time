@@ -43,9 +43,11 @@ def test_a_flag_the_checkout_does_not_declare_is_left_off_with_its_value(tmp_pat
     ("headset_flags", "--frames-file"),
     ("message_flags", "--portrait-message-file"),
     ("loading_flags", "--loading-port"),
+    ("genau_flags", "--genau-status-file"),
 ])
 def test_a_flag_it_declares_in_any_group_is_sent(tmp_path, group, flag):
-    declared = [flag] if group in ("headset_flags", "loading_flags") else {"a side": [flag]}
+    declared = ([flag] if group in ("headset_flags", "loading_flags", "genau_flags")
+                else {"a side": [flag]})
     checkout = _a_checkout_declaring(tmp_path, **{group: declared})
 
     assert the_args_it_declares(checkout, [flag, "7"]) == [flag, "7"]
