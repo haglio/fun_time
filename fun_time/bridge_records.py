@@ -103,6 +103,7 @@ class Op(StrEnum):
     MINIMIZE_WINDOW = "minimize_window"
     RESTORE_PARKED = "restore_parked"
     RESTACK_CORE = "restack_core"
+    SEAT_CORE = "seat_core"
     DISABLE_ALL_TOPMOST = "disable_all_topmost"
     RESTORE_ALL_TOPMOST = "restore_all_topmost"
     SUSPEND_HOTKEYS = "suspend_hotkeys"

@@ -58,6 +58,14 @@ def test_core_comes_forward_only_once_it_shows():
     assert CORE in _brought_forward(windows)
 
 
+def test_core_seated_during_a_pause_sits_just_under_the_highest_fun_time_window():
+    windows = StandInWindows(stacked=[STRANGER, PORTRAIT, DASHBOARD, MAIN, LANDSCAPE],
+                             minimized={CORE})
+    with patch("fun_time.fun_time_windows.restore_window"):
+        _fun_times_windows(windows).seat_core(core_shows=True)
+    assert windows.stacking() == [("under", CORE, PORTRAIT)]
+
+
 def test_the_log_says_which_window_was_picked_and_how_many_others_still_sit_among_them(caplog):
     windows = StandInWindows(
         stacked=[STRANGER, DASHBOARD, MAIN, STRANGER + 1, PORTRAIT, LANDSCAPE])
@@ -186,6 +194,23 @@ def test_a_window_raised_that_way_brings_the_others_forward_once():
     moves = len(windows.stacking())
     together.tick(0.1, answering)
     assert len(windows.stacking()) == moves
+
+
+class _WindowWorkUnderWay(AtOnce):
+    def waiting(self, _key) -> int:
+        return 1
+
+
+def test_a_window_fun_time_itself_is_moving_past_the_one_he_used_is_no_pick():
+    windows = StandInWindows()
+    fun_time = FunTimeWindows(pids=ChildPids(), hwnds_seen_while_visible=SEEN,
+                              calls=_WindowWorkUnderWay(), windows=windows)
+    together = WindowsTogether(_Picks(in_front=STRANGER))
+    windows.stacked = [STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE]
+    together.tick(0.0, _Answering(fun_time))
+    windows.stacked = [DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
+    together.tick(0.05, _Answering(fun_time))
+    assert windows.stacking() == []
 
 
 def test_alt_tab_keeping_the_keyboard_on_its_own_window_still_counts_as_a_pick():

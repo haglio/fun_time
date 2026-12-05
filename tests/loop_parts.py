@@ -64,6 +64,10 @@ class WindowsThatWriteDownWhatTheyAreAsked:
         self.asked.append(("restack_core", core_shows, paused))
         return _done()
 
+    def seat_core(self, *, core_shows: bool) -> threading.Event:
+        self.asked.append(("seat_core", core_shows))
+        return _done()
+
     def remove_all_topmost(self) -> threading.Event:
         self.asked.append(("remove_all_topmost",))
         return _done()

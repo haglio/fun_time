@@ -9,7 +9,7 @@ from funestra.file_channel import append_command
 from funestra.funestra_verbs import play_file
 from funestra.playlist import PlaylistItem
 
-from .bridge_records import BridgeConfig, Handler, Route, WindowOp
+from .bridge_records import BridgeConfig, Handler, Op, Route, WindowOp
 from .command_value import Command
 from .dashboard_actions import ORIGENERATOR_ACTIVATE
 from .funestra_status import GenauStatus
@@ -67,6 +67,12 @@ def core_comes_forward() -> list[WindowOp]:
         WindowOp(op="activate_window", key="origenerator"),
         WindowOp(op="restack_core"),
     ]
+
+
+def core_takes_its_place(state: BridgeState) -> list[WindowOp]:
+    if state.omni_paused:
+        return [WindowOp(op=Op.SEAT_CORE)]
+    return core_comes_forward()
 
 
 def _core_picked(state: BridgeState, _config: BridgeConfig,

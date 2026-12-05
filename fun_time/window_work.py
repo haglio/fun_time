@@ -77,6 +77,10 @@ def _restack_core(work: WindowWork, _op: WindowOp, state: BridgeState) -> None:
     work.windows.restack_core(core_shows=state.origenerator_core_ready, paused=state.omni_paused)
 
 
+def _seat_core(work: WindowWork, _op: WindowOp, state: BridgeState) -> None:
+    work.windows.seat_core(core_shows=state.origenerator_core_ready)
+
+
 def _disable_all_topmost(work: WindowWork, _op: WindowOp, _state: BridgeState) -> None:
     work.windows.remove_all_topmost()
 
@@ -92,6 +96,7 @@ WINDOW_OPS: Mapping[str, Callable[[WindowWork, WindowOp, BridgeState], None]] = 
     Op.MINIMIZE_WINDOW: _park,
     Op.RESTORE_PARKED: _restore_parked,
     Op.RESTACK_CORE: _restack_core,
+    Op.SEAT_CORE: _seat_core,
     Op.DISABLE_ALL_TOPMOST: _disable_all_topmost,
     Op.RESTORE_ALL_TOPMOST: _restore_all_topmost,
 })

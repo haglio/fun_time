@@ -2598,6 +2598,16 @@ class TestOpeningOrigenerator:
         assert runner.core_holds_its_place()
         assert runner.answering.state.core_named_last is False
 
+    def test_core_ready_during_a_pause_takes_its_place_without_coming_in_front(self, tmp_path):
+        runner = self._opened_while_core_waits(tmp_path)
+        runner.answering.state = replace(runner.answering.state, omni_paused=True)
+        _the_hosted_app_answers(tmp_path, core_ready="1")
+
+        with patch.object(runner.window_work, "run") as ran:
+            runner.tick()
+
+        assert [call.args[0].op for call in ran.call_args_list] == [Op.SEAT_CORE]
+
     def test_core_takes_its_place_once(self, tmp_path):
         runner = self._opened_while_core_waits(tmp_path)
         _the_hosted_app_answers(tmp_path, core_ready="1")
