@@ -30,7 +30,7 @@ def as_the_texture_holds_them(pixels: np.ndarray, rows: Rows) -> tuple[int, np.n
     return len(pixels) - rows.bottom, pixels[rows.top:rows.bottom][::-1]
 
 
-class Picture:
+class TextureImage:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._pixels: np.ndarray | None = None

@@ -216,7 +216,7 @@ def _as_the_card_held_it_before_the_staging_buffer(rgba: np.ndarray) -> np.ndarr
 
 
 @pytest.mark.parametrize("channels", [3, 4])
-def test_a_picture_reaches_the_card_exactly_as_it_did_before_the_staging_buffer(renderer, channels):
+def test_an_image_reaches_the_card_exactly_as_it_did_before_the_staging_buffer(renderer, channels):
     pixels = np.random.default_rng(channels).integers(0, 256, (37, 53, channels), dtype=np.uint8)
     texture = FrameTexture()
     try:
@@ -242,7 +242,7 @@ def test_a_hud_handed_over_as_drawn_reaches_the_card_in_the_colors_it_had_when_s
         np.ascontiguousarray(bgra[:, :, [2, 1, 0, 3]])))
 
 
-def test_sending_only_the_changed_rows_leaves_the_card_holding_the_whole_new_picture(renderer):
+def test_sending_only_the_changed_rows_leaves_the_card_holding_the_whole_new_image(renderer):
     rng = np.random.default_rng(11)
     before = rng.integers(0, 256, (64, 48, 4), dtype=np.uint8)
     after = before.copy()

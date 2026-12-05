@@ -127,7 +127,7 @@ def _write_the_playlists(config, manifest, vr) -> None:
         manifest.satellite(funestra).paused_file.write_text("0", encoding="utf-8")
 
 
-def _has_a_picture(unit) -> bool:
+def _has_an_image(unit) -> bool:
     width = _WIDE_ENOUGH_TO_FIND_LIGHT_IN_A_DARK_OPENING_SCENE_PX
     strip_through_the_middle = np.zeros((1, width, 4), dtype=np.uint8)
     GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, unit.target.fbo)
@@ -172,13 +172,13 @@ def _wait_for_what_the_startup_gate_reads_before_any_frame(pipeline: _Pipeline) 
              desc="the Main Funestra's first status write")
 
 
-def _wait_for_the_first_pictures(pipeline: _Pipeline) -> None:
+def _wait_for_the_first_images(pipeline: _Pipeline) -> None:
     _wait_for_what_the_startup_gate_reads_before_any_frame(pipeline)
     pipeline.run_frames(240)
     for unit, name in zip(pipeline.units, ("main", "portrait", "landscape"), strict=True):
         wait_for(lambda u=unit: (pipeline.run_frames(9) or u.target.ready),
                  desc=f"{name} target allocation")
-    wait_for(lambda: (pipeline.run_frames(9) or any(_has_a_picture(unit) for unit in pipeline.units)),
+    wait_for(lambda: (pipeline.run_frames(9) or any(_has_an_image(unit) for unit in pipeline.units)),
              desc="a unit to render a non-black frame")
 
 
@@ -330,7 +330,7 @@ def test_vr_pipeline_holds_frame_budget_and_obeys_the_channels():
     closed = False
     try:
         pump_thread.start()
-        _wait_for_the_first_pictures(pipeline)
+        _wait_for_the_first_images(pipeline)
         _wait_for_the_machine_to_settle(pipeline)
         _assert_the_frame_budget_holds(pipeline)
         _assert_next_advances_the_main_funestra(manifest.commands)

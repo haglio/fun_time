@@ -164,15 +164,15 @@ def test_the_two_wordmarks_take_their_tone_from_one_place():
     assert overlay_window.opening_panel("Starting...").wordmark == preview_marker.APP_TITLE
 
 
-def test_the_label_holds_the_picture_it_shows():
+def test_the_label_holds_the_image_it_shows():
     label = MagicMock()
-    picture = object()
+    image = object()
 
-    with patch("fun_time.overlay_window.ImageTk.PhotoImage", return_value=picture):
+    with patch("fun_time.overlay_window.ImageTk.PhotoImage", return_value=image):
         overlay_window._LabelCanvas(label).show(LoadingPanel(wordmark="Fun Time", status="Starting..."))
 
-    assert label.image is picture
-    label.configure.assert_called_once_with(image=picture)
+    assert label.image is image
+    label.configure.assert_called_once_with(image=image)
 
 
 def test_the_screen_the_launch_waits_on_loads_no_qt():

@@ -162,7 +162,7 @@ e::QueueCommand("landscape_loop")
 !w::QueueCommand("landscape_nav_up")
 !s::QueueCommand("landscape_nav_down")
 ; Where each Funestra's HUD sits.  Ctrl and the Funestra's own step keys move its
-; HUD a step toward that side: round the four corners of its picture on the
+; HUD a step toward that side: round the four corners of its image on the
 ; desktop, against a side of its Funestra in the headset.  The Main Funestra
 ; steps on M and the period, so its up and down are K and the comma, the keys
 ; above and below them.
