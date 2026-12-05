@@ -169,7 +169,7 @@ from fun_time_vr.pointer import (
     Ray,
     Screen,
 )
-from fun_time_vr.projection import PROJECTIONS
+from fun_time_vr.projection import VR_PROJECTIONS
 from fun_time_vr.reference_panel import (
     NEXT_PAGE,
     REFERENCE_WIDTH_DEG,
@@ -409,6 +409,7 @@ def test_its_main_hud_carries_the_projection_list_and_angle_bar_for_kinos_video(
     unit = _a_main_unit(tmp_path)
     controls = faked_collaborators["Funestra"].call_args.args[1]._asdict()["host_controls"]
     unit.verbs.projection, unit.verbs.fov = Projection.EQUIRECT_180_SBS, 160.0
+    unit.verbs.choices = VR_PROJECTIONS
 
     unit.funestra.showing = MainMode.KINO
     with_kino = controls.hud()
@@ -416,7 +417,7 @@ def test_its_main_hud_carries_the_projection_list_and_angle_bar_for_kinos_video(
     with_genau = controls.hud()
 
     assert with_kino == HostControlsHud(
-        "Equirectangular", tuple(label(projection) for projection in PROJECTIONS),
+        "Equirectangular", tuple(label(projection) for projection in VR_PROJECTIONS),
         bar=BarHud("Angle", 160.0, 40.0, 180.0, unit="°"))
     assert with_genau is None
 
