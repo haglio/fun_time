@@ -22,7 +22,7 @@ from .main_list_commands import (
     the_main_huds_reset_has_nothing_to_do,
 )
 from .mode_plan import kino_shows
-from .nav_map_pictures import NavMapLibrary, NavMapPictures
+from .nav_map_thumbnails import NavMapLibrary, NavMapThumbnails
 from .osr2_section import (
     DASHBOARD_OSR2_PART,
     Osr2PartFacts,
@@ -34,7 +34,7 @@ from .shared_state import BridgeState
 from .shown_favorite import ShownFavorite
 
 PUBLISH_INTERVAL_S = 3 * LOOP_TICK_S
-NAV_MAP_PICTURES = "nav_map_pictures"
+NAV_MAP_THUMBNAILS = "nav_map_thumbnails"
 
 
 def _bare_words_reach(funestra: FunTimeFunestra, state: BridgeState) -> bool:
@@ -43,12 +43,12 @@ def _bare_words_reach(funestra: FunTimeFunestra, state: BridgeState) -> bool:
 
 class HudFeed:
     def __init__(self, *, config: BridgeConfig, publisher: HudPublisher | None,
-                 pictures: NavMapPictures | None = None) -> None:
+                 thumbnails: NavMapThumbnails | None = None) -> None:
         self.config = config
         self.publisher = publisher
-        library = config.nav_map_library or NavMapLibrary(config.state_dir / NAV_MAP_PICTURES)
-        kinos, self._stroke_pictures = library.pictures()
-        self._pictures = pictures or kinos
+        library = config.nav_map_library or NavMapLibrary(config.state_dir / NAV_MAP_THUMBNAILS)
+        kinos, self._stroke_thumbnails = library.thumbnails()
+        self._thumbnails = thumbnails or kinos
         self._last_publish = 0.0
         self._hosted_huds: dict[FunTimeFunestra, HudModel | None] = {}
         self._last_worn_hosted: dict[FunTimeFunestra, HudModel | None] = {}
@@ -117,8 +117,8 @@ class HudFeed:
             osr2_control=state.osr2_control,
             paused=state.omni_paused,
             is_favorite=self._main_funestra_shows_a_favorite(state.main_mode, main_funestra, genau),
-            picture_of=(self._pictures if kino_shows(state.main_mode)
-                        else self._stroke_pictures).picture_of,
+            thumbnail_of=(self._thumbnails if kino_shows(state.main_mode)
+                          else self._stroke_thumbnails).thumbnail_of,
         ))))
         self.publisher.publish_text(DASHBOARD_OSR2_PART, main_hud_text(osr2_part(
             with_the_osr2, Osr2PartFacts(

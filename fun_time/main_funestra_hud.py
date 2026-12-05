@@ -68,7 +68,7 @@ class MainFunestraInputs:
     is_favorite: bool = False
     osr2_control: str = OSR2_CONTROL_UNANSWERED
     paused: bool = False
-    picture_of: Callable[[Path], str] = lambda _video: ""
+    thumbnail_of: Callable[[Path], str] = lambda _video: ""
 
 
 def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
@@ -118,38 +118,38 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
                         trouble=inputs.osr2_trouble),
         osr2_control=inputs.osr2_control,
         paused=inputs.paused,
-        **(_kinos_nav_map(main_funestra, inputs.picture_of) if video
-           else _genaus_nav_map(genau, inputs.picture_of)),
+        **(_kinos_nav_map(main_funestra, inputs.thumbnail_of) if video
+           else _genaus_nav_map(genau, inputs.thumbnail_of)),
     )
 
 
 FULL_VIDEO = "Full video"
 
 
-def _cell(video: Path, picture_of: Callable[[Path], str], *, label: str = "") -> HudCell:
-    return HudCell(path=str(video), thumb=picture_of(video), label=label)
+def _cell(video: Path, thumbnail_of: Callable[[Path], str], *, label: str = "") -> HudCell:
+    return HudCell(path=str(video), thumb=thumbnail_of(video), label=label)
 
 
-def _next_up(coming: str, picture_of: Callable[[Path], str]) -> HudCell | None:
-    return _cell(Path(coming), picture_of) if coming else None
+def _next_up(coming: str, thumbnail_of: Callable[[Path], str]) -> HudCell | None:
+    return _cell(Path(coming), thumbnail_of) if coming else None
 
 
-def _kinos_nav_map(main_funestra: MainFunestraStatus, picture_of: Callable[[Path], str]) -> dict:
+def _kinos_nav_map(main_funestra: MainFunestraStatus, thumbnail_of: Callable[[Path], str]) -> dict:
     shown = main_funestra.nav_map
     if not shown.row:
         return {}
     for video in sorted((*shown.row, *shown.column),
                         key=lambda video: abs(_place_of(shown, video) - shown.at)):
-        picture_of(video)
+        thumbnail_of(video)
     return {
         "current_action": compilation_name(shown.compilation) if shown.compilation else "",
-        "corner": _cell(shown.row[0], picture_of),
-        "seeds": tuple(_cell(video, picture_of) for video in shown.row[1:]),
-        "actions": tuple(_cell(video, picture_of, label=FULL_VIDEO if video == shown.full else "")
+        "corner": _cell(shown.row[0], thumbnail_of),
+        "seeds": tuple(_cell(video, thumbnail_of) for video in shown.row[1:]),
+        "actions": tuple(_cell(video, thumbnail_of, label=FULL_VIDEO if video == shown.full else "")
                          for video in shown.column),
         "playing": ("corner", 0) if shown.at == 0 else ("seed", shown.at - 1),
         "active_loop": main_funestra.loop,
-        "next_up": _next_up(main_funestra.coming, picture_of),
+        "next_up": _next_up(main_funestra.coming, thumbnail_of),
         "next_up_waits": main_funestra.locked or bool(main_funestra.loop),
     }
 
@@ -158,5 +158,5 @@ def _place_of(shown, video: Path) -> int:
     return shown.row.index(video) if video in shown.row else shown.at
 
 
-def _genaus_nav_map(genau: GenauStatus, picture_of: Callable[[Path], str]) -> dict:
-    return {"next_up": _next_up(genau.coming, picture_of), "next_up_waits": genau.locked}
+def _genaus_nav_map(genau: GenauStatus, thumbnail_of: Callable[[Path], str]) -> dict:
+    return {"next_up": _next_up(genau.coming, thumbnail_of), "next_up_waits": genau.locked}

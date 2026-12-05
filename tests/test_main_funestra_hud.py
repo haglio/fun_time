@@ -284,12 +284,12 @@ def test_it_tells_the_funestra_what_the_main_funestra_said_of_its_video():
 _CLIP_ONE, _CLIP_TWO, _FULL = Path("C:/made/up/clip one.mp4"), Path("C:/made/up/clip two.mp4"), Path("C:/made/up/full.mp4")
 
 
-def _pictured(video: Path) -> str:
+def _made_up_thumbnail(video: Path) -> str:
     return f"{video.stem}.png"
 
 
 def _kino(**status) -> HudModel:
-    return _payload(main_funestra=MainFunestraStatus(**status), picture_of=_pictured)
+    return _payload(main_funestra=MainFunestraStatus(**status), thumbnail_of=_made_up_thumbnail)
 
 
 class TestKinosNavMap:
@@ -331,7 +331,7 @@ class TestKinosNavMap:
 
 class TestGenausNavMap:
     def test_genau_shows_only_the_flick_coming(self):
-        model = _payload(main_mode=MainMode.GENAU, picture_of=_pictured,
+        model = _payload(main_mode=MainMode.GENAU, thumbnail_of=_made_up_thumbnail,
                          genau=GenauStatus(coming=str(_CLIP_TWO), locked=False),
                          main_funestra=MainFunestraStatus(nav_map=KinoNavMap(row=(_CLIP_ONE,))))
 
@@ -355,11 +355,11 @@ def test_kinos_row_is_labeled_with_its_compilations_series_and_volume():
     assert model.current_action == "Example Set - Volume 6"
 
 
-def test_the_pictures_nearest_the_video_on_screen_are_asked_for_first():
+def test_the_thumbnails_nearest_the_video_on_screen_are_asked_for_first():
     asked: list[Path] = []
     clips = tuple(Path(f"C:/made/up/clip {index}.mp4") for index in range(6))
 
     _payload(main_funestra=MainFunestraStatus(nav_map=KinoNavMap(row=clips, at=4)),
-             picture_of=lambda video: asked.append(video) or "")
+             thumbnail_of=lambda video: asked.append(video) or "")
 
     assert asked[:3] == [clips[4], clips[3], clips[5]]

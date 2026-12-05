@@ -31,14 +31,14 @@ from fun_time.gallery import Gallery, GalleryKeptOffTheLoop
 from fun_time.hud_feed import PUBLISH_INTERVAL_S, HudFeed
 from fun_time.hud_transport import HudPublisher
 from fun_time.media_metadata import mark_favorite
-from fun_time.nav_map_pictures import NavMapPictures
+from fun_time.nav_map_thumbnails import NavMapThumbnails
 from fun_time.osr2_section import DASHBOARD_OSR2_PART, osr2_part_path
 from fun_time.shared_state import BridgeState, SatelliteState
 from main_funestra.nav_map import KinoNavMap
 from tests.bridge_configs import made_up_bridge_config
 from tests.made_up_gallery import a_row
 from tests.standing_files import left_to_stand
-from tests.test_nav_map_pictures import OnThisThread
+from tests.test_nav_map_thumbnails import OnThisThread
 
 
 def make_config(tmp_path, **overrides) -> BridgeConfig:
@@ -784,13 +784,13 @@ def test_genaus_news_reaches_the_hud_at_once_without_waiting_for_the_next_publis
 
 
 class TestTheMainHudsNavMap:
-    def test_kinos_map_wears_the_pictures_made_of_its_videos(self, tmp_path):
+    def test_kinos_map_wears_the_thumbnails_made_of_its_videos(self, tmp_path):
         config = make_config(tmp_path)
         clip = tmp_path / "made up clip.mp4"
         reader = OnThisThread()
-        pictures = NavMapPictures(tmp_path / "pictures", start=reader,
+        thumbnails = NavMapThumbnails(tmp_path / "thumbnails", start=reader,
                                   make=lambda video, folder, *, height: folder / f"{video.stem}.png")
-        feed = HudFeed(config=config, publisher=make_feed(tmp_path).publisher, pictures=pictures)
+        feed = HudFeed(config=config, publisher=make_feed(tmp_path).publisher, thumbnails=thumbnails)
         config.main_funestra.status_file.write_text(
             f"video={clip}\nlocked=0\nspeed=1.0\nnav_map={KinoNavMap(row=(clip,)).text()}\n",
             encoding="utf-8")
@@ -801,4 +801,4 @@ class TestTheMainHudsNavMap:
 
         published = parse_hud((tmp_path / "main_player_console.json").read_text(encoding="utf-8"))
         assert published.corner == HudCell(
-            path=str(clip), thumb=str(tmp_path / "pictures" / "made up clip.png"))
+            path=str(clip), thumb=str(tmp_path / "thumbnails" / "made up clip.png"))
