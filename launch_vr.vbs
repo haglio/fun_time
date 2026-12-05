@@ -74,20 +74,28 @@ Function Quote(text)
 End Function
 
 Sub Tell(message)
+  Show message, True
+End Sub
+
+Sub Show(message, workOnThis)
   If OnTheCommandLine() Then
     WScript.Echo "dialog: " & message
-  ElseIf Not ShownWithCopy(message) Then
+  ElseIf Not ShownWithCopy(message, workOnThis) Then
     MsgBox message, vbCritical, app
   End If
 End Sub
 
-Function ShownWithCopy(message)
+Function ShownWithCopy(message, workOnThis)
   Dim told
   Set told = shell.Environment("Process")
   told("HAGLIO_ALERT_TITLE") = app
   told("HAGLIO_ALERT_MESSAGE") = message
-  told("HAGLIO_ALERT_WORK_ON_THIS") = "claude://code/new?folder=HAGLIO-ALERT-FOLDER&q=He%20pressed%20Work%20on%20this%20on%20an%20error%20window%20of%20Fun%20Time%20VR%2C%20titled%20%22HAGLIO-ALERT-TITLE%22.%20It%20said%3A%0A%0AHAGLIO-ALERT-MESSAGE%0A%0ALoad%20the%20debugging%20skill%20first.%20Find%20out%20why%20Fun%20Time%20VR%20showed%20it%2C%20from%20Fun%20Time%20VR%27s%20log%2C%20the%20file%20times%20on%20disk%20and%20the%20transcripts%20of%20the%20Claude%20sessions%20at%20work%20at%20that%20minute%3A%20most%20of%20these%20errors%20come%20from%20another%20session%27s%20script%2C%20preview%20or%20test%20run%2C%20so%20find%20which%20Claude%20session%20changed%20the%20thing%20and%20tell%20that%20session%20what%20it%20broke.%20Fix%20the%20cause%20in%20Fun%20Time%20VR%27s%20code%20only%20when%20no%20session%20did%20it%2C%20or%20do%20what%20the%20window%20asks%20of%20him%20wherever%20a%20session%20can.%20Tell%20him%20in%20one%20short%20message%20what%20you%20did%20and%20anything%20only%20he%20can%20do.%20Follow%20every%20law%20in%20~%2F.claude%2FCLAUDE.md%20and%20~%2F.claude%2Fengineering.md%20as%20any%20session%20does."
-  told("HAGLIO_ALERT_WORK_ON_THIS_FOLDER") = root
+  If workOnThis Then
+    told("HAGLIO_ALERT_WORK_ON_THIS") = "claude://code/new?folder=HAGLIO-ALERT-FOLDER&q=He%20pressed%20Work%20on%20this%20on%20an%20error%20window%20of%20Fun%20Time%20VR%2C%20titled%20%22HAGLIO-ALERT-TITLE%22.%20It%20said%3A%0A%0AHAGLIO-ALERT-MESSAGE%0A%0ALoad%20the%20debugging%20skill%20first.%20Find%20out%20why%20Fun%20Time%20VR%20showed%20it%2C%20from%20Fun%20Time%20VR%27s%20log%2C%20the%20file%20times%20on%20disk%20and%20the%20transcripts%20of%20the%20Claude%20sessions%20at%20work%20at%20that%20minute%3A%20most%20of%20these%20errors%20come%20from%20another%20session%27s%20script%2C%20preview%20or%20test%20run%2C%20so%20find%20which%20Claude%20session%20changed%20the%20thing%20and%20tell%20that%20session%20what%20it%20broke.%20Fix%20the%20cause%20in%20Fun%20Time%20VR%27s%20code%20only%20when%20no%20session%20did%20it%2C%20or%20do%20what%20the%20window%20asks%20of%20him%20wherever%20a%20session%20can.%20Tell%20him%20in%20one%20short%20message%20what%20you%20did%20and%20anything%20only%20he%20can%20do.%20Follow%20every%20law%20in%20~%2F.claude%2FCLAUDE.md%20and%20~%2F.claude%2Fengineering.md%20as%20any%20session%20does."
+    told("HAGLIO_ALERT_WORK_ON_THIS_FOLDER") = root
+  Else
+    told("HAGLIO_ALERT_WORK_ON_THIS") = ""
+  End If
   told("HAGLIO_ALERT_APP_ICON") = fso.BuildPath(root, "vr_icon.ico")
   told("HAGLIO_ALERT_APP_ID") = "Haglio.Alert.a3c9315561c8c084"
   On Error Resume Next
@@ -102,6 +110,11 @@ End Function
 
 Sub Refuse(message)
   Tell message
+  WScript.Quit 1
+End Sub
+
+Sub Decline(message)
+  Show message, False
   WScript.Quit 1
 End Sub
 
