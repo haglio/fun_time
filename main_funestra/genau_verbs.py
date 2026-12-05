@@ -30,6 +30,10 @@ def orientations_from(words: Collection[str] | None) -> Included:
     return BOTH if words is None else (PORTRAIT in words, LANDSCAPE in words)
 
 
+def shapes_from(words: Collection[str] | None) -> Included:
+    return BOTH if words is None else ("flat" in words, "vr" in words)
+
+
 def genau_orientations(included: Included) -> str:
     return " ".join((SET_GENAU_ORIENTATIONS, *orientation_words(included)))
 

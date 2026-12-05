@@ -50,7 +50,6 @@ from fun_time.manifest import (
 )
 from fun_time.modes import (
     VideoShapes,
-    sources_spec,
 )
 from fun_time.orchestrator import (
     ensure_runtime_files,
@@ -179,7 +178,6 @@ def build_parser() -> argparse.ArgumentParser:
 def build_vr_manifest(config, *, dashboard_enabled: bool = True) -> dict[str, dict[str, str]]:
     manifest = build_windows_bridge_manifest(config, dashboard_enabled=dashboard_enabled)
     media = manifest["media"]
-    media["genau_vr_flicks"] = sources_spec(config.paths.vr_flicks_dirs)
     manifest["vr"] = {
         "funestra_module": VR_FUNESTRAS_MODULE,
         "library_dirs": media["vr_library_dirs"],

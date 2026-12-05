@@ -276,6 +276,7 @@ def _launch_the_main_funestra(
             favorites=state.genau_favorites_filter,
             enhanced=state.genau_enhanced_filter,
             orientations=(state.genau_plays_portrait, state.genau_plays_landscape),
+            shapes=(state.genau_plays_flat, state.genau_plays_vr),
         ),
     )
     launched.pids.append(main_funestra_pid)

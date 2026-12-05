@@ -20,6 +20,12 @@ def keep_shapes(
     return [path for path in paths if is_vr_video(path, vr_dirs) is plays_vr]
 
 
+SHAPES = ("vr", "flat")
+
+
+def shape_words(*, plays_vr: bool, plays_flat: bool) -> list[str]:
+    return [word for word, plays in zip(SHAPES, (plays_vr, plays_flat), strict=True) if plays]
+
+
 def shapes_verb(*, plays_vr: bool, plays_flat: bool) -> str:
-    return " ".join(("SHAPES", *(word for word, plays in (("vr", plays_vr), ("flat", plays_flat))
-                                 if plays)))
+    return " ".join(("SHAPES", *shape_words(plays_vr=plays_vr, plays_flat=plays_flat)))

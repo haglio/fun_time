@@ -44,7 +44,6 @@ _.origenerator_stays_open  # fun_time.session_ending asks the headset whether Or
 from_channel  # satellite.contract; fun_time_vr's Funestra and the sequencer
 from_manifest  # main_funestra.contract; fun_time_vr's Funestras
 top_block  # main_funestra.kino; funestra's Funestra heads its HUD with it
-_._shaped  # main_funestra.library_flicks narrows its flicks through the headset's own
 # fun_time.arrivals asks each of these of main_funestra.library_flicks' lineup before it
 # hands them what arrived.
 _.in_latest
@@ -53,12 +52,10 @@ _.lets_through
 _.put_up_next
 to_argv  # main_funestra.contract; the session's Main Funestra launcher
 compositor_layers  # fun_time_vr/orchestrator.py
-vr_flicks_dirs  # fun_time_vr/orchestrator.py
 process_running  # win32_process; fun_time_vr's shutdown asks it whether the VR runtime is up
 set_the_icon_alt_tab_draws  # win32; fun_time_vr.gl_contexts gives the headset's window its icon
 GalleryFlips  # main_funestra.library_flicks hands it to Genau as where an AI flick's flip is kept
 # funestra's Genau asks each of these of main_funestra.library_flicks, its FlickSource.
-_.keep_shapes
 _.flips
 _.opening
 _.listed

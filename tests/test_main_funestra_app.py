@@ -56,13 +56,13 @@ class TestWhatTheFunestraIsHanded:
         assert given["users"] == (
             "_users(args, kino=kino_on(args, source=source, memory=memory), zoom=zoom)")
 
-    def test_every_video_but_a_vr_one_is_zoomed_past_the_black_margins_drawn_into_it(self):
+    def test_every_video_but_a_vr_one_or_a_vr_flick_is_zoomed_past_the_black_margins_drawn_into_it(self):
         run = _function("_run")
         assigned = [n for n in ast.walk(run) if isinstance(n, ast.Assign)
                     and [_said(t) for t in n.targets] == ["zoom"]]
 
         assert [_said(a.value) for a in assigned] == [
-            "zoom_leaving_vr_alone(the_computers_library(), args.vr_folder)"]
+            "zoom_leaving_vr_alone(the_computers_library(), [*args.vr_folder, *args.genau_vr_folders])"]
         assert _keywords(_call(run, "FunestraSetup"))["zoom"] == "zoom"
 
     def test_the_loop_is_the_shared_one_and_deals_the_windows_input(self):

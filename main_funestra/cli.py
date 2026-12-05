@@ -15,6 +15,7 @@ from funestra.playlist import PlaylistItem, read_playlist
 from shared_ui.orientation import ORIENTATIONS
 
 from fun_time.modes import source_roots
+from fun_time.vr_videos import SHAPES
 from fun_time.win32_desktop import on_hidden_desktop
 
 from .clip_nav import ClipNav
@@ -44,6 +45,8 @@ def build_parser(config: dict) -> argparse.ArgumentParser:
     p.add_argument("--videos-dir", type=Path, default=main_funestra.get("videos_dir"))
     p.add_argument("--genau-folders", type=lambda spec: tuple(source_roots(spec)), default=(),
                    help="The folders Genau mode plays from, with | between them")
+    p.add_argument("--genau-vr-folders", type=lambda spec: tuple(source_roots(spec)), default=(),
+                   help="The folders of VR flicks Genau mode plays from too, with | between them")
     p.add_argument("--state-dir", type=Path,
                    help="Where the compilation it is in and the point it left each "
                         "video at are kept")
@@ -77,6 +80,8 @@ def build_parser(config: dict) -> argparse.ArgumentParser:
                    help="Browse Genau newest-first from the start")
     p.add_argument("--genau-orientations", nargs="*", choices=ORIENTATIONS, default=None,
                    help="The orientations Genau plays; absent is both")
+    p.add_argument("--genau-shapes", nargs="+", choices=SHAPES, default=None,
+                   help="The shapes Genau plays, flat or VR; absent is both")
     p.add_argument("--genau-favorites", action="store_true", default=False,
                    help="Browse only the favorites from the start")
     p.add_argument("--genau-enhanced", action="store_true", default=False,

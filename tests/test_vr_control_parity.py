@@ -39,12 +39,13 @@ from fun_time.dashboard_actions import HELP_REFERENCE_COMMANDS
 from fun_time.mode_plan import MAIN_KINO_MODE
 from fun_time.shared_state import BridgeState
 from fun_time_vr import headset_verbs
-from fun_time_vr.genau_in_the_headset import FlicksInTheHeadset, GenauInTheHeadset
+from fun_time_vr.genau_in_the_headset import GenauInTheHeadset
 from fun_time_vr.headset_verbs import HeadsetVerbs
 from main_funestra import controls as main_funestra_controls
 from main_funestra import genau_verbs as genaus_verbs_on_the_main_funestra
 from main_funestra.clip_nav import ClipNav
 from main_funestra.kino import Kino, KinoLibrary
+from main_funestra.library_flicks import LibraryFlicks
 from main_funestra.mode_memory import ModeMemory, RememberedMode
 from tests.dispatch_sweep import every_command, headset_config, sweep
 from tests.test_windows_bridge_dispatch_loop import make_runner
@@ -149,7 +150,7 @@ def _genau_in_the_headset(tmp_path: Path) -> GenauInTheHeadset:
     (flat / "made up flick.mp4").write_bytes(b"flick")
     state = tmp_path / "genau"
     return GenauInTheHeadset(
-        FlicksInTheHeadset((flat,), (vr_flicks_in(flicks),)), settings=GenauSettings(shuffle_on_load=False),
+        LibraryFlicks((flat,), vr_folders=(vr_flicks_in(flicks),)), settings=GenauSettings(shuffle_on_load=False),
         channels=GenauChannels(command=state / "genau_cmd.txt", paused=state / "genau_paused.txt",
                                status=state / "genau_status.txt", drive=state / "genau_drive.txt"),
         outputs=GenauOutputs(notifier=FakeNotifier(), tcode_sink=FakeSink()),

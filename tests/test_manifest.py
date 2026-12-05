@@ -23,6 +23,7 @@ from fun_time.manifest import (
     write_manifest_data,
     write_windows_bridge_manifest,
 )
+from fun_time.modes import sources_spec
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -224,3 +225,11 @@ class TestTheMetadataFolder:
 
     def test_none_named_is_none(self):
         assert RegenSettings(metadata_root="   ").metadata_folder is None
+
+
+def test_genau_on_the_desktop_is_handed_its_vr_flicks_as_kino_is_its_vr_videos(cfg_path):
+    cfg = load_config(cfg_path)
+
+    media = build_windows_bridge_manifest(cfg)["media"]
+
+    assert media["genau_vr_flicks"] == sources_spec(cfg.paths.vr_flicks_dirs) != ""
