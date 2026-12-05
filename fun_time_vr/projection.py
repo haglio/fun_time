@@ -7,9 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from app_support import vr_projection
+from app_support import library_layout, vr_projection
 from app_support.vr_projection import Projection
-from app_support.vr_videos import is_vr_video
+from app_support.vr_videos import in_a_vr_folder, is_vr_video
 
 from fun_time.media_metadata import load_metadata, metadata_path_for, recorded_for
 
@@ -26,6 +26,9 @@ PROJECTIONS: tuple[Projection, ...] = (
     Projection.RECTILINEAR_SBS,
     Projection.EQUIRECT_360,
 )
+
+VR_PROJECTIONS: tuple[Projection, ...] = tuple(
+    projection for projection in PROJECTIONS if projection in vr_projection.OF_VR_VIDEOS)
 
 _SHAPE_FIELD = "frame_shape"
 _FOV_FIELD = "fov"
@@ -44,20 +47,31 @@ def default_projection(video_path: str, vr_dirs: Sequence[Path | str]) -> str:
     return Projection.FLAT
 
 
-def _stepped(current: str, step: int) -> str:
+def _is_filed_as_a_vr_video(video_path: str | Path, vr_dirs: Sequence[Path | str]) -> bool:
+    filed = library_layout.place_filed_at(Path(video_path))
+    if filed is not None:
+        return filed.presentation == library_layout.VR
+    return in_a_vr_folder(video_path, vr_dirs)
+
+
+def choices_for(video_path: str | Path, vr_dirs: Sequence[Path | str]) -> tuple[Projection, ...]:
+    return VR_PROJECTIONS if _is_filed_as_a_vr_video(video_path, vr_dirs) else PROJECTIONS
+
+
+def _stepped(current: str, choices: tuple[Projection, ...], step: int) -> str:
     try:
-        position = PROJECTIONS.index(current)
+        position = choices.index(current)
     except ValueError:
-        return PROJECTIONS[0]
-    return PROJECTIONS[(position + step) % len(PROJECTIONS)]
+        return choices[0]
+    return choices[(position + step) % len(choices)]
 
 
-def next_projection(current: str) -> str:
-    return _stepped(current, 1)
+def next_projection(current: str, choices: tuple[Projection, ...]) -> str:
+    return _stepped(current, choices, 1)
 
 
-def previous_projection(current: str) -> str:
-    return _stepped(current, -1)
+def previous_projection(current: str, choices: tuple[Projection, ...]) -> str:
+    return _stepped(current, choices, -1)
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,7 @@ from dataclasses import replace
 from app_support.vr_projection import Projection
 
 from fun_time_vr import wraps
-from fun_time_vr.projection import PROJECTIONS
+from fun_time_vr.projection import PROJECTIONS, VR_PROJECTIONS
 from fun_time_vr.wraps import (
     _CURVE_EQUIDISTANT,
     _CURVE_EQUISOLID,
@@ -24,7 +24,7 @@ _FISHEYES = (Projection.FISHEYE_180_SBS, Projection.FISHEYE_190_SBS, Projection.
 
 def test_every_projection_but_flat_wraps_the_viewer_its_own_way():
     wraps = {projection: immersive_wrap(projection)
-             for projection in PROJECTIONS if projection != Projection.FLAT}
+             for projection in VR_PROJECTIONS}
 
     assert None not in wraps.values(), "a wrap fell back to drawing as a screen"
     assert len(set(wraps.values())) == len(wraps)
@@ -86,7 +86,7 @@ class TestAWrapDrawnAtAFieldOfViewAndHeightOfItsOwn:
 class TestTheShaderAndTheTableAreOneSource:
     def test_every_mode_id_but_the_else_arms_reaches_the_shader(self):
         modes = {immersive_wrap(projection).mode
-                 for projection in PROJECTIONS if projection != Projection.FLAT}
+                 for projection in VR_PROJECTIONS}
         for mode in modes - {_FISHEYE_MODE}:
             assert f"mode == {mode}" in IMMERSIVE_FRAGMENT_SHADER, mode
 
