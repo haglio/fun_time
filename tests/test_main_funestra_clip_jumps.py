@@ -352,7 +352,7 @@ class TestTheNavMapThroughTheColumnsLoop:
         jumps, session, _messages = _jumps(nav, second)
         jumps.play_family()
         session.current_video = scene
-        jumps.nav_map
+        assert jumps.nav_map.column_at == 0
 
         session.current_video = second
         shown = jumps.nav_map
