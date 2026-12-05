@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from .command_value import Command
     from .funestra_news import FunestraNews
     from .gallery import GalleryKeptOffTheLoop
-    from .nav_map_pictures import NavMapLibrary
+    from .nav_map_thumbnails import NavMapLibrary
     from .shared_state import BridgeState
 
 

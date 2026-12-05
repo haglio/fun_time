@@ -31,7 +31,7 @@ from .loop_followers import (
 )
 from .main_list_builds import BuildsOffTheLoop
 from .manifest import LaunchManifest
-from .nav_map_pictures import the_nav_map_library
+from .nav_map_thumbnails import the_nav_map_library
 from .origenerator_opening import (
     OrigeneratorNeverCameUp,
     OrigeneratorOpening,

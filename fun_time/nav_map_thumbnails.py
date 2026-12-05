@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 _NOT_MADE = ""
 
 
-class NavMapPictures:
+class NavMapThumbnails:
     def __init__(self, folder: Path, *, make: Callable[..., Path | None] = first_frame_thumbnail,
                  start: Callable[..., object] = start_daemon_thread,
                  library: Callable[[], Iterable[Path]] = tuple) -> None:
@@ -33,9 +33,9 @@ class NavMapPictures:
         self._ahead: Iterator[Path] | None = None
         self._lock = threading.Lock()
         self._reading = True
-        self._start(target=self._read_what_was_asked_for, name="nav-map-pictures")
+        self._start(target=self._read_what_was_asked_for, name="nav-map-thumbnails")
 
-    def picture_of(self, video: Path) -> str:
+    def thumbnail_of(self, video: Path) -> str:
         made = self._made.get(video)
         if made is not None:
             return made
@@ -44,13 +44,13 @@ class NavMapPictures:
             self._asked.append(video)
             starting, self._reading = not self._reading, True
         if starting:
-            self._start(target=self._read_what_was_asked_for, name="nav-map-pictures")
+            self._start(target=self._read_what_was_asked_for, name="nav-map-thumbnails")
         return _NOT_MADE
 
     def _read_what_was_asked_for(self) -> None:
         while (video := self._next_to_read()) is not None:
             if not self._made.get(video):
-                self._made[video] = self._picture_made_of(video)
+                self._made[video] = self._thumbnail_made_of(video)
 
     def _next_to_read(self) -> Path | None:
         with self._lock:
@@ -67,13 +67,13 @@ class NavMapPictures:
             self._reading = False
             return None
 
-    def _picture_made_of(self, video: Path) -> str:
+    def _thumbnail_made_of(self, video: Path) -> str:
         try:
-            picture = self._make(video, self._folder, height=MAP_THUMB_H)
+            thumbnail = self._make(video, self._folder, height=MAP_THUMB_H)
         except (OSError, ValueError):
-            logger.warning("No Nav Map picture for %s", video.name, exc_info=True)
+            logger.warning("No Nav Map thumbnail for %s", video.name, exc_info=True)
             return _NOT_MADE
-        return _NOT_MADE if picture is None else str(picture)
+        return _NOT_MADE if thumbnail is None else str(thumbnail)
 
 
 def videos_under(folder: Path) -> Iterator[Path]:
@@ -83,23 +83,23 @@ def videos_under(folder: Path) -> Iterator[Path]:
 
 @dataclass(frozen=True)
 class NavMapLibrary:
-    pictures_dir: Path
+    thumbnails_dir: Path
     kino_dir: Path | None = None
     genau_dir: Path | None = None
 
-    def pictures(self, *, make: Callable[..., Path | None] = first_frame_thumbnail,
+    def thumbnails(self, *, make: Callable[..., Path | None] = first_frame_thumbnail,
                  start: Callable[..., object] = start_daemon_thread,
-                 ) -> tuple[NavMapPictures, NavMapPictures]:
-        return (self._pictures(partial(make, grab=middle_frame_of), start, self.kino_dir),
-                self._pictures(partial(make, grab=first_frame_of), start, self.genau_dir))
+                 ) -> tuple[NavMapThumbnails, NavMapThumbnails]:
+        return (self._thumbnails(partial(make, grab=middle_frame_of), start, self.kino_dir),
+                self._thumbnails(partial(make, grab=first_frame_of), start, self.genau_dir))
 
-    def _pictures(self, make, start, videos: Path | None) -> NavMapPictures:
-        return NavMapPictures(self.pictures_dir, make=make, start=start,
+    def _thumbnails(self, make, start, videos: Path | None) -> NavMapThumbnails:
+        return NavMapThumbnails(self.thumbnails_dir, make=make, start=start,
                               library=tuple if videos is None else partial(videos_under, videos))
 
 
 def the_nav_map_library() -> NavMapLibrary:
     return NavMapLibrary(
-        Path(haglio_settings.value("library_root"), "app_data", "fun_time", "nav_map_pictures"),
+        Path(haglio_settings.value("library_root"), "app_data", "fun_time", "nav_map_thumbnails"),
         Path(haglio_settings.value("kino_dir")), Path(haglio_settings.value("genau_dir")))
 

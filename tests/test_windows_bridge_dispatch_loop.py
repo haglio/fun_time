@@ -72,7 +72,7 @@ from fun_time.media_metadata import (
 )
 from fun_time.mode_switches import PLAY_IN_KINO
 from fun_time.modes import scripted_item
-from fun_time.nav_map_pictures import the_nav_map_library
+from fun_time.nav_map_thumbnails import the_nav_map_library
 from fun_time.origenerator_opening import OrigeneratorNeverCameUp
 from fun_time.session_environment import SessionEnvironment
 from fun_time.session_handoff import DESKTOP, VR, take_handoff_request
@@ -212,7 +212,7 @@ def test_the_bridge_config_carries_the_port_the_session_serves_on(cfg_factory, t
     assert build_bridge_config_from_manifest(manifest).loopback_port == 8771
 
 
-def test_the_bridge_config_keeps_the_nav_maps_pictures_in_the_library(cfg_factory, tmp_path,
+def test_the_bridge_config_keeps_the_nav_maps_thumbnails_in_the_library(cfg_factory, tmp_path,
                                                                         monkeypatch):
     config = load_config(cfg_factory({}))
     manifest = LaunchManifest.read(write_windows_bridge_manifest(config, tmp_path / "manifest.ini"))

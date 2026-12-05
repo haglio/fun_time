@@ -29,7 +29,7 @@ from fun_time import (
     windows_bridge_orchestrator,
 )
 from fun_time.config import DEFAULT_CONFIG_PATH, load_config
-from fun_time.nav_map_pictures import NavMapLibrary
+from fun_time.nav_map_thumbnails import NavMapLibrary
 from fun_time_vr import orchestrator as vr_orchestrator
 from tests.headset_refusal import his_headset_refused
 from tests.hosted_shows import an_origenerator_that_answers
@@ -100,9 +100,9 @@ def _never_reach_the_real_headset(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _never_picture_his_library(monkeypatch, tmp_path):
+def _never_make_thumbnails_of_his_library(monkeypatch, tmp_path):
     monkeypatch.setattr(windows_bridge_dispatch_loop, "the_nav_map_library",
-                        lambda: NavMapLibrary(tmp_path / "nav_map_pictures"))
+                        lambda: NavMapLibrary(tmp_path / "nav_map_thumbnails"))
 
 
 @pytest.fixture(autouse=True)
