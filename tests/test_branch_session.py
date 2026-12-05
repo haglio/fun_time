@@ -1061,6 +1061,29 @@ def test_a_pinned_checkout_carrying_the_branchs_pin_is_current(
     assert branch_session.sibling_checkouts_older_than_the_pin(repo_with_worktrees.newer) == []
 
 
+def _clone_without_its_tags(source: Path, destination: Path) -> Path:
+    git(source.parent, "clone", "--quiet", "--no-tags", "--no-hardlinks", str(source), str(destination))
+    return destination
+
+
+def test_a_pinned_checkout_that_never_fetched_the_pins_tag_fetches_it_and_is_current(
+        repo_with_worktrees, engine_checkouts, tmp_path):
+    clone = _clone_without_its_tags(engine_checkouts.current, tmp_path / "funestra_clone")
+    _pin(repo_with_worktrees.newer, "funestra", "v0.1.9")
+    _names_sibling_checkout(repo_with_worktrees.newer, clone)
+
+    assert branch_session.sibling_checkouts_older_than_the_pin(repo_with_worktrees.newer) == []
+
+
+def test_a_pin_no_copy_of_the_repo_has_is_never_read_as_older(
+        repo_with_worktrees, engine_checkouts, tmp_path):
+    clone = _clone_without_its_tags(engine_checkouts.current, tmp_path / "funestra_clone")
+    _pin(repo_with_worktrees.newer, "funestra", "v0.1.99")
+    _names_sibling_checkout(repo_with_worktrees.newer, clone)
+
+    assert branch_session.sibling_checkouts_older_than_the_pin(repo_with_worktrees.newer) == []
+
+
 def test_a_checkout_from_before_the_engine_was_renamed_is_held_to_the_branchs_pin_too(
         repo_with_worktrees, tmp_path):
     engine = _sibling_repo(tmp_path, named_before_the_tag="player-core")

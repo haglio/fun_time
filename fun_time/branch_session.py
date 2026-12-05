@@ -314,10 +314,34 @@ def libraries_older_than_the_pin(worktree: Path) -> list[LibraryOlderThanThePin]
     return older
 
 
-def _carries(checkout: Path, commit: str) -> bool:
-    return subprocess.run(
-        ["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=str(checkout),
-        capture_output=True, check=False, **hidden_subprocess_kwargs()).returncode == 0
+_GIVE_UP_ON_FETCHING_A_TAG_AFTER_SECONDS = 30
+
+
+def _git_succeeds(checkout: Path, *args: str, timeout: float | None = None) -> bool:
+    try:
+        return subprocess.run(
+            ["git", *args], cwd=str(checkout), capture_output=True, check=False,
+            timeout=timeout, **hidden_subprocess_kwargs()).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def _knows(checkout: Path, tag: str) -> bool:
+    return _git_succeeds(checkout, "rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}")
+
+
+def _fetch_the_tag(checkout: Path, tag: str) -> None:
+    _git_succeeds(checkout, "fetch", "--quiet", "--no-tags", "origin",
+                  f"refs/tags/{tag}:refs/tags/{tag}",
+                  timeout=_GIVE_UP_ON_FETCHING_A_TAG_AFTER_SECONDS)
+
+
+def _carries(checkout: Path, tag: str) -> bool:
+    if not _knows(checkout, tag):
+        _fetch_the_tag(checkout, tag)
+    if not _knows(checkout, tag):
+        return True
+    return _git_succeeds(checkout, "merge-base", "--is-ancestor", tag, "HEAD")
 
 
 @dataclass(frozen=True)
