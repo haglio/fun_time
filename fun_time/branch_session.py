@@ -474,15 +474,22 @@ def _by_its_name_now(repo: str) -> str:
     return RENAMED_SIBLINGS.get(repo, repo)
 
 
+def _the_preview_as_he_knows_it(worktree: Path) -> str:
+    preview = preview_marker.preview_of(worktree)
+    feature = preview.feature if preview else None
+    if not feature or feature in (current_branch(worktree), worktree.name):
+        return "this preview"
+    return f'the preview of "{feature}"'
+
+
 def _refuse(worktree: Path, why_he_reads: str, what_the_agent_does: str) -> int:
-    label = branch_label(worktree, current_branch(worktree))
     state_dir = worktree / STATE_DIRNAME
     state_dir.mkdir(parents=True, exist_ok=True)
     (state_dir / OUT_OF_DATE_NOTE_NAME).write_text(
-        f"Fun Time couldn't start on {label}.\n\n"
+        f"Fun Time couldn't start {_the_preview_as_he_knows_it(worktree)}.\n\n"
         f"{why_he_reads}\n\n"
-        f"Ask the session working on {label} to bring its branch up to date and make "
-        "you a new launcher.\n",
+        "Ask the Claude session that gave you this launcher to bring its branch up to date "
+        "and make you a new one.\n",
         encoding="utf-8",
     )
     print(f"Refused: {what_the_agent_does}", flush=True)
