@@ -13,7 +13,7 @@ from funestra.satellite_hud_paint import HudRenderer
 
 from fun_time import main_funestra_hud
 from fun_time.content import Noun
-from fun_time.funestra_status import kinos_nav_map_from, GenauStatus, MainFunestraStatus
+from fun_time.funestra_status import GenauStatus, MainFunestraStatus, kinos_nav_map_from
 from fun_time.main_funestra_hud import MainFunestraInputs, main_hud_model, osr2_state
 from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
