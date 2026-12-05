@@ -13,7 +13,7 @@ from app_support import haglio_settings
 from app_support.gallery_rows import is_video_name
 from app_support.threading_utils import start_daemon_thread
 from funestra.first_frames import first_frame_of, first_frame_thumbnail, middle_frame_of
-from funestra.satellite_hud import MAP_THUMB_H
+from funestra.satellite_hud import MAP_THUMB_LONG_SIDE
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ class NavMapThumbnails:
 
     def _thumbnail_made_of(self, video: Path) -> str:
         try:
-            thumbnail = self._make(video, self._folder, height=MAP_THUMB_H)
+            thumbnail = self._make(video, self._folder, height=MAP_THUMB_LONG_SIDE)
         except (OSError, ValueError):
             logger.warning("No Nav Map thumbnail for %s", video.name, exc_info=True)
             return _NOT_MADE
