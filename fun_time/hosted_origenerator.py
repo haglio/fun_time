@@ -91,6 +91,8 @@ def the_session_it_is_handed(m: LaunchManifest, plan: WindowLayoutPlan, *,
         dashboard_cmd_file=m.commands.dashboard_cmd_file,
         funestras=_the_funestras_it_is_handed(m),
         loading_port=loading_port,
+        genau_status_file=m.commands.genau_status_file,
+        genau_cmd_file=m.commands.genau_cmd_file,
     )
 
 
