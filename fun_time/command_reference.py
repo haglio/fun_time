@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.hud_placement import HudCorner
-from funestra.spoken_tens import SPOKEN_TENS
+from funestra.said_to_a_funestra import SPEEDS_SET
 from shared_ui.reference import (
     HOTKEY_HEADER,
     CommandRef,
@@ -116,8 +116,6 @@ def _said_to_a_slideshow(description: str, *phrases: str) -> _Row:
 
 _SPEED_VOICE = ("min speed", "max speed", "speed 0\u2013100", "quarter speed", "half speed",
                 "double speed", "reset speed", "speed one point five ex")
-_SPEED_STEPS = ("speed_min", "speed_max", *(
-    f"speed_{percent}" for percent in sorted({*SPOKEN_TENS.values(), 25, 75, 125, 150, 175, 200})))
 _HUD_MOVE_KEYS = {
     "left": ("Ctrl+Left", "Ctrl+A", "Ctrl+M"),
     "right": ("Ctrl+Right", "Ctrl+D", "Ctrl+."),
@@ -446,7 +444,7 @@ _SECTIONS: tuple[_Section, ...] = (
                 ),
                 _Row(
                     "set playback speed — 0.25\u00d7 to 2\u00d7; the Main Funestra's funscript follows",
-                    commands=_sided(*_SPEED_STEPS) + tuple(f"main_funestra_{step}" for step in _SPEED_STEPS),
+                    commands=_sided(*SPEEDS_SET) + tuple(f"main_funestra_{step}" for step in SPEEDS_SET),
                     voice_display=_SPEED_VOICE,
                 ),
             )),
