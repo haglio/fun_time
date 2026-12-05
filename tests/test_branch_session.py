@@ -1106,8 +1106,31 @@ def test_a_launch_out_of_a_pinned_checkout_from_before_the_branchs_pin_is_refuse
     assert returncode == 1
     assert sessions == []
     note = _note_left_in(repo_with_worktrees.newer).read_text(encoding="utf-8")
-    assert "Fun Time couldn't start on example/newer" in note
     assert "an older copy of the code the apps share than the one it was built against" in note
+
+
+def _refused_with_the_preview_named(monkeypatch, repo_with_worktrees, feature: str | None) -> str:
+    monkeypatch.setattr(preview_marker, "preview_of", lambda checkout: Preview(feature=feature))
+    _stop_part_way_through(repo_with_worktrees.newer)
+    branch_session.launch(repo_with_worktrees.newer, primary=repo_with_worktrees.primary)
+    return _note_left_in(repo_with_worktrees.newer).read_text(encoding="utf-8")
+
+
+def test_a_refusal_names_the_preview_by_the_claude_session_that_made_it(
+        repo_with_worktrees, monkeypatch):
+    note = _refused_with_the_preview_named(monkeypatch, repo_with_worktrees, "Spoken words alone")
+
+    assert note.startswith("Fun Time couldn't start the preview of \"Spoken words alone\".")
+    assert "example/newer" not in note
+
+
+@pytest.mark.parametrize("feature", [None, "example/newer"])
+def test_a_refusal_with_no_session_to_name_never_names_the_branch(
+        repo_with_worktrees, monkeypatch, feature):
+    note = _refused_with_the_preview_named(monkeypatch, repo_with_worktrees, feature)
+
+    assert note.startswith("Fun Time couldn't start this preview.")
+    assert "example/newer" not in note
 
 
 def _origenerator_pinned_to(tmp_path: Path, repo: str) -> Path:
