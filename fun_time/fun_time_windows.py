@@ -212,7 +212,8 @@ class FunTimeWindows:
         used = self._last_used_elsewhere
         if used and (not windows.is_shown(used) or windows.is_minimized(used)):
             used = self._last_used_elsewhere = 0
-        if not used or not ours:
+        if not used or not ours or self.moving():
+            self._it_was_above_ours = False
             return 0
         highest = windows.top_to_bottom([used, *ours])[0]
         it_was_above_ours, self._it_was_above_ours = self._it_was_above_ours, highest == used
@@ -369,6 +370,20 @@ class FunTimeWindows:
             raise_above_every_window_not_on_top(hwnd)
             return
         set_always_on_top(hwnd, True)
+
+    def seat_core(self, *, core_shows: bool) -> threading.Event:
+        return self.in_turn("seat_core", lambda: self._seat_core(core_shows=core_shows))
+
+    def _seat_core(self, *, core_shows: bool) -> None:
+        hwnd = self.hwnd(ORIGENERATOR_WINDOW)
+        if not (hwnd and core_shows):
+            return
+        windows = self._the_windows()
+        self._restore(hwnd)
+        ours = [other for other in self._family(visible_windows(core_shows=False)).present()
+                if windows.is_shown(other) and not windows.is_minimized(other)]
+        if ours:
+            windows.stack_under(hwnd, windows.top_to_bottom(ours)[0])
 
     def converge_origenerator_window(self, *, core_shows: bool) -> None:
         if self.moving() or not self._converging(core_shows=core_shows):

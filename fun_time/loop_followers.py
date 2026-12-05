@@ -21,7 +21,7 @@ from .hud_feed import HudFeed
 from .latest_arrivals import LatestArrivals
 from .lock import a_lock_holds
 from .mode_plan import kino_shows
-from .mode_switches import core_comes_forward, genau_comes_up_once_the_flick_is_whole
+from .mode_switches import core_takes_its_place, genau_comes_up_once_the_flick_is_whole
 from .origenerator_opening import OrigeneratorOpening
 from .satellite_speeds import SatelliteSpeeds
 from .shared_state import BridgeState, read_shared_state, write_shared_state
@@ -62,7 +62,7 @@ def give_core_its_place_if_owed(opening: OrigeneratorOpening,
                                 answering: CommandAnswering) -> None:
     if opening.gives_core_its_place_now(answering.state):
         logger.info("Origenerator Core takes its place")
-        answering.take(answering.state, core_comes_forward())
+        answering.take(answering.state, core_takes_its_place(answering.state))
         answering.window_work.core_has_its_place()
 
 

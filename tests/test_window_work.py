@@ -23,6 +23,7 @@ PAUSED_WHILE_HOSTING = replace(HOSTING, omni_paused=True)
     (WindowOp(op=Op.MINIMIZE_WINDOW, key="landscape"), HOSTING, ("park", "landscape")),
     (WindowOp(op=Op.RESTORE_PARKED), HOSTING, ("restore_parked",)),
     (WindowOp(op=Op.RESTACK_CORE), PAUSED_WHILE_HOSTING, ("restack_core", True, True)),
+    (WindowOp(op=Op.SEAT_CORE), PAUSED_WHILE_HOSTING, ("seat_core", True)),
     (WindowOp(op=Op.DISABLE_ALL_TOPMOST), HOSTING, ("remove_all_topmost",)),
     (WindowOp(op=Op.RESTORE_ALL_TOPMOST), HOSTING, ("restore_all_topmost", True)),
 ])
@@ -36,7 +37,8 @@ def test_each_window_op_asks_the_windows_for_its_own_move(tmp_path, op, state, a
 
 def test_every_window_op_is_one_the_table_above_tries():
     tried = {Op.SHOW_WINDOW, Op.HIDE_WINDOW, Op.ACTIVATE_WINDOW, Op.MINIMIZE_WINDOW,
-             Op.RESTORE_PARKED, Op.RESTACK_CORE, Op.DISABLE_ALL_TOPMOST, Op.RESTORE_ALL_TOPMOST}
+             Op.RESTORE_PARKED, Op.RESTACK_CORE, Op.SEAT_CORE, Op.DISABLE_ALL_TOPMOST,
+             Op.RESTORE_ALL_TOPMOST}
 
     assert set(WINDOW_OPS) == tried
 
