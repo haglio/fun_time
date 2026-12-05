@@ -13,6 +13,7 @@ from app_support.file_channel import read_flag
 from funestra import broker
 from funestra.file_channel import append_command
 from funestra.main_hud import BROKER_PRESS
+from funestra.omnipause import ignored
 from shared_ui.message_shape import answering_what_he_said
 
 from .bridge_records import BridgeConfig, Op, WindowOp
@@ -122,7 +123,7 @@ class CommandAnswering:
         if not line.said:
             return
         if self._ignored_because:
-            self.flash(f"ignored {self._ignored_because}: {line.said}", source=source,
+            self.flash(ignored(self._ignored_because, line.said), source=source,
                        level=logging.WARNING)
         elif self._answers == answers_before:
             self.flash(line.said, source=source)
