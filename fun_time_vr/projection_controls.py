@@ -47,11 +47,13 @@ class ProjectionControls:
         if verbs is None or not self._showing():
             return None
         return HostControlsHud(label(verbs.projection), _names(verbs.choices),
-                               bar=_angle_bar(verbs.projection, verbs.fov))
+                               bar=_angle_bar(verbs.projection, verbs.fov),
+                               enabled=bool(verbs.choices))
 
     def pick(self, index: int) -> None:
         verbs = self._verbs()
-        verbs.watch_in(verbs.choices[index])
+        if verbs.choices:
+            verbs.watch_in(verbs.choices[index])
 
     def set_bar(self, value: float) -> None:
         self._verbs().set_fov(value)

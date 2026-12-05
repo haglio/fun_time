@@ -55,7 +55,7 @@ def _is_filed_as_a_vr_video(video_path: str | Path, vr_dirs: Sequence[Path | str
 
 
 def choices_for(video_path: str | Path, vr_dirs: Sequence[Path | str]) -> tuple[Projection, ...]:
-    return VR_PROJECTIONS if _is_filed_as_a_vr_video(video_path, vr_dirs) else PROJECTIONS
+    return VR_PROJECTIONS if _is_filed_as_a_vr_video(video_path, vr_dirs) else ()
 
 
 def _stepped(current: str, choices: tuple[Projection, ...], step: int) -> str:
