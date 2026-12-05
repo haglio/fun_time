@@ -14,6 +14,7 @@ from app_support.file_channel import read_flag
 from funestra import broker
 from funestra.file_channel import append_command
 from funestra.main_hud import BROKER_PRESS
+from funestra.omnipause import ignored
 from shared_ui.message_shape import answering_his_command
 
 from .bridge_records import BridgeConfig, Op, WindowOp
@@ -121,7 +122,7 @@ class CommandAnswering:
         for command in aimed_at_the_tracked_target(said, self.state).each():
             self.answer(command, line.spoken_at, pressed_at=line.pressed_at)
         if line.said and self._ignored_because:
-            self.flash(f"ignored {self._ignored_because}: {line.said}", source=source,
+            self.flash(ignored(self._ignored_because, line.said), source=source,
                        level=logging.WARNING)
 
     def _what_its_funestra_already_did(self, command: Command) -> None:

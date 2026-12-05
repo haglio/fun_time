@@ -4,14 +4,16 @@ import logging
 import re
 import threading
 import time
-from bisect import bisect_right
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.file_channel import append_command
-from funestra.said_to_a_funestra import UNRECOGNIZED
+from funestra.missed_words import DID_NOT_CATCH_IT, Miss, miss_in
+from funestra.omnipause import DURING_OMNIPAUSE as THE_SHARED_OMNIPAUSE
+from funestra.omnipause import VoiceHold, VoiceHolds
+from funestra.said_to_either_app import GENAU_SAID
 from shared_ui.message_shape import answering_what_he_said
 from voice_core.commands import CommandRules
 from voice_core.listener import CommandListener, ListenerEvents, ListenerSettings, engines_for
@@ -39,18 +41,12 @@ from fun_time.hosted_contract import (
     with_when_said,
 )
 from fun_time.unlogged_messages import flash_unlogged
-from fun_time.voice_commands import (
-    GENAU_SAID,
-    build_voice_commands,
-    format_spoken_command,
-)
+from fun_time.voice_commands import build_voice_commands, format_spoken_command
 
 logger = logging.getLogger(__name__)
 
 WORKING_ON_IT = "Figuring out what you said..."
-DID_NOT_CATCH_IT = "couldn't catch what you said"
 NOTHING_TO_ACCEPT = "Nothing to accept"
-PRESS_ENTER_TO_ACCEPT = "(press Enter to accept)"
 
 
 def _words(text: str | None) -> list[str]:
@@ -59,11 +55,6 @@ def _words(text: str | None) -> list[str]:
 
 def _without_its_first_word(text: str) -> str:
     return re.sub(r"^\W*[\w']+\W*", "", text, count=1)
-
-
-def _how_many(words: str) -> str:
-    count = len(words.split())
-    return f"{count} word{'' if count == 1 else 's'}"
 
 
 _THE_ONE_FUNESTRA_A_WORD_NAMES: dict[str, str] = {
@@ -81,36 +72,10 @@ def _where_the_speaker_is_looking(text: str) -> str:
     return SOURCE_SYSTEM
 
 
-SPOKEN_FOR_THE_KEYS_A_PAUSE_LEAVES_LIVE: frozenset[str] = frozenset({"play", "quit", "relief_omnipause"})
 THE_HEADSETS_FOUR: frozenset[str] = frozenset({"enter_vr", "exit_vr", "recenter_view", "vr_reset"})
-SUSPEND_EXEMPT_COMMANDS: frozenset[str] = SPOKEN_FOR_THE_KEYS_A_PAUSE_LEAVES_LIVE | THE_HEADSETS_FOUR
-
-
-@dataclass(frozen=True)
-class VoiceHold:
-    heard: frozenset[str]
-    ignored_while: str
-
-
-DURING_OMNIPAUSE = VoiceHold(SUSPEND_EXEMPT_COMMANDS, "during OmniPause")
+DURING_OMNIPAUSE = THE_SHARED_OMNIPAUSE.also_hearing(THE_HEADSETS_FOUR)
+SUSPEND_EXEMPT_COMMANDS: frozenset[str] = DURING_OMNIPAUSE.heard
 WHILE_NOT_WEARING_HEADSET = VoiceHold(frozenset({"quit"}), "while not wearing headset")
-
-
-class VoiceHolds:
-    def __init__(self) -> None:
-        self._changes: list[tuple[float, VoiceHold | None]] = []
-
-    @property
-    def now(self) -> VoiceHold | None:
-        return self._changes[-1][1] if self._changes else None
-
-    def change(self, hold: VoiceHold | None, *, at: float) -> None:
-        if hold != self.now:
-            self._changes.append((at, hold))
-
-    def when(self, moment: float) -> VoiceHold | None:
-        changes_by_then = bisect_right(self._changes, moment, key=lambda change: change[0])
-        return self._changes[changes_by_then - 1][1] if changes_by_then else None
 
 
 def _costs_too_much_for_a_second_best_reading(command: str) -> bool:
@@ -142,19 +107,6 @@ def command_rules(commands: Mapping[str, str], *, confidence_threshold: float,
         written=_written,
         said_in=_said_in,
     )
-
-
-@dataclass(frozen=True)
-class _MissLine:
-    logged: str
-    shown: str
-    then: str = ""
-
-
-_NOT_SURE_ENOUGH = _MissLine("not sure enough of a command", "not sure enough of",
-                             PRESS_ENTER_TO_ACCEPT)
-_NO_COMMAND = _MissLine(UNRECOGNIZED, UNRECOGNIZED)
-_TOO_QUIET = _MissLine("too quiet to act on", "too quiet to act on")
 
 
 @dataclass(frozen=True)
@@ -338,25 +290,16 @@ class VoiceController:
         self._report_a_miss(heard)
 
     def _report_a_miss(self, heard: Heard) -> None:
-        recognition = heard.recognition
         if not heard.words_formed or self._muted.is_set():
             return
-        doubted = recognition.refused_phrase or recognition.unconfirmed_phrase
-        if doubted:
-            if self._listened_to_when(heard.spoken_at):
-                with self._not_sure_of_lock:
-                    self._not_sure_of = _NotSureOf(doubted, heard.spoken_at)
-            self._report_words(_NOT_SURE_ENOUGH, as_he_reads_it(doubted), heard_text=doubted,
-                               spoken_at=heard.spoken_at)
-        elif recognition.unrecognized_text:
-            self._report_words(_NO_COMMAND, recognition.unrecognized_text,
-                               heard_text=recognition.unrecognized_text,
-                               spoken_at=heard.spoken_at)
-        elif recognition.silent_reading:
-            self._report_words(_TOO_QUIET, recognition.silent_reading,
-                               heard_text=recognition.silent_reading, spoken_at=heard.spoken_at)
-        else:
+        miss = miss_in(heard.recognition)
+        if miss is None:
             flash_message(logger, DID_NOT_CATCH_IT, source=SOURCE_SYSTEM, level=logging.WARNING)
+            return
+        if miss.doubted and self._listened_to_when(heard.spoken_at):
+            with self._not_sure_of_lock:
+                self._not_sure_of = _NotSureOf(miss.doubted, heard.spoken_at)
+        self._report_words(miss, spoken_at=heard.spoken_at)
 
     def accept_what_it_was_not_sure_of(self) -> bool:
         with self._not_sure_of_lock:
@@ -370,19 +313,17 @@ class VoiceController:
         written = self._write_spoken(phrase, spoken_at=spoken_at)
         hold = self._holds.when(spoken_at)
         if not written and hold is not None and not self._muted.is_set():
-            flash_message(logger, f"ignored {hold.ignored_while}: {as_he_reads_it(phrase)}",
+            flash_message(logger, hold.ignored(as_he_reads_it(phrase)),
                    source=parse_command(self.commands[phrase]).message_source(
                        self.active_funestra()),
                    level=logging.WARNING)
 
-    def _report_words(self, line: _MissLine, words: str, *, heard_text: str,
-                      spoken_at: float) -> None:
-        source = _where_the_speaker_is_looking(heard_text)
-        after = f" {line.then}" if line.then else ""
-        list_message(logger, f"{line.logged} ({_how_many(words)}){after}", source=source,
-                     level=logging.WARNING, spoken_at=spoken_at)
-        flash_unlogged(self.cmd_file.parent, f"{line.shown}: {words}{after}", source=source,
-                       level=logging.WARNING, spoken_at=spoken_at)
+    def _report_words(self, miss: Miss, *, spoken_at: float) -> None:
+        source = _where_the_speaker_is_looking(miss.heard)
+        list_message(logger, miss.logged, source=source, level=logging.WARNING,
+                     spoken_at=spoken_at)
+        flash_unlogged(self.cmd_file.parent, miss.shown, source=source, level=logging.WARNING,
+                       spoken_at=spoken_at)
 
     def _say_it_is_being_worked_on(self, forming: str) -> None:
         if forming and not self._words_forming and self._is_listening():

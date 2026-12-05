@@ -6,6 +6,8 @@ import sys
 from html import escape as html_escape
 
 from funestra.as_he_reads_it import as_he_reads_it
+from funestra.omnipause import HEARD_DURING_OMNIPAUSE, KEYS_LIVE_DURING_OMNIPAUSE
+from funestra.said_to_either_app import GENAU_SAID
 from shared_ui.reference import BORDER as _BORDER
 from shared_ui.reference import (
     CONTROLLER_COLUMN_PX,
@@ -43,13 +45,8 @@ from fun_time.content import Noun, fill_height_name, genau_flick_noun, load_cont
 from fun_time.filter_vocab import display_forms, filter_voice_commands
 from fun_time.genau_commands import about_genaus_flick
 from fun_time.main_funestra_commands import MAIN_FUNESTRA_CMD_MAP
-from fun_time.voice_commands import (
-    GENAU_SAID,
-    RELIEF_SAID_IN_A_HURRY,
-    VOICE_COMMANDS,
-    build_voice_commands,
-)
-from fun_time.voice_control import SPOKEN_FOR_THE_KEYS_A_PAUSE_LEAVES_LIVE, SUSPEND_EXEMPT_COMMANDS
+from fun_time.voice_commands import VOICE_COMMANDS, build_voice_commands
+from fun_time.voice_control import SUSPEND_EXEMPT_COMMANDS
 from tests.ahk_script import script_text, suspend_exempt_block, suspend_exempt_keys
 
 _NUMERIC_RE = re.compile(r"^(robot_hand_(amp|center|speed)|osr2_speed|genau_flick_seconds)_\d+$")
@@ -409,7 +406,7 @@ def test_genaus_flick_steps_and_trash_ride_the_shared_rows_and_k_sits_under_main
 
     assert trash.description == "trash"
     assert trash.key_columns == (("Up",), ("W",), ("K",))
-    assert trash.voice == ("trash", "trash video")
+    assert trash.voice == ("delete", "delete it", "trash", "trash video")
     assert trash.detail == (
         "in Kino mode it sends the video to Trash and moves on, or unfavorites it instead "
         "when it has been previously favorited; on a Satellite it deletes the "
@@ -1236,8 +1233,7 @@ def test_relief_omnipause_row_shows_shift_esc_and_the_single_word_name():
 
 
 def test_relief_said_in_a_hurry_is_a_single_word():
-    assert len(RELIEF_SAID_IN_A_HURRY.split()) == 1
-    assert VOICE_COMMANDS[RELIEF_SAID_IN_A_HURRY] == "relief_omnipause"
+    assert VOICE_COMMANDS["stop"] == "relief_omnipause"
 
 
 def test_relief_survives_the_omnipause_suspension_on_both_input_paths():
@@ -1247,8 +1243,11 @@ def test_relief_survives_the_omnipause_suspension_on_both_input_paths():
 
 def test_the_spoken_three_a_pause_leaves_live_are_the_scripts_three_exempt_keys():
     spoken_for_key = {"Esc": "play", "^!q": "quit", "+Esc": "relief_omnipause"}
+    as_either_app_names_it = {"Esc": "Esc", "^!q": "Ctrl+Alt+Q", "+Esc": "Shift+Esc"}
     assert suspend_exempt_keys() == set(spoken_for_key)
-    assert frozenset(spoken_for_key.values()) == SPOKEN_FOR_THE_KEYS_A_PAUSE_LEAVES_LIVE
+    assert frozenset(spoken_for_key.values()) == HEARD_DURING_OMNIPAUSE
+    assert {as_either_app_names_it[key] for key in spoken_for_key} == set(
+        KEYS_LIVE_DURING_OMNIPAUSE)
 
 
 def test_a_paused_room_hears_what_he_ruled_and_nothing_else():
