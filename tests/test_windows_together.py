@@ -164,20 +164,27 @@ def test_a_pick_followed_at_once_by_the_switcher_coming_to_the_front_still_count
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
 
 
-def test_a_window_alt_tab_raises_without_the_keyboard_brings_the_others_forward():
-    windows = StandInWindows(stacked=[DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE])
+def _the_dashboard_rises_past_the_window_he_used(windows: StandInWindows) -> tuple:
+    answering = _Answering(_fun_times_windows(windows))
     together = WindowsTogether(_Picks(in_front=STRANGER))
-    together.tick(0.0, _Answering(_fun_times_windows(windows)))
+    windows.stacked = [STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE]
+    together.tick(0.0, answering)
+    windows.stacked = [DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
+    together.tick(0.05, answering)
+    return together, answering
+
+
+def test_a_window_alt_tab_raises_without_the_keyboard_brings_the_others_forward():
+    windows = StandInWindows()
+    _the_dashboard_rises_past_the_window_he_used(windows)
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
 
 
 def test_a_window_raised_that_way_brings_the_others_forward_once():
-    windows = StandInWindows(stacked=[DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE])
-    answering = _Answering(_fun_times_windows(windows))
-    together = WindowsTogether(_Picks(in_front=STRANGER))
-    together.tick(0.0, answering)
+    windows = StandInWindows()
+    together, answering = _the_dashboard_rises_past_the_window_he_used(windows)
     moves = len(windows.stacking())
-    together.tick(0.05, answering)
+    together.tick(0.1, answering)
     assert len(windows.stacking()) == moves
 
 
@@ -198,6 +205,39 @@ def test_nothing_comes_forward_while_the_window_in_front_is_above_every_fun_time
     windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE])
     together = WindowsTogether(_Picks(in_front=STRANGER))
     together.tick(0.0, _Answering(_fun_times_windows(windows)))
+    assert windows.stacking() == []
+
+
+def _stacking_once_the_window_he_last_used(goes) -> list[tuple]:
+    windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE])
+    answering = _Answering(_fun_times_windows(windows))
+    picks = _Picks(in_front=STRANGER)
+    together = WindowsTogether(picks)
+    together.tick(0.0, answering)
+    picks.in_front = 0
+    goes(windows)
+    windows.stacked = [DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, STRANGER]
+    together.tick(0.05, answering)
+    return windows.stacking()
+
+
+def test_minimizing_the_window_he_last_used_brings_no_fun_time_window_forward():
+    assert _stacking_once_the_window_he_last_used(lambda w: w.minimized.add(STRANGER)) == []
+
+
+def test_closing_the_window_he_last_used_brings_no_fun_time_window_forward():
+    assert _stacking_once_the_window_he_last_used(lambda w: w.hidden.add(STRANGER)) == []
+
+
+def test_clicking_the_desktop_under_every_window_brings_no_fun_time_window_forward():
+    desktop = 88
+    windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, desktop])
+    answering = _Answering(_fun_times_windows(windows))
+    picks = _Picks(in_front=STRANGER)
+    together = WindowsTogether(picks)
+    together.tick(0.0, answering)
+    picks.in_front = desktop
+    together.tick(0.05, answering)
     assert windows.stacking() == []
 
 

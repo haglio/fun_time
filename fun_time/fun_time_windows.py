@@ -105,6 +105,7 @@ class FunTimeWindows:
         self._windows = windows
         self._minimized_for_the_mode: set[int] = set()
         self._last_used_elsewhere = 0
+        self._it_was_above_ours = False
 
     def in_turn(self, what: str, work: Callable[[], object]) -> threading.Event:
         return self._calls.make(_THE_WINDOW_WORK, work, what=what)
@@ -205,13 +206,18 @@ class FunTimeWindows:
         ours = [hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
                 if windows.is_shown(hwnd) and not windows.is_minimized(hwnd)
                 and not windows.is_on_top(hwnd)]
-        if in_front and in_front not in ours and not windows.is_on_top(in_front):
-            self._last_used_elsewhere = in_front
+        if (in_front and in_front not in ours and not windows.is_on_top(in_front)
+                and in_front != self._last_used_elsewhere):
+            self._last_used_elsewhere, self._it_was_above_ours = in_front, False
         used = self._last_used_elsewhere
-        if not used or not ours or in_front in ours:
+        if used and (not windows.is_shown(used) or windows.is_minimized(used)):
+            used = self._last_used_elsewhere = 0
+        if not used or not ours:
             return 0
         highest = windows.top_to_bottom([used, *ours])[0]
-        return highest if highest != used else 0
+        it_was_above_ours, self._it_was_above_ours = self._it_was_above_ours, highest == used
+        rose_past_it = it_was_above_ours and highest != used
+        return highest if rose_past_it and in_front not in ours else 0
 
     def _minimize_for_the_mode(self, hwnd: int) -> None:
         self._minimized_for_the_mode.add(hwnd)
