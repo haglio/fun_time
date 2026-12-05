@@ -16,6 +16,7 @@ from funestra.funestra_verbs import (
 from funestra.his_command import tell_a_funestra
 from funestra.main_hud import HOLD_VERB, OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED
 from funestra.modes import Osr2State
+from funestra.said_to_the_osr2 import WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING
 
 from . import genau_commands
 from .bridge_records import IN_GENAU_MODE, BridgeConfig, Handler, Route, WindowOp, ignored
@@ -88,9 +89,6 @@ def _speed(verb: str, by_driver: bool, state: BridgeState, config: BridgeConfig,
     else:
         send_satellite(config, target, verb)
     return state, []
-
-
-WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING = "while the Robot Hand isn't driving the OSR2"
 
 
 def _the_robot_hand_drives(state: BridgeState, config: BridgeConfig) -> bool:
