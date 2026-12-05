@@ -334,3 +334,27 @@ class TestTheLoops:
         assert jumps.loop == "action"
         assert session.played == [(second, None)]
         assert [video for video, _fs in session.replaced[-1]] == [scene, second]
+
+
+class TestTheNavMapThroughTheColumnsLoop:
+    def test_the_map_keeps_the_row_it_started_from_and_marks_the_full_video_in_the_column(self, tmp_path):
+        nav, first, second, scene = _world(tmp_path)
+        jumps, session, _messages = _jumps(nav, second)
+        jumps.play_family()
+
+        session.current_video = scene
+        shown = jumps.nav_map
+
+        assert (shown.row, shown.column, shown.column_at) == ((first, second), (scene,), 0)
+
+    def test_back_on_the_clip_it_started_from_the_map_marks_that_clip_in_the_row(self, tmp_path):
+        nav, first, second, scene = _world(tmp_path)
+        jumps, session, _messages = _jumps(nav, second)
+        jumps.play_family()
+        session.current_video = scene
+        jumps.nav_map
+
+        session.current_video = second
+        shown = jumps.nav_map
+
+        assert (shown.row, shown.at, shown.column, shown.column_at) == ((first, second), 1, (scene,), None)
