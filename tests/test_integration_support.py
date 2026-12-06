@@ -3,7 +3,6 @@ from __future__ import annotations
 import ast
 import itertools
 import json
-import logging
 import os
 import shutil
 import socket
@@ -21,9 +20,9 @@ from app_support import broker_state, haglio_settings
 from app_support.flick_folder import flat_flicks_in
 from app_support.osr2_device import Osr2Mode
 from app_support.threading_utils import wait_until
-from funestra.broker_feed import BrokerFeed, UdpListener, udp_reader
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
 from funestra.genau_settings import GenauSettings
+from funestra.osr2_beat import the_beat_file
 from funestra.playlist import read_playlist
 
 from fun_time import status_values, windows_bridge_orchestrator
@@ -81,7 +80,6 @@ from tests.made_up_genau import (
 from tests.made_up_machine import running
 
 OSR2_SLOT_PORT = 50558
-GENAU_INBOUND_PORT = 50555
 AUDIO_COMPANION_PORT = 50556
 
 A_KEY_OLD_CONFIGS_KEEP_FROM_GENAUS_OWN_PROGRAM = "notify_port"
@@ -506,10 +504,10 @@ def _a_machines_config_over_a_made_up_library(root: Path, monkeypatch) -> Path:
     return config_path
 
 
-def test_a_runs_genau_plays_on_the_machines_numbers_off_a_port_of_its_own(tmp_path, monkeypatch):
+def test_a_runs_genau_plays_on_the_machines_numbers(tmp_path, monkeypatch):
     machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
     raw = json.loads(machine.read_text(encoding="utf-8"))
-    raw["genau"] = {"beats_per_loop": 2.0, "udp_port": GENAU_INBOUND_PORT}
+    raw["genau"] = {"beats_per_loop": 2.0}
     machine.write_text(json.dumps(raw), encoding="utf-8")
     monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: machine)
     try:
@@ -518,7 +516,6 @@ def test_a_runs_genau_plays_on_the_machines_numbers_off_a_port_of_its_own(tmp_pa
         close_the_runs_osr2s()
 
     assert run.beats_per_loop == 2.0
-    assert run.udp_port != GENAU_INBOUND_PORT
 
 
 def test_a_runs_room_plays_each_main_video_with_the_funscript_the_run_copied_for_it(
@@ -623,40 +620,8 @@ def test_a_run_never_opens_the_microphone(isolated_ports):
     assert config["voice_control"]["enabled"] is False
 
 
-def test_the_integration_config_never_shares_genaus_inbound_socket(isolated_ports):
-    assert isolated_ports["genau"]["udp_port"] != GENAU_INBOUND_PORT
-
-
-class _WhatAListenerLogged(logging.Handler):
-    def __init__(self) -> None:
-        super().__init__()
-        self.levels: list[int] = []
-
-    def emit(self, record: logging.LogRecord) -> None:
-        self.levels.append(record.levelno)
-
-
-def test_windows_lets_a_second_genau_bind_the_port_a_first_one_holds():
-    port = integration_support._free_udp_port()
-    stop = threading.Event()
-    logged = _WhatAListenerLogged()
-    log = logging.Logger("two genaus on one port")
-    log.addHandler(logged)
-    genaus = [
-        threading.Thread(target=udp_reader, args=(
-            UdpListener("127.0.0.1", port, BrokerFeed(), stop, log, retry_delays=()),))
-        for _each in range(2)
-    ]
-    try:
-        for genau in genaus:
-            genau.start()
-        integration_support.seen_within(lambda: len(logged.levels) == len(genaus), seconds=10.0)
-    finally:
-        stop.set()
-        for genau in genaus:
-            genau.join()
-
-    assert logged.levels == [logging.INFO, logging.INFO], "each Genau says once that it bound"
+def test_a_run_tells_and_hears_the_osr2_beat_away_from_the_machines():
+    assert the_beat_file() != Path.home() / ".haglio" / "osr2_beat.json"
 
 
 def _every_value(node) -> list:
@@ -668,7 +633,7 @@ def _every_value(node) -> list:
 
 
 def _the_machines_endpoints_surviving_in(config: dict) -> list:
-    machines_own = {AUDIO_COMPANION_PORT, GENAU_INBOUND_PORT, OSR2_SLOT_PORT, LOOPBACK_PORT}
+    machines_own = {AUDIO_COMPANION_PORT, OSR2_SLOT_PORT, LOOPBACK_PORT}
     return [
         value
         for value in _every_value(config)

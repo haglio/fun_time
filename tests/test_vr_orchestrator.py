@@ -997,13 +997,12 @@ class TestGenausRoleInTheManifest:
 
     def test_genaus_numbers_come_off_the_genau_section_of_fun_times_config(self, config):
         raw = json.loads(config.config_path.read_text(encoding="utf-8"))
-        raw["genau"] = {"beats_per_loop": 2.0, "udp_port": 50999}
+        raw["genau"] = {"beats_per_loop": 2.0}
         config.config_path.write_text(json.dumps(raw), encoding="utf-8")
 
         vr = build_vr_manifest(load_config(config.config_path))["vr"]
 
         assert vr["beats_per_loop"] == "2.0"
-        assert vr["beat_udp_port"] == "50999"
         assert vr["bpm_smoothing"] == str(GenauSettings().bpm_smoothing)
 
     def test_the_funestra_reads_all_of_it_back(self, config, tmp_path):
