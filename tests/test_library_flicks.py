@@ -67,7 +67,7 @@ class WorldSetup:
     origenerator_commands: Path | None = None
     kind: str = "non_AI"
     gallery_favorites: tuple = ()
-    shaped: tuple = ()
+    oriented_in_the_gallery: tuple = ()
     flipped: tuple = ()
 
 
@@ -104,9 +104,9 @@ class World:
                 orientations=setup.orientations,
                 metadata_root=self.metadata_root,
                 gallery=Gallery([a_row(f"gen {name}", name, favorite=int(name in setup.gallery_favorites),
-                                       shape=dict(setup.shaped).get(name),
+                                       shape=dict(setup.oriented_in_the_gallery).get(name),
                                        genau_flipped=int(name in setup.flipped))
-                                 for name in {*setup.gallery_favorites, *dict(setup.shaped), *setup.flipped}]),
+                                 for name in {*setup.gallery_favorites, *dict(setup.oriented_in_the_gallery), *setup.flipped}]),
                 gallery_names=setup.gallery_names,
                 origenerator_commands=setup.origenerator_commands,
                 clock=self.clock,
@@ -272,12 +272,12 @@ class TestWhatArrivesInItsFolder:
         assert world.genau.top_block().video == "alpha one"
 
 
-class TestAnAiFlicksShape:
+class TestAnAiFlicksOrientation:
     def test_with_landscape_left_out_only_the_flicks_the_gallery_calls_portrait_come_up(
             self, tmp_path):
         world = World(tmp_path, WorldSetup(
             kind="AI", orientations=(True, False), turned=(("alpha one.mp4", "portrait"),),
-            shaped=(("beta two.mp4", "portrait"), ("gamma three.mp4", "landscape"))))
+            oriented_in_the_gallery=(("beta two.mp4", "portrait"), ("gamma three.mp4", "landscape"))))
 
         world.send("NEXT")
         world.send("NEXT")

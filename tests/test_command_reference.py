@@ -944,8 +944,8 @@ def test_the_maps_rows_the_loops_and_the_filters_follow_navigation_and_other_com
         "reset", "cycle enhancement", "cycle fix", crown.description, fill_height_name()]
     assert crown.description == "crown the Main Funestra or the Portrait Funestra"
     assert crown.detail == (
-        "the crowned Funestra takes up the majority of the (portrait-shaped) secondary "
-        "monitor when it is displaying portrait-shaped content; the other Funestra then "
+        "the crowned Funestra takes up the majority of the (portrait-oriented) secondary "
+        "monitor when it is displaying portrait-oriented content; the other Funestra then "
         "either shows landscape content or tiles its portrait content")
     assert crown.voice == ("crown main", "crown portrait")
 
@@ -954,8 +954,8 @@ def test_the_fill_sits_after_the_crown_and_is_said_with_the_overlays_phrases():
     fill = _the_row_of("main_fill_height")
 
     assert fill.detail == (
-        "a landscape video on the Main Funestra takes most of the secondary monitor in a "
-        "portrait shape, its sides cut off equally, and the Main Funestra takes the crown; "
+        "a landscape video on the Main Funestra takes most of the secondary monitor in "
+        "portrait orientation, its sides cut off equally, and the Main Funestra takes the crown; "
         "crowning the Portrait Funestra, or saying it again, shows whole videos again")
     assert fill.voice == tuple(load_content()["fill_height_phrases"])
 
