@@ -20,6 +20,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from app_support.file_channel import read_flag, write_flag
+from app_support.testing import StandInWindows
 from funestra.main_hud import OSR2_RETRACTED
 from funestra.modes import MainMode
 from shared_ui.preview import Preview, window_title
@@ -28,6 +29,7 @@ from shared_ui.testing import alert_shown
 from fun_time import (
     closing_screen,
     ending_with_fun_time,
+    fun_time_windows,
     session_ending,
     windows_bridge_orchestrator,
 )
@@ -187,6 +189,31 @@ class TestFixPostLoadingWindows:
 
         assert apply.call_args.args[0].portrait_hwnd == 111
         assert apply.call_args.args[0].landscape_hwnd == 222
+
+    def test_each_funestra_leaves_alt_tab_before_it_is_first_shown(self, monkeypatch):
+        result = _fake_startup_result()
+        titles = {"Portrait AI Funestra": 111, "Landscape AI Funestra": 222,
+                  "Main Funestra": 333}
+        events: list[tuple] = []
+        windows = StandInWindows(done=events)
+        monkeypatch.setattr(fun_time_windows, "Win32Windows", lambda: windows)
+
+        with patch(
+            "fun_time.windows_bridge_orchestrator.apply_startup_window_state"
+        ), patch(
+            "fun_time.windows_bridge_orchestrator.find_window_by_pid", return_value=0
+        ), patch(
+            "fun_time.windows_bridge_orchestrator.wait_for_window_by_title",
+            side_effect=lambda title, **kwargs: titles.get(title, 0),
+        ), patch(
+            "fun_time.windows_bridge_orchestrator.restore_window",
+            side_effect=lambda hwnd, **_kw: events.append(("shown", hwnd)),
+        ), patch("fun_time.windows_bridge_orchestrator._settle_the_funestras"), \
+                patch("fun_time.windows_bridge_orchestrator._log_window_obstruction"):
+            _fix_post_loading_windows(result)
+
+        for hwnd in (111, 222, 333):
+            assert events.index(("out of alt-tab", hwnd)) < events.index(("shown", hwnd))
 
     def test_a_buried_satellite_is_re_promoted_until_frontmost(self):
         result = _fake_startup_result()

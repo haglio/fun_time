@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from functools import partial
 
@@ -54,6 +54,13 @@ logger = logging.getLogger(__name__)
 
 
 MAIN_BLANK_SETTLE_S = 0.25
+
+
+def leave_alt_tab_to_the_dashboard(hwnds_by_window: Mapping[str, int]) -> None:
+    keep_out_of_alt_tab(
+        WindowFamily(everyone=lambda: list(hwnds_by_window.values()),
+                     entry=lambda: hwnds_by_window.get("dashboard", 0)),
+        Win32Windows())
 
 
 def find_origenerators_window(pid: int) -> int:
