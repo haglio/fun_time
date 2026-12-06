@@ -20,12 +20,12 @@ def test_the_crowned_portrait_funestra_keeps_most_of_the_screen_whatever_the_mai
     assert majority(Crown.PORTRAIT, main_portrait=None, held=Crown.MAIN) is Crown.PORTRAIT
 
 
-def test_a_shape_not_known_for_a_moment_leaves_the_monitor_as_it_is():
+def test_an_orientation_not_known_for_a_moment_leaves_the_monitor_as_it_is():
     assert majority(Crown.MAIN, main_portrait=None, held=Crown.MAIN) is Crown.MAIN
     assert majority(Crown.MAIN, main_portrait=None, held=Crown.PORTRAIT) is Crown.PORTRAIT
 
 
-def test_in_genau_mode_the_crown_follows_the_shape_of_genaus_flick(tmp_path):
+def test_in_genau_mode_the_crown_follows_the_orientation_of_genaus_flick(tmp_path):
     main_funestra_status = tmp_path / "main_player_status.txt"
     main_funestra_status.write_text("portrait=0\n", encoding="utf-8")
     genau_status = tmp_path / "genau_status.txt"
@@ -35,7 +35,7 @@ def test_in_genau_mode_the_crown_follows_the_shape_of_genaus_flick(tmp_path):
     assert majority_now(state, lambda: read_main_funestra_status(main_funestra_status), lambda: read_genau_status(genau_status)) is Crown.MAIN
 
 
-def test_in_kino_mode_the_crown_follows_the_shape_of_the_main_funestras_video(tmp_path):
+def test_in_kino_mode_the_crown_follows_the_orientation_of_the_main_funestras_video(tmp_path):
     main_funestra_status = tmp_path / "main_player_status.txt"
     main_funestra_status.write_text("portrait=1\n", encoding="utf-8")
     genau_status = tmp_path / "genau_status.txt"
