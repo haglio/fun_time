@@ -645,10 +645,10 @@ def _leave_his_audio_companion_its_port(config: dict) -> None:
     config["audio_companion"]["port"] = _free_udp_port()
 
 
-def _give_genau_a_socket_of_the_runs_own(config: dict) -> None:
+def _keep_only_what_genau_reads(config: dict) -> None:
     genaus_own = {field.name for field in dataclasses.fields(GenauSettings)}
     config["genau"] = {key: value for key, value in config.get("genau", {}).items()
-                       if key in genaus_own} | {"udp_port": _free_udp_port()}
+                       if key in genaus_own}
 
 
 def _never_drive_the_osr2_he_is_using(config: dict) -> None:
@@ -681,7 +681,7 @@ def load_the_machines_config():
 
 def strip_what_the_desktop_does_not_isolate(config: dict) -> None:
     _leave_his_audio_companion_its_port(config)
-    _give_genau_a_socket_of_the_runs_own(config)
+    _keep_only_what_genau_reads(config)
     _never_drive_the_osr2_he_is_using(config)
     _leave_his_userscript_and_tab_pages_their_loopback_port(config)
     _start_and_stop_no_broker_by_naming_no_launcher(config)
