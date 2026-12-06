@@ -258,14 +258,14 @@ End Function
 Sub ShowLoadingScreen()
   Dim name
   shell.Environment("Process").Item("HAGLIO_LOADING_SCREEN") = screenFolder
-  shell.Environment("Process").Item("HAGLIO_LOADING_SCREEN_PICTURES") = imagesFolder
+  shell.Environment("Process").Item("HAGLIO_LOADING_SCREEN_IMAGES") = imagesFolder
   shell.Environment("Process").Item("HAGLIO_LOADING_SCREEN_LINES") = "[""Updating Fun Time..."", ""Updating Origenerator...""]"
   If Not fso.FolderExists(fso.GetParentFolderName(screenFolder)) Then fso.CreateFolder fso.GetParentFolderName(screenFolder)
   If Not fso.FolderExists(screenFolder) Then fso.CreateFolder screenFolder
   For Each name In Array("shown.json", "taken", "started", "ended", "canceled", "updated")
     If fso.FileExists(fso.BuildPath(screenFolder, name)) Then fso.DeleteFile fso.BuildPath(screenFolder, name)
   Next
-  If fso.FileExists(updater) And fso.FileExists(fso.BuildPath(imagesFolder, "pictures.json")) Then
+  If fso.FileExists(updater) And fso.FileExists(fso.BuildPath(imagesFolder, "images.json")) Then
     shell.Run LoadingScreen(), 1, False
     screenUp = True
   End If
