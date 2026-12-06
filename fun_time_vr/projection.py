@@ -7,9 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from app_support import library_layout, vr_projection
+from app_support import vr_projection
 from app_support.vr_projection import Projection
-from app_support.vr_videos import in_a_vr_folder
+from app_support.vr_videos import is_vr_video
 
 from fun_time.media_metadata import load_metadata, metadata_path_for, recorded_for
 
@@ -41,21 +41,14 @@ def _positive_number(value: object) -> float | None:
     return float(value) if math.isfinite(value) and value > 0 else None
 
 
-def _is_filed_as_a_vr_video(video_path: str | Path, vr_dirs: Sequence[Path | str]) -> bool:
-    filed = library_layout.place_filed_at(Path(video_path))
-    if filed is not None:
-        return filed.presentation == library_layout.VR
-    return in_a_vr_folder(video_path, vr_dirs)
-
-
 def default_projection(video_path: str, vr_dirs: Sequence[Path | str]) -> str:
-    if _is_filed_as_a_vr_video(video_path, vr_dirs):
+    if is_vr_video(video_path, vr_dirs):
         return vr_projection.of_a_vr_video(Path(video_path).name)
     return Projection.FLAT
 
 
 def choices_for(video_path: str | Path, vr_dirs: Sequence[Path | str]) -> tuple[Projection, ...]:
-    return VR_PROJECTIONS if _is_filed_as_a_vr_video(video_path, vr_dirs) else ()
+    return VR_PROJECTIONS if is_vr_video(video_path, vr_dirs) else ()
 
 
 def _stepped(current: str, choices: tuple[Projection, ...], step: int) -> str:
