@@ -360,7 +360,7 @@ class TestWhatARestartBringsBackOfEachFunestra:
         "PREV_VERSION", "FORGET_VERSIONS", "LET_GO", "JUMP_TO_FUNSCRIPT", "NEXT_FUNSCRIPTED",
         "LOCK_PRESSED", "SCRUB_TO", "SCRUB_DONE", "HOLD_ON", "HOLD_OFF"})
     _RESENT_EVERY_SECOND_BY_THE_DEVICE_ARBITER = frozenset({"SET_TCODE_ENABLED"})
-    _ANSWERED_FROM_THE_NEXT_FUNESTRA_ON = frozenset({"SCRUB_TO", "SCRUB_DONE", "HOLD_ON", "HOLD_OFF", "HOLD_IMAGE"})
+    _NO_LONGER_ANSWERED_FROM_THE_NEXT_FUNESTRA_ON = frozenset({"HOLD_PICTURE"})
 
     def test_every_verb_a_funestra_answers_comes_back_after_a_restart_or_is_no_setting(self):
         named = (set(self._KEPT_IN_THE_APPS_STATE) | self._NO_SETTING
@@ -368,7 +368,7 @@ class TestWhatARestartBringsBackOfEachFunestra:
         verbs = {name for name, spelled in vars(funestra_verbs).items() if spelled == name}
 
         assert verbs - named == set(), f"say how a restart brings back {sorted(verbs - named)}"
-        no_longer = named - verbs - self._ANSWERED_FROM_THE_NEXT_FUNESTRA_ON
+        no_longer = named - verbs - self._NO_LONGER_ANSWERED_FROM_THE_NEXT_FUNESTRA_ON
         assert no_longer == set(), f"a Funestra no longer answers {sorted(no_longer)}"
 
     def test_what_a_restart_resends_is_what_the_apps_state_keeps(self, tmp_path: Path):
