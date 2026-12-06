@@ -69,7 +69,7 @@ keyboard-navigation selection was never a thing you could leave running.
 
 Nor does which Funestra has most of the secondary monitor: startup opens both
 windows where they always open, and the session's first ticks seat them from
-the crown, which does come back, and the shape of what the Main Funestra shows,
+the crown, which does come back, and the orientation of what the Main Funestra shows,
 whether that is a video or one of Genau's flicks.
 
 Every session opens with the app holding both Satellite

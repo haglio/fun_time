@@ -114,7 +114,7 @@ def _the_image_on_screen(satellite: LoneSatellite) -> str | None:
     return status.video if status.image else None
 
 
-def test_a_satellite_holds_an_image_for_the_pace_it_is_sent_and_under_a_lock():
+def test_a_satellite_holds_an_image_for_the_clip_seconds_it_is_sent_and_under_a_lock():
     satellite = a_lone_satellite()
     images = _images(satellite.sources / "images", 3)
     satellite.send(f"{SET_PACE} 0")
@@ -123,28 +123,28 @@ def test_a_satellite_holds_an_image_for_the_pace_it_is_sent_and_under_a_lock():
         first = satellite.wait_for(lambda: _the_image_on_screen(satellite),
                                    desc="the satellite to show an image")
         let_seconds_pass(6.0)
-        assert satellite.video() == first, "an image held at a pace of nought moved on"
+        assert satellite.video() == first, "an image held for clip seconds of nought moved on"
 
         satellite.send(f"{SET_PACE} 1")
         satellite.wait_for(lambda: read_satellite_status(satellite.status).video not in ("", first),
-                           desc="the image to move on at a one-second pace")
+                           desc="the image to move on at one clip second")
 
         satellite.send(LOCK_ON)
         satellite.wait_for(lambda: read_satellite_status(satellite.status).locked,
                            desc="the satellite to lock")
         held = satellite.video()
         let_seconds_pass(3.0)
-        assert satellite.video() == held, "a locked image moved on at a one-second pace"
+        assert satellite.video() == held, "a locked image moved on at one clip second"
 
 
-A_PACE_NO_RUN_OUTLASTS_S = 600
+CLIP_SECONDS_NO_RUN_OUTLASTS = 600
 
 
 def test_a_frame_put_up_over_an_image_moves_on_when_the_image_would_have():
     satellite = a_lone_satellite()
     images = _images(satellite.sources / "images", 3)
     frames = _images(satellite.sources / "frames", 2)
-    satellite.send(f"{SET_PACE} {A_PACE_NO_RUN_OUTLASTS_S}")
+    satellite.send(f"{SET_PACE} {CLIP_SECONDS_NO_RUN_OUTLASTS}")
 
     with satellite.launched(images, width=480, height=640):
         first = satellite.wait_for(lambda: _the_image_on_screen(satellite),
@@ -162,4 +162,4 @@ def test_a_frame_put_up_over_an_image_moves_on_when_the_image_would_have():
 
         satellite.send(f"{SET_PACE} 1")
         satellite.wait_for(lambda: read_satellite_status(satellite.status).video not in ("", second),
-                           desc="the image under the frames to move on at its pace")
+                           desc="the image under the frames to move on at its clip seconds")
