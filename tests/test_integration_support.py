@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 import pytest
 from app_support import haglio_settings, osr2_device
+from app_support.flick_folder import flat_flicks_in
 from app_support.threading_utils import wait_until
 from funestra.broker_feed import BrokerFeed, UdpListener, udp_reader
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
@@ -69,6 +70,7 @@ from tests.integration.integration_support import (
 from tests.integration.run_clock import keep_time_by
 from tests.made_up_clocks import SleepDrivenClock, StarvedRun
 from tests.made_up_genau import (
+    genau_audio_beside,
     kino_upscales_at,
     made_up_genau,
     point_the_shared_settings_at,
@@ -734,26 +736,40 @@ def test_a_checkout_with_no_override_names_no_siblings(tmp_path, monkeypatch):
     assert integration_support.this_checkouts_siblings() == ""
 
 
-def test_a_run_finds_genau_where_this_machine_keeps_it_and_reads_the_rest_of_the_shared_settings_as_the_example(
+def test_on_todays_layout_a_run_plays_samples_of_the_machines_flicks_from_a_genau_folder_of_its_own(
         tmp_path, monkeypatch):
+    machines_genau = made_up_genau(tmp_path / "machine")
+    for filed in ("portrait/one.mp4", "landscape/two.mp4"):
+        flick = flat_flicks_in(machines_genau / "flicks") / filed
+        flick.parent.mkdir(parents=True, exist_ok=True)
+        flick.write_bytes(b"")
     home = tmp_path / "home"
     (home / ".haglio").mkdir(parents=True)
     (home / ".haglio" / "settings.json").write_text(json.dumps({
-        **haglio_settings.EXAMPLE, "genau_dir": "M:/machine/genau",
-        "genau_audio_dir": "M:/machine/audio", "genau_flick_words": {"one": "pip", "many": "pips"},
+        **haglio_settings.EXAMPLE, "genau_dir": str(machines_genau),
+        "genau_audio_dir": str(genau_audio_beside(machines_genau)),
+        "genau_flick_words": {"one": "pip", "many": "pips"},
     }), encoding="utf-8")
     monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: tmp_path / "run")
-    (tmp_path / "run").mkdir()
+    config_path = tmp_path / "fun_time_config.json"
+    config_path.write_text(json.dumps(_the_users_config()), encoding="utf-8")
+    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: config_path)
+    run = tmp_path / "run"
+    run.mkdir()
+    monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: run)
     before_the_run = haglio_settings.value("genau_dir")
 
     with genau_where_this_machine_keeps_it():
-        in_the_run = (haglio_settings.value("genau_dir"), haglio_settings.value("genau_audio_dir"),
-                      haglio_settings.value("genau_flick_words"))
+        paths = integration_support.load_config(config_path).paths
+        flat = {flick.relative_to(paths.flat_flicks_dirs[0]).as_posix()
+                for flick in library_videos(paths.flat_flicks_dirs)}
+        flick_words = haglio_settings.value("genau_flick_words")
 
-    assert in_the_run == (str(Path("M:/machine/genau")), str(Path("M:/machine/audio")),
-                          haglio_settings.EXAMPLE["genau_flick_words"])
+    assert run in paths.genau_dir.parents
+    assert run in paths.genau_audio_dir.parents
+    assert flat == {"portrait/one.mp4", "landscape/two.mp4"}
+    assert flick_words == haglio_settings.EXAMPLE["genau_flick_words"]
     assert haglio_settings.value("genau_dir") == before_the_run
 
 

@@ -812,19 +812,25 @@ def genau_where_this_machine_keeps_it() -> Iterator[None]:
         machines = haglio_settings.load()
         reorganized = haglio_settings.library_is_reorganized()
     root = build_integration_temp_root()
-    if reorganized:
-        the_machines = _settings_of_a_reorganized_machine(root, machines)
-        with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(the_machines)}):
-            genau = _a_genau_laid_out_as_before_holding_samples_of(
-                load_config(the_machines_config_path()).paths, root)
-        the_runs = write_settings_naming_genau(root, genau, genau_audio_beside(genau))
-    else:
-        the_runs = the_machines = write_settings_naming_genau(
-            root, Path(machines["genau_dir"]), Path(machines["genau_audio_dir"]),
-            kino=Path(machines["kino_dir"]))
+    the_machines = (_settings_of_a_reorganized_machine(root, machines) if reorganized
+                    else _settings_of_this_machine_in_todays_layout(root, machines))
+    with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(the_machines)}):
+        genau = _a_genau_laid_out_as_before_holding_samples_of(
+            load_config(the_machines_config_path()).paths, root)
+    the_runs = write_settings_naming_genau(
+        root, genau, genau_audio_beside(genau),
+        kino=None if reorganized else Path(machines["kino_dir"]))
     with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(the_runs),
                                       MACHINES_SETTINGS_ENV: str(the_machines)}):
         yield
+
+
+def _settings_of_this_machine_in_todays_layout(folder: Path, machines: dict) -> Path:
+    machines_folder = folder / "the_machine"
+    machines_folder.mkdir()
+    return write_settings_naming_genau(
+        machines_folder, Path(machines["genau_dir"]), Path(machines["genau_audio_dir"]),
+        kino=Path(machines["kino_dir"]))
 
 
 def _settings_of_a_reorganized_machine(folder: Path, machines: dict) -> Path:
