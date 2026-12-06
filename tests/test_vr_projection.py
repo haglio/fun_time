@@ -253,7 +253,7 @@ class TestWhatTheFrameshowed:
 
         sidecar = metadata / "VR" / "finished" / "scene one.json"
         assert json.loads(sidecar.read_text(encoding="utf-8")) == {
-            "vr": {"projection": "mkx200_sbs", "picture": "fisheye_circle"}
+            "vr": {"projection": "mkx200_sbs", "frame_shape": "fisheye_circle"}
         }
 
 

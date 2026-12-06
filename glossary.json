@@ -426,9 +426,6 @@
       "retired": [
         "library stills",
         "picture"
-      ],
-      "keep": [
-        "_SHAPE_FIELD = \"picture\""
       ]
     },
     {
@@ -592,9 +589,6 @@
       "ruled": "his ruling of 2026-11-05, given with the command reference's lines for the Satellites' loops and cycles",
       "retired": [
         "picture"
-      ],
-      "keep": [
-        "_SHAPE_FIELD = \"picture\""
       ]
     },
     {
