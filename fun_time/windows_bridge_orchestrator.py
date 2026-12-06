@@ -50,7 +50,12 @@ from .event_log import (
     LOGGERS_THE_LISTENER_KEEPS_UNDER_ITS_OWN_NAME,
 )
 from .fun_time_funestras import FunTimeFunestra
-from .fun_time_windows import ChildPids, FunTimeWindows, find_origenerators_window
+from .fun_time_windows import (
+    ChildPids,
+    FunTimeWindows,
+    find_origenerators_window,
+    leave_alt_tab_to_the_dashboard,
+)
 from .funestra_deaths import (
     FunestraDied,
     funestra_died_message,
@@ -525,14 +530,13 @@ def _fix_post_loading_windows(result: StartupResult, *, overlay_hwnd: int = 0,
     main_funestra_hwnd = _a_funestra_not_yet_shown(result.main_funestra_pid, "Main Funestra")
     portrait_hwnd = _a_funestra_not_yet_shown(result.portrait_pid, SATELLITE_PORTRAIT_TITLE)
     landscape_hwnd = _a_funestra_not_yet_shown(result.landscape_pid, SATELLITE_LANDSCAPE_TITLE)
-    hwnds_by_window = apply_startup_window_state(
-        StartupWindows(
-            portrait_hwnd=portrait_hwnd,
-            landscape_hwnd=landscape_hwnd,
-            main_funestra_hwnd=main_funestra_hwnd,
-            dashboard_hwnd=dash_hwnd),
-        beneath=overlay_hwnd,
-    )
+    startup_windows = StartupWindows(
+        portrait_hwnd=portrait_hwnd,
+        landscape_hwnd=landscape_hwnd,
+        main_funestra_hwnd=main_funestra_hwnd,
+        dashboard_hwnd=dash_hwnd)
+    leave_alt_tab_to_the_dashboard(startup_windows.by_name())
+    hwnds_by_window = apply_startup_window_state(startup_windows, beneath=overlay_hwnd)
     logger.info("Post-loading window state corrected")
     _show_them_at_once((main_funestra_hwnd, portrait_hwnd, landscape_hwnd, placeholder.hwnd))
     _settle_the_funestras(
