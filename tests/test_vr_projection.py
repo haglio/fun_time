@@ -53,11 +53,11 @@ class TestDefaults:
 
         assert default_projection(str(video), [videos / "VR"]) == Projection.MKX200_SBS
 
-    def test_180_filename_hint_reads_vr_even_outside_vr_dirs(self, library):
+    def test_a_name_that_reads_like_a_vr_master_opens_flat_outside_the_vr_dirs(self, library):
         videos, _ = library
-        video = videos / "2D" / "non_AI" / "scene five_LR_180.mp4"
 
-        assert default_projection(str(video), [videos / "VR"]) == Projection.EQUIRECT_180_SBS
+        for name in ("scene five_LR_180.mp4", "scene five_360p.mp4"):
+            assert default_projection(str(videos / "2D" / "non_AI" / name), [videos / "VR"]) == Projection.FLAT
 
     def test_1080p_name_is_not_mistaken_for_180(self, library):
         videos, _ = library
