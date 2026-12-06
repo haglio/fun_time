@@ -145,6 +145,10 @@ def when_said_of(checkout: str | Path) -> WhenSaid:
     return WhenSaid(published.get("said_at_suffix", ""), published.get("heard_suffix", ""))
 
 
+def answered_in_words_of(checkout: str | Path) -> frozenset[str]:
+    return frozenset((published_by(checkout) or {}).get("answered_in_words", ()))
+
+
 def with_when_said(line: str, spoken_at: float | None, when: WhenSaid) -> str:
     return line + _the_time_it_was_said(spoken_at, when) + _that_he_said_it(line, when)
 

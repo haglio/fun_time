@@ -44,6 +44,7 @@ class BridgeConfig:
     broker_cmd_file: Path | None = None
     broker_tray_launcher: Path | None = None
     origenerator_when_said: WhenSaid = NOT_TOLD_WHEN
+    origenerator_answers_in_words: frozenset[str] = frozenset()
     origenerator_lock_phrases: frozenset[str] = frozenset()
     broker_state_dir: Path | None = None
     regen_media_root: Path | None = None
@@ -108,7 +109,7 @@ class Op(StrEnum):
     SUSPEND_HOTKEYS = "suspend_hotkeys"
     UNSUSPEND_HOTKEYS = "unsuspend_hotkeys"
     SAVE_CLIP = "save_clip"
-    MAIN_FUNESTRA_ANSWERS = "main_funestra_answers"
+    ANSWERED_ELSEWHERE = "answered_elsewhere"
     NARROWING_ANSWERS = "narrowing_answers"
     IGNORED = "ignored"
     FOLLOW_THE_LOCK = "follow_the_lock"

@@ -12,6 +12,7 @@ from fun_time.hosted_contract import (
     CONTRACT_FILE,
     HostedVocabulary,
     WhenSaid,
+    answered_in_words_of,
     gallery_names_file,
     publish_actions_heard_as,
     published_actions_heard_as,
@@ -239,3 +240,10 @@ def test_an_app_that_keeps_no_gallery_names_has_none_to_read(tmp_path, declared)
 
     assert gallery_names_file(checkout) is None
     assert gallery_names_file("") is None
+
+
+def test_the_verbs_a_satellite_answers_in_its_own_words_are_read_from_its_contract(tmp_path):
+    checkout = _a_checkout_declaring(tmp_path, answered_in_words=["favorites_on", "enhanced"])
+
+    assert answered_in_words_of(checkout) == frozenset({"favorites_on", "enhanced"})
+    assert answered_in_words_of(tmp_path / "no checkout here") == frozenset()

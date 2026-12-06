@@ -3171,3 +3171,21 @@ def test_the_flick_genau_names_is_the_one_asked_for_however_its_path_is_spelled(
         asked, config, GenauStatus(flick=str(flick), whole=True))
 
     assert state.main_mode is MainMode.GENAU
+
+
+def test_a_verb_the_hosted_satellite_answers_in_its_own_words_is_answered(tmp_path):
+    config = replace(_make_config(tmp_path),
+                     origenerator_answers_in_words=frozenset({"favorites_on"}))
+
+    _state, ops = dispatch_command("portrait_favorites_on",
+                                   _handed_over(FunTimeFunestra.PORTRAIT), config)
+
+    assert ops == [WindowOp(op=Op.ANSWERED_ELSEWHERE)]
+    assert _origenerator_cmds(config) == ["portrait_favorites_on"]
+
+
+def test_a_verb_the_hosted_satellite_answers_silently_leaves_his_words_to_show(tmp_path):
+    _state, ops = dispatch_command("portrait_next", _handed_over(FunTimeFunestra.PORTRAIT),
+                                   _make_config(tmp_path))
+
+    assert ops == []

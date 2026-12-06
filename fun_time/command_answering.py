@@ -432,7 +432,7 @@ OP_HANDLERS: dict[str, Callable[[CommandAnswering, WindowOp], None]] = {
     Op.MESSAGE: _run_notice,
     **dict.fromkeys(AHK_PASSTHROUGH_OPS, _run_ahk_passthrough),
     Op.SAVE_CLIP: _run_save_video_on_a_worker,
-    Op.MAIN_FUNESTRA_ANSWERS: _run_an_answer_given_elsewhere,
+    Op.ANSWERED_ELSEWHERE: _run_an_answer_given_elsewhere,
     Op.NARROWING_ANSWERS: _run_an_answer_given_elsewhere,
     Op.IGNORED: _run_ignored,
     Op.FOLLOW_THE_LOCK: _run_follow_the_lock,

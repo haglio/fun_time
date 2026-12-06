@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from .bridge_records import Op, WindowOp
 from .command_value import SAY, Command, Scope, parse_command
 from .hosted_contract import said_to_core, said_to_the_hosted_app, written_for_the_hosted_app
 from .main_funestra_commands import refused_on_a_satellite
@@ -77,9 +78,13 @@ def told_to_the_hosted_app(command: Command, state: BridgeState, config: BridgeC
     if refused := _refused_on_its_funestra(command, state, config):
         return refused
     spoken = _words_for_the_hosted_app_to_match(command)
-    return written_for_the_hosted_app(
+    written_for_the_hosted_app(
         [said_to_the_hosted_app(*spoken)] if spoken is not None
         else [half.text for half in command.halves()], config, spoken_at)
+    if spoken is None and all(half.action in config.origenerator_answers_in_words
+                              for half in command.halves()):
+        return [WindowOp(op=Op.ANSWERED_ELSEWHERE)]
+    return []
 
 
 def _refused_on_its_funestra(command: Command, state: BridgeState, config: BridgeConfig) -> list:

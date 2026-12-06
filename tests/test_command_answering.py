@@ -108,7 +108,7 @@ class TestWhatALineSaidAloudFlashes:
             ("ignored in Genau mode: next", logging.WARNING)]
 
     def test_a_line_answered_elsewhere_is_not_flashed_a_second_time(self, tmp_path):
-        assert self._flashed(tmp_path, [WindowOp(op=Op.MAIN_FUNESTRA_ANSWERS)]) == []
+        assert self._flashed(tmp_path, [WindowOp(op=Op.ANSWERED_ELSEWHERE)]) == []
 
 
 class TestWhatALineSaidAloudIsMarkedWith:

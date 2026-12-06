@@ -137,7 +137,7 @@ def _forward_to_main_funestra_on_screen(verb: str, state: BridgeState, config: B
         return ignored(state, IN_GENAU_MODE)
     append_command(config.main_funestra.cmd_file, verb)
     if verb in _VERBS_THE_MAIN_FUNESTRA_ANSWERS and not config.vr_main_funestra:
-        return state, [WindowOp(op="main_funestra_answers")]
+        return state, [WindowOp(op=Op.ANSWERED_ELSEWHERE)]
     return state, []
 
 
