@@ -356,11 +356,11 @@ class TestWhatARestartBringsBackOfEachFunestra:
         "SHOW": {"main_mode"}, "SET_FILL_HEIGHT": {"main_fills_height"}}
     _NO_SETTING = frozenset({
         "NEXT", "PREV", "QUIT", "RELOAD_PLAYLIST", "SEEK_BACK", "SEEK_FWD", "TRASH", "SHOW_FRAME",
-        "CLEAR_FRAME", "SET_PACE", "HOLD_IMAGE", "HOLD_PICTURE", "NEXT_FIX", "PREV_FIX", "PLAY_FILE", "PLAY_NEXT", "NEXT_VERSION",
+        "CLEAR_FRAME", "SET_PACE", "HOLD_IMAGE", "NEXT_FIX", "PREV_FIX", "PLAY_FILE", "PLAY_NEXT", "NEXT_VERSION",
         "PREV_VERSION", "FORGET_VERSIONS", "LET_GO", "JUMP_TO_FUNSCRIPT", "NEXT_FUNSCRIPTED",
         "LOCK_PRESSED", "SCRUB_TO", "SCRUB_DONE", "HOLD_ON", "HOLD_OFF"})
     _RESENT_EVERY_SECOND_BY_THE_DEVICE_ARBITER = frozenset({"SET_TCODE_ENABLED"})
-    _NO_LONGER_ANSWERED_FROM_THE_NEXT_FUNESTRA_ON = frozenset({"HOLD_PICTURE"})
+    _NO_LONGER_ANSWERED_FROM_THE_NEXT_FUNESTRA_ON: frozenset[str] = frozenset()
 
     def test_every_verb_a_funestra_answers_comes_back_after_a_restart_or_is_no_setting(self):
         named = (set(self._KEPT_IN_THE_APPS_STATE) | self._NO_SETTING
