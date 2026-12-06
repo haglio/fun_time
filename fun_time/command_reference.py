@@ -7,7 +7,7 @@ from types import MappingProxyType
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.hud_placement import HudCorner
 from funestra.said_to_a_funestra import SPEEDS_SET
-from funestra.said_to_either_app import GENAU_SAID
+from funestra.said_to_either_app import AMP, CENTER, GENAU_SAID, level_words_shown
 from shared_ui.reference import (
     HOTKEY_HEADER,
     CommandRef,
@@ -236,9 +236,9 @@ _SECTIONS: tuple[_Section, ...] = (
             )),
             _Group("Robot Hand", (
                 _Row("amplitude up / down", ("9", "7"), ("robot_hand_amplitude_up", "robot_hand_amplitude_down")),
-                _Row("set amplitude", (), (), ("min amp", "max amp", "amp 0\u2013100")),
+                _Row("set amplitude", (), (), level_words_shown(AMP)),
                 _Row("center up / down", ("O", "U"), ("robot_hand_center_up", "robot_hand_center_down")),
-                _Row("set center", (), (), ("min center", "max center", "center 0\u2013100")),
+                _Row("set center", (), (), level_words_shown(CENTER)),
                 _Row(
                     "speed up / down — the motion's rate, or the video's playback "
                     "rate while a funscript is driving the OSR2 (the script scales "
