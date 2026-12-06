@@ -198,7 +198,7 @@ Sub ShowLoadingScreen()
   For Each name In Array("shown.json", "taken", "started", "ended", "canceled", "updated")
     If fso.FileExists(fso.BuildPath(screenFolder, name)) Then fso.DeleteFile fso.BuildPath(screenFolder, name)
   Next
-  If fso.FileExists(updater) And fso.FileExists(fso.BuildPath(screenFolder, "pictures.json")) Then
+  If fso.FileExists(updater) And fso.FileExists(fso.BuildPath(screenFolder, "images.json")) Then
     shell.Run LoadingScreen(), 1, False
     screenUp = True
   End If
