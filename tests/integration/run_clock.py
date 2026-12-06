@@ -183,15 +183,22 @@ class OnTimeClock:
 
 
 def watch_for_a_timeout(seconds: float, on_timeout: Callable[[], None], *,
-                        every_s: float = 1.0) -> Callable[[], None]:
+                        every_s: float = 1.0, then_after_s: float = 0.0,
+                        then: Callable[[], None] | None = None) -> Callable[[], None]:
     budget = Budget(seconds)
     cancelled = threading.Event()
 
-    def watch() -> None:
+    def ran_out(of: Budget) -> bool:
         while not cancelled.wait(every_s):
-            if budget.expired():
-                on_timeout()
-                return
+            if of.expired():
+                return True
+        return False
+
+    def watch() -> None:
+        if ran_out(budget):
+            on_timeout()
+            if then is not None and ran_out(Budget(then_after_s)):
+                then()
 
     watching = threading.Thread(target=watch, name="run-time timeout", daemon=True)
     watching.start()

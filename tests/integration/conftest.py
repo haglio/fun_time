@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import ctypes
 import os
 import sys
+import threading
 import time
+import traceback
 from collections.abc import Callable, MutableMapping
 from functools import partial
 from pathlib import Path
@@ -79,13 +82,40 @@ def _say_how_much_of_the_run_was_its_own(clock: run_clock.RunClock, started: flo
           "for the rest", file=sys.stderr, flush=True)
 
 
+SECONDS_A_STOPPED_TEST_HAS_TO_END = 60.0
+
+
+class RanPastItsTimeLimit(BaseException):
+    pass
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_timeout_set_timer(item, settings):
     if settings.method != "thread":
         return None
     item.cancel_timeout = run_clock.watch_for_a_timeout(
-        settings.timeout, partial(pytest_timeout.timeout_timer, item, settings))
+        settings.timeout,
+        partial(_stop_the_test, item, settings, threading.get_ident()),
+        then_after_s=SECONDS_A_STOPPED_TEST_HAS_TO_END,
+        then=lambda: pytest_timeout.timeout_timer(item, settings))
     return True
+
+
+def _stop_the_test(item, settings, test_thread: int) -> None:
+    if not settings.disable_debugger_detection and pytest_timeout.is_debugging():
+        return
+    message = (f"{item.nodeid} ran past its {settings.timeout:g} s time limit; "
+               f"where every thread was:\n{_every_threads_stack()}")
+    stop = type(RanPastItsTimeLimit.__name__, (RanPastItsTimeLimit,),
+                {"__init__": lambda self: RanPastItsTimeLimit.__init__(self, message)})
+    ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(test_thread), ctypes.py_object(stop))
+
+
+def _every_threads_stack() -> str:
+    names = {thread.ident: thread.name for thread in threading.enumerate()}
+    return "\n".join(
+        f"--- {names.get(ident, ident)} ---\n{''.join(traceback.format_stack(frame))}"
+        for ident, frame in sys._current_frames().items() if ident != threading.get_ident())
 
 
 def pytest_runtest_protocol(item, nextitem):
