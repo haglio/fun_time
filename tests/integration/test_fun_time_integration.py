@@ -60,8 +60,6 @@ pytestmark = pytest.mark.skipif(
     reason="Fun Time integration tests require Windows",
 )
 
-ALONE_WITH_THE_SHARED_SESSION_BUDGET_S = START_BUDGET_S + QUIT_BUDGET_S + 3 * COMMAND_BUDGET_S
-
 
 @pytest.fixture(scope="module")
 def shared_integration_session():
