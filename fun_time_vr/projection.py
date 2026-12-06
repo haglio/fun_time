@@ -27,7 +27,7 @@ PROJECTIONS: tuple[Projection, ...] = (
     Projection.EQUIRECT_360,
 )
 
-_SHAPE_FIELD = "picture"
+_SHAPE_FIELD = "frame_shape"
 _FOV_FIELD = "fov"
 _HEIGHT_FIELD = "height"
 
