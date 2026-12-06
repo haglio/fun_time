@@ -1085,7 +1085,7 @@ class TestWaitForTheSatellitesDrawing:
     def test_a_satellite_showing_an_image_is_drawing_though_an_image_has_no_position(
             self, tmp_path):
         status_file = tmp_path / "portrait_status.txt"
-        status_file.write_text("position_ms=0\npicture=1\n", encoding="utf-8")
+        status_file.write_text("position_ms=0\nimage=1\n", encoding="utf-8")
 
         def sleep(_seconds):
             raise AssertionError("waited for an image to play on, which it never does")

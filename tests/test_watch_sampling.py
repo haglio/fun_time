@@ -20,7 +20,7 @@ def make_sampler(tmp_path: Path) -> WatchSampler:
 def _publish(path: Path, video, *, fraction: float, image: bool = False) -> None:
     path.write_text(
         f"video={video}\nposition_ms={round(fraction * 1000)}\nduration_ms=1000\n"
-        f"paused=0\nlocked=0\npicture={int(image)}\n",
+        f"paused=0\nlocked=0\nimage={int(image)}\n",
         encoding="utf-8",
     )
 
