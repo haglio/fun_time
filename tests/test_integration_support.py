@@ -261,10 +261,12 @@ def test_a_timed_out_wait_says_when_each_funestra_last_published(session):
     main_funestra_status = session.config.main_funestra.status_file
     main_funestra_status.parent.mkdir(parents=True, exist_ok=True)
     main_funestra_status.write_text("paused=0\n", encoding="utf-8")
-    two_minutes_ago = time.time() - 120
+    now = time.time()
+    two_minutes_ago = now - 120
     os.utime(main_funestra_status, (two_minutes_ago, two_minutes_ago))
 
-    with pytest.raises(AssertionError) as timed_out:
+    with (pytest.raises(AssertionError) as timed_out,
+          patch.object(integration_support.time, "time", return_value=now)):
         session.wait_until(lambda: False, timeout=0, description="the Main Funestra to hold still")
 
     assert "Main Funestra 120s ago; portrait never; landscape never" in str(timed_out.value)
