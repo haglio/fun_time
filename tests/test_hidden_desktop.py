@@ -5,7 +5,6 @@ import ctypes
 import ctypes.wintypes as wt
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +17,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from app_support.clocks import per_test_clock_s
 from app_support.integration_runs import read_runs
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.threading_utils import wait_until
@@ -545,8 +545,9 @@ def test_the_runner_counts_the_runs_job_as_the_run_and_everything_else_as_other_
     assert run_clock.now() == pytest.approx(run_clock.WALL.seconds(), abs=1.0)
 
 
-def test_a_test_past_its_own_time_limit_is_stopped_by_it_long_before_the_runs_ceiling():
-    stopped_by_its_own_limit_within_s = _per_test_limit_s() + integration_conftest.SECONDS_A_STOPPED_TEST_HAS_TO_END
+def test_a_test_past_its_own_time_limit_is_stopped_by_it_long_before_the_runs_ceiling(pytestconfig):
+    stopped_by_its_own_limit_within_s = (per_test_clock_s(pytestconfig.getini("addopts"))
+                                         + integration_conftest.SECONDS_A_STOPPED_TEST_HAS_TO_END)
 
     assert 2 * stopped_by_its_own_limit_within_s < hidden_desktop.ONE_TEST_CEILING_S
 
@@ -937,12 +938,8 @@ def test_a_pulse_names_a_test_before_the_test_can_stop_it(tmp_path):
         pulse.stop()
 
 
-def _per_test_limit_s() -> int:
-    return int(re.search(r"--timeout=(\d+)", (_repo_root() / "pyproject.toml").read_text(encoding="utf-8"))[1])
-
-
-def test_a_test_that_lets_go_in_time_meets_its_own_clock_before_the_pulse_is_called_stopped():
-    assert _per_test_limit_s() < hidden_desktop.STOPPED_AFTER_S
+def test_a_test_that_lets_go_in_time_meets_its_own_clock_before_the_pulse_is_called_stopped(pytestconfig):
+    assert per_test_clock_s(pytestconfig.getini("addopts")) < hidden_desktop.STOPPED_AFTER_S
 
 
 @pytest.mark.parametrize(("args", "base"), [
