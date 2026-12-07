@@ -25,6 +25,7 @@ from fun_time import (
     checkout_overrides,
     funestra_deaths,
     session_ending,
+    single_instance,
     win32_taskbar,
     windows_bridge_startup,
 )
@@ -751,27 +752,26 @@ def test_the_headset_start_waits_for_pcloud_once_the_launcher_has_heard_it_start
 
 
 def test_a_vr_session_and_a_desktop_session_claim_one_mutex(config):
-    claimed: dict[str, str] = {}
+    claimed: list[str] = []
 
     def main_of(module) -> None:
         with patch.object(module, "configure_logging", return_value=MagicMock()), \
              patch.object(module, "install_exception_logging"), \
-             patch.object(module, "show_already_running_message"), \
-             patch.object(module, "claim_the_session",
-                          side_effect=lambda name: claimed.__setitem__(module.__name__, name)):
+             patch.object(single_instance, "end_the_other_copy_if_asked", return_value=None), \
+             patch.object(single_instance, "claim_the_session", side_effect=claimed.append):
             assert module.main(["--config", str(config.config_path)]) == 1
 
     main_of(desktop_orchestrator)
     main_of(orchestrator)
 
-    assert claimed["fun_time_vr.orchestrator"] == claimed["fun_time.orchestrator"] != ""
+    assert claimed[0] == claimed[1] != ""
 
 
 @pytest.mark.parametrize("module", [desktop_orchestrator, orchestrator])
 def test_a_second_launch_writes_no_warning_in_the_log(module, config, caplog):
     with patch.object(module, "set_up_logging", return_value=logging.getLogger(module.__name__)), \
-         patch.object(module, "show_already_running_message"), \
-         patch.object(module, "claim_the_session", return_value=None), \
+         patch.object(single_instance, "end_the_other_copy_if_asked", return_value=None), \
+         patch.object(single_instance, "claim_the_session", return_value=None), \
          caplog.at_level(logging.INFO):
         assert module.main(["--config", str(config.config_path)]) == 1
 

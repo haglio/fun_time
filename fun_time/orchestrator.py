@@ -36,9 +36,9 @@ from .session_handoff import (
     pending_handoff,
 )
 from .single_instance import (
-    claim_the_session,
-    show_already_running_message,
+    claim_the_session_or_end_the_other,
     the_one_sessions_mutex,
+    watch_the_startup,
 )
 from .startup_steps import timed_step
 from .unlogged_messages import wake_the_dashboard
@@ -110,10 +110,11 @@ def end_unless_the_library_answers(
     return None
 
 
-def no_origenerator_set_up(config, *, log) -> bool:
+def no_origenerator_set_up(config, *, log, before_saying=lambda: None) -> bool:
     if config.paths.origenerator_dir is not None:
         return False
     log(NO_ORIGENERATOR_SET_UP)
+    before_saying()
     show_fun_time_error(NO_ORIGENERATOR_SET_UP)
     return True
 
@@ -212,13 +213,13 @@ def main(argv: list[str] | None = None) -> int:
     state_dir = config.paths.state_dir
     logger = set_up_logging(config)
 
-    _mutex_handle = claim_the_session(the_one_sessions_mutex(config))
+    _mutex_handle = claim_the_session_or_end_the_other(
+        the_one_sessions_mutex(config), "Another copy of Fun Time is already running.", log=logger.info,
+        before_asking=partial(tell_the_hidden_launcher_startup_resolved, config))
     if _mutex_handle is None:
-        logger.info("Another Fun Time instance is already running; exiting")
-        tell_the_hidden_launcher_startup_resolved(config)
-        show_already_running_message("Another copy of Fun Time is already running.")
         return 1
 
+    startup = watch_the_startup(logger.error)
     logger.info("Loaded config from %s", config.config_path)
     keep_the_transition_screen(state_dir)
     ensure_runtime_files(config)
@@ -230,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         logger.info("Config validation succeeded")
         return 0
 
-    if no_origenerator_set_up(config, log=logger.error):
+    if no_origenerator_set_up(config, log=logger.error, before_saying=startup.reached):
         tell_the_hidden_launcher_startup_resolved(config)
         return 1
 
@@ -241,6 +242,7 @@ def main(argv: list[str] | None = None) -> int:
             state_dir, show_overlays=env.show_overlays,
             sibling_checkouts=config.paths.sibling_checkouts_path, cancelable=not args.no_cancel,
         )
+    startup.reached()
     try:
         if config.config_path == DEFAULT_CONFIG_PATH:
             stamp_the_users_pin_outside_every_checkout()

@@ -111,8 +111,7 @@ from fun_time.session_handoff import (
 )
 from fun_time.shared_state import BridgeState, shared_state_path
 from fun_time.single_instance import (
-    claim_the_session,
-    show_already_running_message,
+    claim_the_session_or_end_the_other,
     the_one_sessions_mutex,
 )
 from fun_time.startup_steps import timed_step
@@ -708,13 +707,10 @@ def main(argv: list[str] | None = None) -> int:
     config = apply_this_checkouts_overrides(load_config(args.config), integration=env.integration)
     set_up_logging(config)
 
-    _mutex_handle = claim_the_session(the_one_sessions_mutex(config))
+    _mutex_handle = claim_the_session_or_end_the_other(
+        the_one_sessions_mutex(config), "Another copy of Fun Time (desktop or VR) is already running.", log=logger.info,
+        before_asking=partial(tell_the_hidden_launcher_startup_resolved, config, VR_STARTUP_MARKER_NAME))
     if _mutex_handle is None:
-        logger.info("Another Fun Time session (desktop or VR) is already running; exiting")
-        tell_the_hidden_launcher_startup_resolved(config, VR_STARTUP_MARKER_NAME)
-        show_already_running_message(
-            "Another copy of Fun Time (desktop or VR) is already running."
-        )
         return 1
 
     logger.info("Loaded config from %s", config.config_path)

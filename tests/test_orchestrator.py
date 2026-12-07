@@ -56,7 +56,8 @@ def _a_launch_with_the_machine_held_off(**overrides):
     steps_that_run_for_real_unless_held_here = {
         "configure_logging": MagicMock(return_value=MagicMock()),
         "install_exception_logging": MagicMock(),
-        "claim_the_session": MagicMock(return_value=42),
+        "claim_the_session_or_end_the_other": MagicMock(return_value=42),
+        "watch_the_startup": MagicMock(),
         "ensure_runtime_files": MagicMock(),
         "validate_programs": MagicMock(),
         "bring_up_pcloud": MagicMock(return_value=True),
@@ -672,16 +673,59 @@ class TestMainStampsOnlyTheMachinesOwnShortcut:
 
 class TestOrchestratorSingleInstance:
     def test_a_second_launch_raises_no_loading_screen_over_its_already_running_message(self, cfg_path: Path):
-        show_msg = MagicMock()
-        with _a_launch_with_the_machine_held_off(claim_the_session=MagicMock(return_value=None),
-                       show_already_running_message=show_msg) as launch:
+        claim = MagicMock(return_value=None)
+        with _a_launch_with_the_machine_held_off(claim_the_session_or_end_the_other=claim) as launch:
             result = main(["--config", str(cfg_path)])
 
         assert result == 1
-        show_msg.assert_called_once()
-        assert "already running" in show_msg.call_args[0][0]
+        mutex, said = claim.call_args.args
+        assert (mutex, said) == (orchestrator.the_one_sessions_mutex(load_config(cfg_path)),
+                                 "Another copy of Fun Time is already running.")
         launch.run_windows_bridge.assert_not_called()
         launch.open_the_loading_screen.assert_not_called()
+        launch.watch_the_startup.assert_not_called()
+
+    def test_the_hidden_launcher_is_told_before_the_question_goes_up(self, cfg_path: Path):
+        def ask_after_the_launcher_is_told(_mutex, _said, *, log, before_asking):
+            before_asking()
+
+        with _a_launch_with_the_machine_held_off(
+                claim_the_session_or_end_the_other=ask_after_the_launcher_is_told):
+            main(["--config", str(cfg_path)])
+
+        assert startup_marker_path(load_config(cfg_path)).is_file()
+
+
+class TestTheStartupWatch:
+    def _steps(self, cfg_path: Path, steps: list[str], **overrides) -> list[str]:
+        watch = MagicMock()
+        watch.reached.side_effect = lambda: steps.append("reached")
+        loading_screen = _a_loading_screen()
+        held = {
+            "claim_the_session_or_end_the_other": MagicMock(
+                side_effect=lambda *_a, **_k: steps.append("claimed") or 42),
+            "watch_the_startup": MagicMock(side_effect=lambda _log: steps.append("watched") or watch),
+            "open_the_loading_screen": MagicMock(
+                side_effect=lambda *_a, **_k: steps.append("loading screen") or loading_screen),
+            "engine_missing_abort": MagicMock(side_effect=lambda *_a, **_k: steps.append("engine") or False),
+            **overrides,
+        }
+        with _a_launch_with_the_machine_held_off(**held):
+            main(["--config", str(cfg_path)])
+        return steps
+
+    def test_the_watch_runs_from_the_claim_until_the_loading_screen_is_up(self, cfg_path: Path):
+        assert self._steps(cfg_path, []) == ["claimed", "watched", "loading screen", "reached", "engine"]
+
+    def test_the_watch_never_closes_fun_time_under_the_no_origenerator_message(self, cfg_factory):
+        config_path = cfg_factory({"paths": {"origenerator_dir": ""}})
+        steps: list[str] = []
+        said = MagicMock(side_effect=lambda _why: steps.append("said"))
+
+        self._steps(config_path, steps, no_origenerator_set_up=no_origenerator_set_up, show_fun_time_error=said,
+                    apply_this_checkouts_overrides=lambda config, **_: config)
+
+        assert steps == ["claimed", "watched", "reached", "said"]
 
 
 class TestTheLoadingScreenGoesUpFirst:
@@ -783,15 +827,6 @@ class TestStartupMarker:
             result = main(["--config", str(cfg_path)])
 
         assert result == 0
-        assert startup_marker_path(load_config(cfg_path)).is_file()
-
-    def test_the_launcher_adds_no_failure_dialog_over_the_already_running_message(
-            self, cfg_path: Path):
-        with _a_launch_with_the_machine_held_off(claim_the_session=MagicMock(return_value=None),
-                       show_already_running_message=MagicMock()):
-            result = main(["--config", str(cfg_path)])
-
-        assert result == 1
         assert startup_marker_path(load_config(cfg_path)).is_file()
 
     def test_validation_failure_leaves_no_marker(self, cfg_path: Path):
