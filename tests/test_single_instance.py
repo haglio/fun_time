@@ -5,17 +5,18 @@ import threading
 from pathlib import Path
 from uuid import uuid4
 
-from shared_ui.alert import Level
 from shared_ui.preview import Preview
-from shared_ui.testing import alert_shown
+from shared_ui.second_copy import END_OTHER_AND_RETRY
+from shared_ui.testing import asked_to_end_the_other_copy
 
 from fun_time import preview_marker, single_instance
 from fun_time.project_paths import PROJECT_ICON
 from fun_time.single_instance import (
     MUTEX_ORCHESTRATOR,
     claim_the_session,
+    claim_the_session_or_end_the_other,
+    end_the_other_copy_if_asked,
     let_the_session_go,
-    show_already_running_message,
 )
 from tests.mutex_handles import (
     a_handle_windows_keeps_the_name_alive_for,
@@ -124,19 +125,47 @@ def test_the_mutex_name_is_the_one_every_running_session_was_started_under():
     assert MUTEX_ORCHESTRATOR == "Global\\FunTime.Orchestrator"
 
 
-class TestShowAlreadyRunningMessage:
-    def test_it_is_the_familys_yellow_triangle_window_under_fun_times_icon(self):
-        with alert_shown() as show_alert:
-            show_already_running_message("Test text", "Test Title")
+class TestEndingTheOtherCopy:
+    def test_it_asks_in_the_familys_yellow_triangle_window_under_fun_times_icon(self):
+        with asked_to_end_the_other_copy(return_value=False) as asked:
+            claimed = end_the_other_copy_if_asked(rf"Local\FunTimeTest.{uuid4().hex}", "Some message")
 
-        (title, text), how = show_alert.call_args
-        assert (title, text, how["level"], how["icon"]) == ("Test Title", "Test text", Level.WARNING, PROJECT_ICON)
+        (title, text), how = asked.call_args
+        assert (title, text, how["action"], how["icon"]) == ("Fun Time", "Some message", END_OTHER_AND_RETRY,
+                                                             PROJECT_ICON)
+        assert claimed is None
 
-    def test_default_title(self):
-        with alert_shown() as show_alert:
-            show_already_running_message("Some message")
+    def test_a_session_alone_is_never_asked(self):
+        asked, before = [], []
 
-        assert show_alert.call_args.args[0] == "Fun Time"
+        claimed = claim_the_session_or_end_the_other("the name", "Some message", log=lambda _said: None,
+                                                     before_asking=lambda: before.append(True),
+                                                     claim=lambda _name: 42,
+                                                     ask=lambda *question: asked.append(question))
+
+        assert (claimed, asked, before) == (42, [], [])
+
+    def test_a_second_copy_lets_the_launcher_go_then_asks_with_its_own_words(self):
+        steps = []
+
+        claimed = claim_the_session_or_end_the_other(
+            "the name", "Some message", log=steps.append,
+            before_asking=lambda: steps.append("launcher told"), claim=lambda _name: None,
+            ask=lambda name, said: steps.append((name, said)) or 7)
+
+        assert claimed == 7
+        assert steps == ["Another copy of Fun Time is already running", "launcher told", ("the name", "Some message"),
+                         "Ended the other copy of Fun Time; starting in its place"]
+
+    def test_a_second_copy_told_to_leave_the_other_running_says_so_and_claims_nothing(self):
+        logged = []
+
+        claimed = claim_the_session_or_end_the_other("the name", "Some message", log=logged.append,
+                                                     before_asking=lambda: None, claim=lambda _name: None,
+                                                     ask=lambda _name, _said: None)
+
+        assert claimed is None
+        assert logged[-1] == "Left the other copy of Fun Time running; exiting"
 
     def test_asking_whether_it_is_alone_does_not_drag_in_qt(self):
         module = ast.parse(Path(single_instance.__file__).read_text(encoding="utf-8"))
@@ -151,12 +180,12 @@ class TestShowAlreadyRunningMessage:
         assert not [name for name in at_the_top if name and name.startswith("shared_ui")]
 
 
-def test_a_branch_sessions_already_running_message_is_marked_as_the_preview(monkeypatch, tmp_path):
+def test_a_branch_sessions_question_is_marked_as_the_preview(monkeypatch, tmp_path):
     monkeypatch.setenv(preview_marker.FLAG, "1")
     monkeypatch.setattr(preview_marker, "preview_of", lambda checkout: Preview(feature="the new crossing"))
     monkeypatch.setattr(preview_marker, "INKED_ICON_FOLDER", tmp_path)
-    with alert_shown() as show_alert:
-        show_already_running_message("Some message")
+    with asked_to_end_the_other_copy(return_value=False) as asked:
+        end_the_other_copy_if_asked(rf"Local\FunTimeTest.{uuid4().hex}", "Some message")
 
-    assert show_alert.call_args.args[0] == "Fun Time \u2014 preview of the new crossing"
-    assert show_alert.call_args.kwargs["icon"].parent == tmp_path
+    assert asked.call_args.args[0] == "Fun Time — preview of the new crossing"
+    assert asked.call_args.kwargs["icon"].parent == tmp_path

@@ -161,9 +161,9 @@ everything a session touches is one-per-machine — the AHK hotkey shell is
 `#SingleInstance Force`, the UDP endpoints and the loopback port are fixed, and
 there is one microphone, one broker and one set of monitors — so the generated
 config carries the live session's `instance_id` and both take the same
-single-instance mutex. Whichever starts second is turned away with the usual
-"already running" message, including the taskbar icon while a branch session is
-up. Quit with `Ctrl+Alt+Q` and launch normally again afterwards.
+single-instance mutex. Whichever starts second shows the usual "already
+running" message, whose End other and retry ends the first and opens the second
+in its place. Quit with `Ctrl+Alt+Q` and launch normally again afterwards.
 
 What the branch session keeps to itself is `state/`, inside the worktree — its
 command files, playlists, logs, thumbnails and resume point. Everything else is
