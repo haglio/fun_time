@@ -937,6 +937,7 @@ def _remove_each(roots) -> list[tuple[Path, OSError]]:
 # pytest's own per-test timeout -- and that timeout runs on a thread, which
 # cannot interrupt a blocked read.
 PROBE_BUDGET_S = 90.0
+COPY_BUDGET_S = 60.0
 
 
 def library_videos(roots) -> list[Path]:
@@ -991,24 +992,33 @@ def one_video_per_video(videos, version_index) -> list[Path]:
 def readable_at_speed(path, *, budget_s: float = 2.0, size: int = 16 << 20, read=None,
                       now: Callable[[], float] = run_clock.now) -> bool:
     read = _read_head if read is None else read
+    try:
+        return finished_within(lambda: read(path, size), budget_s, now=now)
+    except OSError:
+        return False
+
+
+def finished_within(work: Callable[[], object], budget_s: float, *,
+                    now: Callable[[], float] = run_clock.now) -> bool:
     budget = Budget(budget_s, now=now)
     finished = threading.Event()
-    arrived = []
+    raised: list[BaseException] = []
 
-    def read_however_long_the_drive_takes() -> None:
+    def work_however_long_the_drive_takes() -> None:
         try:
-            read(path, size)
-            arrived.append(path)
-        except OSError:
-            pass
+            work()
+        except BaseException as error:
+            raised.append(error)
         finally:
             finished.set()
 
-    threading.Thread(target=read_however_long_the_drive_takes, daemon=True).start()
+    threading.Thread(target=work_however_long_the_drive_takes, daemon=True).start()
     while not finished.wait(min(0.1, budget.left())):
         if budget.expired():
             return False
-    return bool(arrived)
+    if raised:
+        raise raised[0]
+    return True
 
 
 def _read_head(path, size: int) -> None:
@@ -1070,11 +1080,14 @@ def _link_sample_files(source_dirs: tuple[Path, ...], dest_dir: Path, *, count: 
     return [dest_dir / candidate.name for candidate in chosen]
 
 
-def _safe_link(src: Path, dest: Path) -> None:
+def _safe_link(src: Path, dest: Path, *, copy=shutil.copy2, budget_s: float = COPY_BUDGET_S,
+               now: Callable[[], float] = run_clock.now) -> None:
     try:
         os.link(src, dest)
     except OSError:
-        shutil.copy2(src, dest)
+        if not finished_within(lambda: copy(src, dest), budget_s, now=now):
+            pytest.fail(f"copying a sample video out of the library took over {budget_s:g}s "
+                        "-- the drive is not serving it, so the session this run builds would have nothing to play")
 
 
 def window_is_quiet(frame_ms, *, budget_ms: float) -> bool:

@@ -881,6 +881,22 @@ def test_a_read_still_going_when_its_budget_runs_out_is_not_at_speed():
         released.set()
 
 
+def test_a_copy_still_going_when_its_budget_runs_out_fails_the_setup_with_a_message(tmp_path):
+    clock = SleepDrivenClock()
+    released = threading.Event()
+
+    def cold(src, dest):
+        clock.sleep(0.5)
+        released.wait()
+
+    try:
+        with pytest.raises(pytest.fail.Exception, match="copying a sample video out of the library took"):
+            integration_support._safe_link(tmp_path / "cold.mp4", tmp_path / "room" / "cold.mp4",
+                                           copy=cold, budget_s=0.05, now=clock.monotonic)
+    finally:
+        released.set()
+
+
 def test_a_sample_skips_the_videos_the_drive_cannot_serve_at_speed(monkeypatch, capsys):
     monkeypatch.setenv("FUN_TIME_INTEGRATION_SEED", "7")
 
