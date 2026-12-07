@@ -298,7 +298,7 @@ def run_where_nothing_is_focused(argv: list[str], timeout_seconds: float = 20.0)
         _user32.CloseDesktop(hdesk)
 
 
-RUN_CEILING_S = 45 * 60
+ONE_TEST_CEILING_S = 20 * 60
 
 # What such a run exits with.  pytest's own codes stop at 5, so this cannot be
 # read as a test result.
@@ -319,10 +319,13 @@ def _the_runs_own_time(job: JobObject) -> Iterator[None]:
 
 def _wait_for_the_run(process: int, ceiling_s: float, pulse: PulseWatch | None = None) -> int:
     stopped = pulse.has_stopped if pulse else lambda: False
-    if (code := _exit_code_within(process, ceiling_s, stopped)) is None:
-        why = (f"pytest stopped running any Python during {pulse.last_test() or 'its startup'}, where no "
+    moved_on = pulse.moved_on if pulse else lambda: False
+    if (code := _exit_code_within(process, ceiling_s, stopped, moved_on)) is None:
+        where = pulse.last_test() if pulse else ""
+        why = (f"pytest stopped running any Python during {where or 'its startup'}, where no "
                "test's own time limit can reach it" if stopped() else
-               f"the run went {ceiling_s / 60:g} minutes it could have run without finishing")
+               f"the run went {ceiling_s / 60:g} minutes it could have run without getting past "
+               f"{where or 'its startup'}")
         print(f"[hidden-desktop] {why}, so it is being ended here; the job object takes its "
               "children with it and the queue moves again", file=sys.stderr, flush=True)
         return WEDGED_EXIT_CODE
@@ -333,10 +336,15 @@ def _wait_for_the_run(process: int, ceiling_s: float, pulse: PulseWatch | None =
     return code
 
 
-def _exit_code_within(process: int, seconds: float, stopped: Callable[[], bool] = lambda: False) -> int | None:
+def _exit_code_within(process: int, seconds: float, stopped: Callable[[], bool] = lambda: False,
+                      moved_on: Callable[[], bool] = lambda: False) -> int | None:
     budget = Budget(seconds)
     while (code := _exit_code(process)) == STILL_ACTIVE:
-        if budget.expired() or stopped():
+        if stopped():
+            return None
+        if moved_on():
+            budget = Budget(seconds)
+        if budget.expired():
             return None
         _kernel32.WaitForSingleObject(process, _POLL_MS)
     return code
@@ -381,7 +389,7 @@ def run_on_hidden_desktop(extra_args: list[str]) -> int:
     if extra_args[:1] == [CHANGED_FLAG]:
         return _run_what_this_change_needs(_base_of(extra_args))
     with _a_place_in_line(short=_is_short(extra_args), what=extra_args) as visit:
-        return visit.ended_with(_run_the_suite(build_run_argv(extra_args), sys.executable, RUN_CEILING_S))
+        return visit.ended_with(_run_the_suite(build_run_argv(extra_args), sys.executable, ONE_TEST_CEILING_S))
 
 
 def what_this_change_needs(base: str) -> Picked:
@@ -397,7 +405,7 @@ def _run_what_this_change_needs(base: str) -> int:
     files = [] if picked.everything else sorted(picked.files)
     with _a_place_in_line(short=bool(files), what=[CHANGED_FLAG, *files]) as visit:
         return visit.ended_with(_run_the_suite(build_run_argv([*files, STOP_AT_THE_FIRST_FAILURE]),
-                                               sys.executable, RUN_CEILING_S))
+                                               sys.executable, ONE_TEST_CEILING_S))
 
 
 def _is_short(extra_args: list[str]) -> bool:
@@ -465,7 +473,7 @@ def _run_each_changed_file_whole(base: str) -> int:
           f"once: {', '.join(files)}", file=sys.stderr, flush=True)
     with _a_place_in_line(short=True, what=[REPEAT_CHANGED_FLAG, base]) as visit:
         return visit.ended_with(_run_the_suite(build_run_argv([*files, STOP_AT_THE_FIRST_FAILURE]),
-                                               sys.executable, RUN_CEILING_S))
+                                               sys.executable, ONE_TEST_CEILING_S))
 
 
 def files_with_a_changed_test(base: str, root: Path) -> list[str]:
