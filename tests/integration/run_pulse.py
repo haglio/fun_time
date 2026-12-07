@@ -51,6 +51,7 @@ class PulseWatch:
         self._stopped_after_s = stopped_after_s
         self._last: str | None = None
         self._budget: Budget | None = None
+        self._moved_on = False
 
     def has_stopped(self) -> bool:
         try:
@@ -58,9 +59,19 @@ class PulseWatch:
         except OSError:
             beat = None
         if beat != self._last:
+            if beat is not None and _test_of(beat) != self.last_test():
+                self._moved_on = True
             self._last = beat
             self._budget = None if beat is None else Budget(self._stopped_after_s)
         return self._budget is not None and self._budget.expired()
 
+    def moved_on(self) -> bool:
+        moved_on, self._moved_on = self._moved_on, False
+        return moved_on
+
     def last_test(self) -> str:
-        return (self._last or "").partition("\n")[2]
+        return _test_of(self._last or "")
+
+
+def _test_of(beat: str) -> str:
+    return beat.partition("\n")[2]

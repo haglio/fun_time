@@ -33,6 +33,7 @@ from tests.child_reports import (
     running,
 )
 from tests.git_repo import git
+from tests.integration import conftest as integration_conftest
 from tests.integration import hidden_desktop, run_clock
 from tests.integration.coverage_map import Picked
 from tests.integration.hidden_desktop import (
@@ -544,8 +545,10 @@ def test_the_runner_counts_the_runs_job_as_the_run_and_everything_else_as_other_
     assert run_clock.now() == pytest.approx(run_clock.WALL.seconds(), abs=1.0)
 
 
-def test_the_ceiling_leaves_a_green_suite_room_to_finish():
-    assert hidden_desktop.RUN_CEILING_S >= 30 * 60
+def test_a_test_past_its_own_time_limit_is_stopped_by_it_long_before_the_runs_ceiling():
+    stopped_by_its_own_limit_within_s = _per_test_limit_s() + integration_conftest.SECONDS_A_STOPPED_TEST_HAS_TO_END
+
+    assert 2 * stopped_by_its_own_limit_within_s < hidden_desktop.ONE_TEST_CEILING_S
 
 
 def _python(*python_args: str) -> list[str]:
@@ -577,7 +580,7 @@ def test_the_process_a_run_waits_on_is_the_interpreter_itself_running_in_this_ve
              ".write_text(json.dumps([os.getpid(), sys.prefix]))")
     with _launches_recorded() as launched:
         assert hidden_desktop._run_the_suite(_python("-c", probe), sys.executable,
-                                             hidden_desktop.RUN_CEILING_S) == 0
+                                             hidden_desktop.ONE_TEST_CEILING_S) == 0
 
     assert json.loads(report.read_text()) == [launched[0], sys.prefix]
 
@@ -663,7 +666,7 @@ def test_a_run_ends_on_the_code_pytest_decided_though_windows_never_finishes_tak
     ended: list[int] = []
     with _launches_recorded():
         run = threading.Thread(target=lambda: ended.append(hidden_desktop._run_the_suite(
-            _python(str(stand_in)), sys.executable, hidden_desktop.RUN_CEILING_S)), daemon=True)
+            _python(str(stand_in)), sys.executable, hidden_desktop.ONE_TEST_CEILING_S)), daemon=True)
         run.start()
         try:
             with _held_in_its_exit_as_a_stuck_driver_holds_one(pid_written_to(pid_file), release):
@@ -891,6 +894,38 @@ def test_a_run_stuck_in_native_code_holding_pythons_lock_is_ended_long_before_it
     assert "the_stuck_test" in capsys.readouterr().err
 
 
+def _a_run_that_goes_on_to(tests: list[str], pulse: Path, made_up_time: list[float], seconds_each: float):
+    still_to_start = iter(tests)
+
+    def one_poll(_process):
+        made_up_time[0] += seconds_each
+        if (test := next(still_to_start, None)) is None:
+            return 0
+        pulse.write_text(f"{made_up_time[0]}\n{test}", encoding="utf-8")
+        return hidden_desktop.STILL_ACTIVE
+
+    return patch.object(hidden_desktop, "_exit_code", one_poll)
+
+
+def test_a_run_that_keeps_starting_tests_runs_on_past_the_ceiling_to_its_end(tmp_path, made_up_time):
+    pulse = tmp_path / "pulse"
+    with _a_run_that_goes_on_to([f"test_{n}" for n in range(10)], pulse, made_up_time, seconds_each=60), \
+         patch.object(hidden_desktop, "_kernel32") as kernel32:
+        kernel32.WaitForSingleObject.return_value = 0
+        assert hidden_desktop._wait_for_the_run(object(), ceiling_s=180, pulse=PulseWatch(pulse)) == 0
+
+
+def test_a_run_held_on_one_test_past_the_ceiling_is_ended_naming_that_test(tmp_path, made_up_time, capsys):
+    pulse = tmp_path / "pulse"
+    with _a_run_that_goes_on_to(["test_one", "test_two", *["test_held"] * 10], pulse, made_up_time,
+                                seconds_each=60), \
+         patch.object(hidden_desktop, "_kernel32"):
+        code = hidden_desktop._wait_for_the_run(object(), ceiling_s=180, pulse=PulseWatch(pulse))
+
+    assert code == hidden_desktop.WEDGED_EXIT_CODE
+    assert "test_held" in capsys.readouterr().err
+
+
 def test_a_pulse_names_a_test_before_the_test_can_stop_it(tmp_path):
     path = tmp_path / "pulse"
     pulse = Pulse(path, every_s=3600)
@@ -902,10 +937,12 @@ def test_a_pulse_names_a_test_before_the_test_can_stop_it(tmp_path):
         pulse.stop()
 
 
-def test_a_test_that_lets_go_in_time_meets_its_own_clock_before_the_pulse_is_called_stopped():
-    per_test_limit = re.search(r"--timeout=(\d+)", (_repo_root() / "pyproject.toml").read_text(encoding="utf-8"))
+def _per_test_limit_s() -> int:
+    return int(re.search(r"--timeout=(\d+)", (_repo_root() / "pyproject.toml").read_text(encoding="utf-8"))[1])
 
-    assert int(per_test_limit[1]) < hidden_desktop.STOPPED_AFTER_S
+
+def test_a_test_that_lets_go_in_time_meets_its_own_clock_before_the_pulse_is_called_stopped():
+    assert _per_test_limit_s() < hidden_desktop.STOPPED_AFTER_S
 
 
 @pytest.mark.parametrize(("args", "base"), [
