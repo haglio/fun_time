@@ -937,17 +937,30 @@ def _remove_each(roots) -> list[tuple[Path, OSError]]:
 # pytest's own per-test timeout -- and that timeout runs on a thread, which
 # cannot interrupt a blocked read.
 PROBE_BUDGET_S = 90.0
-COPY_BUDGET_S = 60.0
+LIBRARY_BUDGET_S = 60.0
 
 
-def library_videos(roots) -> list[Path]:
-    return [
-        Path(dirpath) / name
-        for root in roots
-        for dirpath, _dirs, filenames in os.walk(root)
-        for name in filenames
-        if Path(name).suffix.lower() in SUPPORTED_VIDEO_EXTS
-    ]
+def library_videos(roots, *, walk=os.walk, budget_s: float = LIBRARY_BUDGET_S,
+                   now: Callable[[], float] = run_clock.now) -> list[Path]:
+    listed: list[Path] = []
+
+    def list_however_long_the_drive_takes() -> None:
+        listed.extend(
+            Path(dirpath) / name
+            for root in roots
+            for dirpath, _dirs, filenames in walk(root)
+            for name in filenames
+            if Path(name).suffix.lower() in SUPPORTED_VIDEO_EXTS
+        )
+
+    if not finished_within(list_however_long_the_drive_takes, budget_s, now=now):
+        _the_drive_did_not_answer("listing the library's videos", budget_s)
+    return listed
+
+
+def _the_drive_did_not_answer(doing: str, budget_s: float) -> None:
+    pytest.fail(f"{doing} took over {budget_s:g}s -- the drive the library is on is not answering, "
+                "so the session this run builds would have nothing to play")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1080,14 +1093,13 @@ def _link_sample_files(source_dirs: tuple[Path, ...], dest_dir: Path, *, count: 
     return [dest_dir / candidate.name for candidate in chosen]
 
 
-def _safe_link(src: Path, dest: Path, *, copy=shutil.copy2, budget_s: float = COPY_BUDGET_S,
+def _safe_link(src: Path, dest: Path, *, copy=shutil.copy2, budget_s: float = LIBRARY_BUDGET_S,
                now: Callable[[], float] = run_clock.now) -> None:
     try:
         os.link(src, dest)
     except OSError:
         if not finished_within(lambda: copy(src, dest), budget_s, now=now):
-            pytest.fail(f"copying a sample video out of the library took over {budget_s:g}s "
-                        "-- the drive is not serving it, so the session this run builds would have nothing to play")
+            _the_drive_did_not_answer("copying a sample video out of the library", budget_s)
 
 
 def window_is_quiet(frame_ms, *, budget_ms: float) -> bool:
