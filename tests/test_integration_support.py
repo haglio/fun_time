@@ -897,6 +897,22 @@ def test_a_copy_still_going_when_its_budget_runs_out_fails_the_setup_with_a_mess
         released.set()
 
 
+def test_a_library_listing_still_going_when_its_budget_runs_out_fails_with_a_message():
+    clock = SleepDrivenClock()
+    released = threading.Event()
+
+    def cold(root):
+        clock.sleep(0.5)
+        released.wait()
+        return iter(())
+
+    try:
+        with pytest.raises(pytest.fail.Exception, match="listing the library's videos took"):
+            library_videos(["library"], walk=cold, budget_s=0.05, now=clock.monotonic)
+    finally:
+        released.set()
+
+
 def test_a_sample_skips_the_videos_the_drive_cannot_serve_at_speed(monkeypatch, capsys):
     monkeypatch.setenv("FUN_TIME_INTEGRATION_SEED", "7")
 
