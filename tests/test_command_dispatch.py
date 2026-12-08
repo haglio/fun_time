@@ -19,7 +19,6 @@ from funestra.modes import LengthMode, MainMode
 from funestra.playlist import PlaylistItem
 from shared_ui.message_shape import answering_his_command, answering_what_he_said
 
-from fun_time import genaumacher_save
 from fun_time.bridge_records import BridgeConfig, Op, WindowOp
 from fun_time.command_dispatch import dispatch_command
 from fun_time.command_value import parse_command, say_command
@@ -30,7 +29,6 @@ from fun_time.event_log import FAVORITE, MESSAGE, SOURCE_LANDSCAPE, SOURCE_MAIN,
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_status import GenauStatus
 from fun_time.gallery import Gallery, GalleryKeptOffTheLoop
-from fun_time.genaumacher_save import _genaumacher_project_dir
 from fun_time.hosted_contract import WhenSaid
 from fun_time.hosted_words import routes_to_origenerator
 from fun_time.main_list import MainListSettings
@@ -1770,10 +1768,10 @@ def test_the_ten_second_genaumacher_save_is_asked_for_not_run_on_the_tick(tmp_pa
     config = _make_config(tmp_path)
     state = _make_state(main_mode=MainMode.KINO)
 
-    with patch("fun_time.genaumacher_save.subprocess") as mock_subprocess:
+    with patch("fun_time.genaumacher_save.save_a_stroke") as save:
         new_state, ops = dispatch_command("genaumacher_save", state, config)
 
-    mock_subprocess.run.assert_not_called()
+    save.assert_not_called()
     assert new_state == state
     assert ops == [WindowOp(op="save_clip")]
 
@@ -1785,28 +1783,6 @@ def test_genaumacher_save_is_ignored_in_genau_mode(tmp_path: Path):
     _new_state, ops = dispatch_command("genaumacher_save", state, config)
 
     assert ops == [WindowOp(op=Op.IGNORED, key="in Genau mode")]
-
-
-def test_the_genaumacher_sibling_is_found_beside_the_primary_not_beside_a_worktree():
-    _genaumacher_project_dir.cache_clear()
-    try:
-        resolved = _genaumacher_project_dir()
-    finally:
-        _genaumacher_project_dir.cache_clear()
-
-    assert resolved.name == "genaumacher"
-    assert "worktrees" not in resolved.parts
-
-
-def test_the_genaumacher_sibling_falls_back_to_this_checkout_without_git(tmp_path):
-    genaumacher_save._genaumacher_project_dir.cache_clear()
-    try:
-        with patch("fun_time.config.PROJECT_DIR", tmp_path / "fun_time"):
-            resolved = genaumacher_save._genaumacher_project_dir()
-    finally:
-        genaumacher_save._genaumacher_project_dir.cache_clear()
-
-    assert resolved == tmp_path / "genaumacher"
 
 
 class _BuildsRecorded:

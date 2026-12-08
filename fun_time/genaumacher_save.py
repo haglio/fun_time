@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-import functools
 import logging
-import subprocess
-import sys
-from pathlib import Path
 
-from app_support.subprocess_utils import hidden_subprocess_kwargs
+from funestra.genaumacher_save import LOGGED_ALREADY_WITH_NOTHING_TO_FLASH, save_a_stroke
 
 from .bridge_records import BridgeConfig
 from .event_log import SOURCE_MAIN, flash_message
@@ -14,66 +10,10 @@ from .funestra_status import read_main_funestra_status
 
 logger = logging.getLogger(__name__)
 
-A_SAVE_IN_GENAUMACHERS_VENV_TAKES_UP_TO_S = 10
-
-
-@functools.lru_cache(maxsize=1)
-def _genaumacher_project_dir() -> Path:
-    from .branch_session import primary_checkout  # noqa: PLC0415 (no launcher import here)
-
-    return primary_checkout().parent / "genaumacher"
-
-
-def _genaumacher_python() -> str:
-    genaumacher_python = _genaumacher_project_dir() / ".venv" / "Scripts" / "python.exe"
-    if genaumacher_python.is_file():
-        return str(genaumacher_python)
-    return sys.executable
-
-
-def _what_the_main_funestra_holds(config: BridgeConfig) -> tuple[str, list[str]]:
-    status = read_main_funestra_status(config.main_funestra.status_file)
-    if status.snippet_bounds is None:
-        return status.video, ["--time", str(status.position_ms / 1000)]
-    in_ms, out_ms = status.snippet_bounds
-    return status.video, ["--time", str(in_ms / 1000), "--seconds", str((out_ms - in_ms) / 1000)]
-
-
-LOGGED_ALREADY_WITH_NOTHING_TO_FLASH = ""
-_GENAUMACHERS_OWN_FAILURES = (OSError, subprocess.SubprocessError)
-_LEVEL_OF_A_FAILED_SAVES_ONLY_WORD = logging.ERROR
-
 
 def save_clip_session(config: BridgeConfig) -> str:
-    video_path, where_in_it = _what_the_main_funestra_holds(config)
-    if not video_path:
-        logger.warning("genaumacher_save: no video playing on the Main Funestra")
-        return LOGGED_ALREADY_WITH_NOTHING_TO_FLASH
-    try:
-        result = subprocess.run(
-            [
-                _genaumacher_python(), "-m", "genaumacher.create_session",
-                "--video", video_path,
-                *where_in_it,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=A_SAVE_IN_GENAUMACHERS_VENV_TAKES_UP_TO_S,
-            cwd=str(_genaumacher_project_dir()),
-            check=False,
-            **hidden_subprocess_kwargs(),
-        )
-        if result.returncode == 0:
-            session_path = result.stdout.strip()
-            logger.info("genaumacher_save: %s", session_path)
-            name = Path(session_path).stem if session_path else "session"
-            return f"Genaumacher: {name}"
-        logger.log(_LEVEL_OF_A_FAILED_SAVES_ONLY_WORD,
-                   "genaumacher_save failed: %s", result.stderr.strip())
-        return LOGGED_ALREADY_WITH_NOTHING_TO_FLASH
-    except _GENAUMACHERS_OWN_FAILURES as exc:
-        logger.log(_LEVEL_OF_A_FAILED_SAVES_ONLY_WORD, "genaumacher_save error: %s", exc)
-        return LOGGED_ALREADY_WITH_NOTHING_TO_FLASH
+    status = read_main_funestra_status(config.main_funestra.status_file)
+    return save_a_stroke(status.video, status.position_ms, status.snippet_bounds)
 
 
 def save_and_say(config: BridgeConfig) -> None:
