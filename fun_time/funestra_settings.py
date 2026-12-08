@@ -22,9 +22,9 @@ from .shared_state import BridgeState
 HEADSET_LAYOUT_FILENAME = "vr_layout.json"
 
 
-def _the_headsets_layout(state_dir: Path) -> str | None:
+def headset_layout_at(path: Path) -> str | None:
     try:
-        reported = json.loads((Path(state_dir) / HEADSET_LAYOUT_FILENAME).read_text(encoding="utf-8"))
+        reported = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     return json.dumps(reported, separators=(",", ":")) if isinstance(reported, dict) else None
@@ -47,16 +47,7 @@ def reports_published_in(state_dir: Path, *, main_status_file: Path,
                     for funestra, status_file in satellite_status_files.items()},
         genau_drive=read_drive(Path(state_dir) / GENAU_DRIVE),
         genau=published_genau_status(Path(state_dir) / GENAU_STATUS),
-        headset_layout=_the_headsets_layout(state_dir))
-
-
-def read_funestra_reports(config) -> FunestraReports:
-    return replace(
-        reports_published_in(
-            config.state_dir, main_status_file=config.main_funestra.status_file,
-            satellite_status_files={funestra: satellite.status_file
-                                    for funestra, satellite in config.satellites.items()}),
-        genau_drive=config.genau_drive(), genau=config.published_genau_status())
+        headset_layout=headset_layout_at(Path(state_dir) / HEADSET_LAYOUT_FILENAME))
 
 
 def with_what_the_funestras_report(state: BridgeState, reports: FunestraReports) -> BridgeState:
@@ -82,17 +73,3 @@ def with_what_the_funestras_report(state: BridgeState, reports: FunestraReports)
     if reports.headset_layout is not None:
         state = replace(state, headset_layout=reports.headset_layout)
     return state
-
-
-RECORD_EVERY_S = 1.0
-
-
-class FunestraReporting:
-    def __init__(self) -> None:
-        self._last_recorded = float("-inf")
-
-    def recorded(self, state: BridgeState, config, *, now: float) -> BridgeState:
-        if now - self._last_recorded < RECORD_EVERY_S:
-            return state
-        self._last_recorded = now
-        return with_what_the_funestras_report(state, read_funestra_reports(config))

@@ -8,12 +8,15 @@ from fun_time.calls_in_turn import AtOnce
 from fun_time.dashboard_actions import ENTER_OMNIPAUSE
 from fun_time.dispatch_loop_setup import Publishing, SessionStart
 from fun_time.fun_time_windows import ChildPids, FunTimeWindows
+from fun_time.funestra_settings import FunestraReports
+from fun_time.funestra_status import MainFunestraStatus
 from fun_time.loop_followers import (
     ClicksIntoATextField,
     EachTick,
     Every,
     poll_dashboard_commands,
     the_followers,
+    with_what_the_funestras_said,
 )
 from fun_time.shared_state import BridgeState
 from fun_time.windows_bridge_dispatch_loop import DispatchLoopRunner
@@ -220,3 +223,24 @@ def test_the_loop_brings_genau_up_once_it_says_the_flick_the_gallery_asked_for_i
     status.write_text(f"locked=1\nflick={flick}\nwhole=1\n", encoding="utf-8")
     loop.tick()
     assert loop.answering.state.main_mode is MainMode.GENAU
+
+
+class _SaysOnce:
+    def __init__(self, reports: FunestraReports) -> None:
+        self._reports = reports
+        self._unheard = True
+
+    def reports_heard(self) -> bool:
+        heard, self._unheard = self._unheard, False
+        return heard
+
+    def reports(self) -> FunestraReports:
+        return self._reports
+
+
+def test_what_the_funestras_say_is_recorded_once_and_only_when_said():
+    news = _SaysOnce(FunestraReports(main=MainFunestraStatus(speed=1.5)))
+    recorded = with_what_the_funestras_said(BridgeState(), news)
+
+    assert (recorded.main_speed, with_what_the_funestras_said(BridgeState(), news),
+            with_what_the_funestras_said(BridgeState(), None)) == (1.5, BridgeState(), BridgeState())

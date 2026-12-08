@@ -15,7 +15,8 @@ from .crown import Seating
 from .dashboard_actions import ENTER_OMNIPAUSE
 from .dispatch_loop_setup import Publishing, SessionFiles
 from .funestra_messages import FunestraMessages
-from .funestra_settings import FunestraReporting
+from .funestra_news import FunestraNews
+from .funestra_settings import with_what_the_funestras_report
 from .hud_feed import HudFeed
 from .latest_arrivals import LatestArrivals
 from .lock import a_lock_holds
@@ -65,10 +66,15 @@ def give_core_its_place_if_owed(opening: OrigeneratorOpening,
         answering.window_work.core_has_its_place()
 
 
+def with_what_the_funestras_said(state: BridgeState, news: FunestraNews | None) -> BridgeState:
+    if news is None or not news.reports_heard():
+        return state
+    return with_what_the_funestras_report(state, news.reports())
+
+
 class WhatTheSessionRemembers:
     def __init__(self, opening: OrigeneratorOpening) -> None:
         self._opening = opening
-        self._reporting = FunestraReporting()
         self._shared: ReadWhenChanged[BridgeState | None] | None = None
 
     def tick(self, now: float, answering: CommandAnswering) -> None:
@@ -79,7 +85,7 @@ class WhatTheSessionRemembers:
             answering.state = shared
         answering.state = self._opening.app_as_it_is(answering.state)
         give_core_its_place_if_owed(self._opening, answering)
-        answering.state = self._reporting.recorded(answering.state, answering.config, now=now)
+        answering.state = with_what_the_funestras_said(answering.state, answering.config.news)
         if shared is not None and shared != answering.state:
             write_shared_state(answering.shared_state_file, answering.state)
 

@@ -52,6 +52,7 @@ from fun_time.fun_time_windows import (
     ChildPids,
     FunTimeWindows,
 )
+from fun_time.funestra_news import FunestraNews
 from fun_time.gallery import GalleryKeptOffTheLoop
 from fun_time.hosted_contract import SAID_AT_FIELD, WhenSaid
 from fun_time.hud_transport import HudPublisher
@@ -2525,9 +2526,15 @@ class TestTheRoomKeepsWhatItsFunestrasHold:
         state_file = tmp_path / "shared_state.ini"
         write_shared_state(state_file, BridgeState())
         runner = make_runner(tmp_path)
-        _publish_status(runner.answering.config.main_funestra.status_file, speed=1.5)
-
-        runner.tick()
+        config = runner.answering.config
+        said = threading.Event()
+        config.news = FunestraNews.of(config, on_read=said.set)
+        try:
+            _publish_status(config.main_funestra.status_file, speed=1.5)
+            said.wait()
+            runner.tick()
+        finally:
+            config.news.close()
 
         assert read_shared_state(state_file).main_speed == 1.5
 
@@ -2540,8 +2547,12 @@ class TestTheRoomKeepsWhatItsFunestrasHold:
                             runner.answering.config.portrait.status_file, runner.answering.config.landscape.status_file,
                             runner.answering.config.genau.status_file, runner.answering.config.genau_drive_file):
             status_file.write_text("", encoding="utf-8")
-
-        runner.tick()
+        config = runner.answering.config
+        config.news = FunestraNews.of(config)
+        try:
+            runner.tick()
+        finally:
+            config.news.close()
 
         assert remembered_values(read_shared_state(state_file)) == remembered_values(
             replace(remembered, origenerator_core_ready=False))

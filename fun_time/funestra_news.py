@@ -11,13 +11,14 @@ from funestra.osr2_visualizer import DriveHud, read_drive
 
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_handover import published_hud
+from .funestra_settings import HEADSET_LAYOUT_FILENAME, FunestraReports, headset_layout_at
 from .funestra_status import (
     GenauStatus,
     MainFunestraStatus,
     published_genau_status,
-    read_main_funestra_status,
+    published_main_funestra_status,
 )
-from .satellite_control import SatelliteStatus, read_satellite_status
+from .satellite_control import SatelliteStatus, published_satellite_status
 
 if TYPE_CHECKING:
     from funestra.satellite_hud import HudModel
@@ -41,7 +42,7 @@ def _taken(rang: threading.Event) -> bool:
 
 class _Hearing:
     def __init__(self, on_read: Callable[[], None]) -> None:
-        self._news = threading.Event()
+        self._ears = [threading.Event()]
         self._on_read = on_read
         self._files: list[PublishedFile | ListeningBell] = []
 
@@ -55,7 +56,8 @@ class _Hearing:
                 now_shown = shown(built[0].latest)
                 if now_shown != last_shown[0]:
                     last_shown[0] = now_shown
-                    self._news.set()
+                    for ear in self._ears:
+                        ear.set()
             self._on_read()
 
         published = PublishedFile(path, read, on_news=heard)
@@ -74,8 +76,14 @@ class _Hearing:
         self._files.append(ListeningBell(path, on_ring=heard))
         return rang
 
+    def ear(self) -> threading.Event:
+        ear = threading.Event()
+        ear.set()
+        self._ears.append(ear)
+        return ear
+
     def heard(self) -> bool:
-        return _taken(self._news)
+        return _taken(self._ears[0])
 
     def close(self) -> None:
         for published in self._files:
@@ -88,17 +96,22 @@ class FunestraNews:
                  satellite_status_files: Mapping[FunTimeFunestra, Path],
                  hosted_hud_files: Mapping[FunTimeFunestra, Path | None],
                  notice_files: Iterable[Path] = (),
+                 headset_layout_file: Path | None = None,
                  on_read: Callable[[], None] = lambda: None) -> None:
         self._hearing = _Hearing(on_read)
         hear = self._hearing.hear
         self._genau = hear(genau_status_file, published_genau_status, shown=_without_the_moment)
         self._drive = hear(genau_drive_file, read_drive)
-        self._main = hear(main_funestra_status_file, read_main_funestra_status,
+        self._main = hear(main_funestra_status_file, published_main_funestra_status,
                           shown=_without_the_moment)
-        self._satellites = {funestra: hear(path, read_satellite_status, shown=_without_the_moment)
+        self._satellites = {funestra: hear(path, published_satellite_status,
+                                           shown=_without_the_moment)
                             for funestra, path in satellite_status_files.items()}
         self._hosted = {funestra: hear(path, published_hud)
                         for funestra, path in hosted_hud_files.items() if path is not None}
+        self._layout = (None if headset_layout_file is None
+                        else hear(headset_layout_file, headset_layout_at))
+        self._reports = self._hearing.ear()
         self._notices = {Path(path): self._hearing.rings(Path(path)) for path in notice_files}
 
     @classmethod
@@ -113,6 +126,7 @@ class FunestraNews:
                                     for funestra in FunTimeFunestra.SATELLITES},
             hosted_hud_files={funestra: config.satellite(funestra).origenerator_hud_file
                               for funestra in FunTimeFunestra.SATELLITES},
+            headset_layout_file=config.state_dir / HEADSET_LAYOUT_FILENAME,
             notice_files=[path for channel in config.funestras.values()
                           for path in channel.notice_files])
 
@@ -126,10 +140,20 @@ class FunestraNews:
         return self._drive.latest
 
     def main_funestra_status(self) -> MainFunestraStatus:
-        return self._main.latest
+        return self._main.latest or MainFunestraStatus()
 
     def satellite_status(self, funestra: FunTimeFunestra) -> SatelliteStatus:
-        return self._satellites[funestra].latest
+        return self._satellites[funestra].latest or SatelliteStatus()
+
+    def reports(self) -> FunestraReports:
+        return FunestraReports(
+            main=self._main.latest,
+            satellites={funestra: heard.latest for funestra, heard in self._satellites.items()},
+            genau_drive=self._drive.latest, genau=self._genau.latest,
+            headset_layout=None if self._layout is None else self._layout.latest)
+
+    def reports_heard(self) -> bool:
+        return _taken(self._reports)
 
     def hosted_hud(self, funestra: FunTimeFunestra) -> HudModel | None:
         hosted = self._hosted.get(funestra)
