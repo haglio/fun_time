@@ -13,7 +13,7 @@ from tests.bridge_configs import made_up_bridge_config
 
 def make_sampler(tmp_path: Path) -> WatchSampler:
     config = made_up_bridge_config(tmp_path)
-    return WatchSampler(funestras=config.funestras, genau=config.genau,
+    return WatchSampler(funestras=config.funestras, genau_status=config.genau_status,
                         stats_file=tmp_path / "watch_stats.json")
 
 

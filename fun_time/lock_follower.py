@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 from funestra.modes import MainMode
 
 from .bridge_records import BridgeConfig
-from .funestra_status import read_genau_status, read_main_funestra_status
+from .funestra_status import read_main_funestra_status
 
 Holding = Callable[[], tuple[bool, str]]
 
@@ -16,7 +16,7 @@ def what_the_main_funestra_holds(config: BridgeConfig) -> dict[MainMode, Holding
         return status.locked, status.video
 
     def genau() -> tuple[bool, str]:
-        status = read_genau_status(config.genau.status_file)
+        status = config.genau_status()
         return status.locked, status.flick
 
     return {MainMode.KINO: kino, MainMode.GENAU: genau}

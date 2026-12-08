@@ -16,6 +16,7 @@ from functools import partial
 from pathlib import Path
 
 from app_support import copyable_alert
+from app_support.bell import ring as ring_the_bell
 from app_support.subprocess_utils import tie_to_this_process
 from app_support.threading_utils import start_daemon_thread, wait_until
 from app_support.win32 import process_started
@@ -28,7 +29,6 @@ from .append_only import append_line
 from .calls_in_turn import AtOnce
 from .checkout_overrides import sibling_checkouts_kwargs
 from .child_launch import no_child_log, no_console_window
-from .command_bell import ring as ring_the_bell
 from .config import load_config
 from .core_placeholder import NO_PLACEHOLDER, CorePlaceholder, stand_unseen_over
 from .crown import majority_now
@@ -62,7 +62,7 @@ from .funestra_deaths import (
     origenerator_never_came_up_message,
     part_closed_message,
 )
-from .funestra_status import origenerator_start_failure
+from .funestra_status import origenerator_start_failure, read_genau_status
 from .headset_power import put_the_headset_to_sleep
 from .hosted_contract import (
     ASKING_BUDGET_S,
@@ -618,7 +618,7 @@ def seat_the_secondary_monitor(manifest: LaunchManifest, hwnds_by_window: dict[s
     if state is None or rects is None:
         return
     most = majority_now(state, Path(manifest.commands.main_funestra_status_file),
-                        Path(manifest.commands.genau_status_file))
+                        lambda: read_genau_status(Path(manifest.commands.genau_status_file)))
     FunTimeWindows(pids=ChildPids(), hwnds_seen_while_visible=hwnds_by_window,
                    calls=AtOnce()).seat(rects(majority=most))
 

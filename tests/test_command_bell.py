@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import threading
-from pathlib import Path
 
-from fun_time.command_bell import CommandBell, bell_name, ring, wait_out_the_tick
+from app_support.bell import LISTENERS_PER_PATH, bell_name
+
+from fun_time.command_bell import wait_out_the_tick
 from tests.ahk_script import function_source, script_text
 
 
@@ -64,37 +65,18 @@ def test_a_loop_told_to_stop_waits_no_longer():
     assert bell.waits == []
 
 
-def test_every_writer_names_the_bell_the_same_way_whatever_its_slashes_and_case():
-    assert bell_name(Path("C:/Example/State/dashboard_cmd.txt")) == bell_name(
-        "c:\\example\\state\\DASHBOARD_CMD.TXT")
-    assert bell_name("C:/Example/State/dashboard_cmd.txt") == (
-        "Local\\FunTime_c__example_state_dashboard_cmd_txt")
-
-
-def test_a_ring_from_another_writer_wakes_the_bell(tmp_path):
-    cmd_file = tmp_path / "dashboard_cmd.txt"
-    bell = CommandBell(cmd_file)
-    try:
-        assert bell.wait(0) is False
-        assert ring(cmd_file) is True
-        assert bell.wait(None) is True
-        assert bell.wait(0) is False
-    finally:
-        bell.close()
-
-
-def test_a_ring_with_no_session_listening_does_nothing(tmp_path):
-    assert ring(tmp_path / "no_session_here.txt") is False
-
-
 def test_the_hotkey_script_rings_the_bell_by_the_same_name_after_each_command_it_writes():
     queued = function_source("QueueCommand")
     rings = function_source("RingTheCommandBell")
     names = function_source("BellNameOf")
 
     assert queued.rstrip("}").rstrip().endswith("RingTheCommandBell()")
-    assert "BellNameOf(DASHBOARD_CMD_FILE)" in rings
-    assert r'"Local\FunTime_" . RegExReplace(StrLower(path), "[^a-z0-9]", "_")' in names
+    assert "BellNameOf(DASHBOARD_CMD_FILE, A_Index - 1)" in rings
+    assert "loop LISTENERS_PER_PATH" in rings
+    assert f"LISTENERS_PER_PATH := {LISTENERS_PER_PATH}" in script_text()
+    assert r'"Local\Haglio_" . RegExReplace(StrLower(path), "[^a-z0-9]", "_")' in names
+    assert 'name . "_" . listener' in names
+    assert bell_name("C:/s/cmd.txt", 2).endswith("_2")
 
 
 def test_the_hotkey_script_waits_on_the_bell_for_its_own_commands():

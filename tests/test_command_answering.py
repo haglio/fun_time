@@ -4,12 +4,12 @@ import logging
 from unittest.mock import patch
 
 import pytest
+from app_support.bell import ListeningBell
 from shared_ui.message_shape import HEARD_MARK
 
 from fun_time import command_answering
 from fun_time.bridge_records import Op, WindowOp
 from fun_time.command_answering import AHK_PASSTHROUGH_OPS, LOOP_COMMANDS, OP_HANDLERS
-from fun_time.command_bell import CommandBell
 from fun_time.command_value import parse_command
 from fun_time.dashboard_bridge import DashboardSnapshotWriter
 from fun_time.dashboard_runtime import load_dashboard_snapshot, snapshot_in
@@ -216,7 +216,7 @@ def test_an_unknown_op_is_an_error_not_an_ahk_verb(tmp_path, caplog):
 
 def test_lifting_the_pause_off_the_keys_rings_the_hotkey_script_at_once(tmp_path):
     answering = made_up_answering(tmp_path)
-    bell = CommandBell(answering.ahk_cmd_file)
+    bell = ListeningBell(answering.ahk_cmd_file)
     try:
         answering.take(answering.state, [WindowOp(op=Op.UNSUSPEND_HOTKEYS)])
 

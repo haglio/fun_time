@@ -16,7 +16,6 @@ from .dashboard_actions import ENTER_OMNIPAUSE
 from .dispatch_loop_setup import Publishing, SessionFiles
 from .funestra_messages import FunestraMessages
 from .funestra_settings import FunestraReporting
-from .funestra_status import read_genau_status
 from .hud_feed import HudFeed
 from .latest_arrivals import LatestArrivals
 from .lock import a_lock_holds
@@ -135,7 +134,7 @@ class GenauWhenTheFlickIsWhole:
             return
         config = answering.config
         state, ops = genau_comes_up_once_the_flick_is_whole(
-            answering.state, config, read_genau_status(config.genau.status_file))
+            answering.state, config, config.genau_status())
         if state is not answering.state:
             answering.take(state, ops)
 
@@ -157,7 +156,7 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
     messages = FunestraMessages(config)
     seating = Seating(parts.publishing.secondary_rects,
                       main_funestra_status_file=config.main_funestra.status_file,
-                      genau_status_file=config.genau.status_file)
+                      genau_status=config.genau_status)
     satellite_speeds = SatelliteSpeeds(
         main_funestra=config.main_funestra, satellites=config.satellites.values())
     return (

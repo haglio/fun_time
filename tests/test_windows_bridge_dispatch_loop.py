@@ -1345,6 +1345,22 @@ class TestAClickIntoATextField:
         assert watch.stopped
 
 
+class TestGenausNews:
+    def test_genau_is_listened_to_for_as_long_as_the_loop_runs_and_no_longer(self, tmp_path):
+        heard_while_running = []
+
+        class Listens:
+            def tick(self, now, answering):
+                heard_while_running.append(answering.config.genau_news is not None)
+                runner.stop()
+
+        runner = make_runner(tmp_path, followers=lambda parts: (Listens(),))
+
+        runner.run()
+
+        assert (heard_while_running, runner.answering.config.genau_news) == ([True], None)
+
+
 class TestWhatArrivesInTheLibrary:
     def test_the_libraries_are_looked_at_from_a_thread_of_their_own_for_as_long_as_the_loop_runs(
             self, tmp_path):

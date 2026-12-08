@@ -36,7 +36,7 @@ from .bridge_records import (
 from .command_value import FUNESTRA_SOURCES, Command
 from .event_log import SOURCE_MAIN
 from .fun_time_funestras import FunTimeFunestra
-from .funestra_status import read_genau_status, read_main_funestra_status
+from .funestra_status import read_main_funestra_status
 from .hosted_contract import written_for_the_hosted_app
 from .lock import SENT_TO_TRASH, UNFAVORITED, unfavorited
 from .mode_plan import MAIN_GENAU_MODE, kino_shows
@@ -115,7 +115,7 @@ def _cmd_file_of_whatever_is_on_the_main_screen(state: BridgeState, config: Brid
 def _locked_as_whatever_is_on_the_main_screen_reports(state: BridgeState, config: BridgeConfig) -> bool:
     if kino_shows(state.main_mode):
         return read_main_funestra_status(config.main_funestra.status_file).locked
-    return read_genau_status(config.genau.status_file).locked
+    return config.genau_status().locked
 
 
 def _forward_to_whatever_is_on_the_main_funestra(

@@ -10,7 +10,6 @@ from funestra.his_command import tell_a_funestra
 from .bridge_records import BridgeConfig, Handler, Route, WindowOp
 from .command_value import Command
 from .event_log import SOURCE_MAIN
-from .funestra_status import read_genau_status
 from .lock import SENT_TO_TRASH, UNFAVORITED, unfavorited
 from .modes import same_file_to_windows
 from .shared_state import BridgeState
@@ -60,7 +59,7 @@ def _forward_to_genau(verb: str, state: BridgeState, config: BridgeConfig,
 
 def _send_genaus_flick_to_trash(state: BridgeState, config: BridgeConfig,
                             target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    on_screen = read_genau_status(config.genau.status_file).flick
+    on_screen = config.genau_status().flick
     flick = target_path or on_screen
     if unfavorited(flick, config):
         if same_file_to_windows(flick, on_screen):

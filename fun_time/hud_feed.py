@@ -5,7 +5,6 @@ from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from funestra import broker
 from funestra.main_hud import main_hud_text
 from funestra.modes import MainMode, Osr2State
-from funestra.osr2_visualizer import read_drive
 from funestra.satellite_hud import HudModel, hud_text
 
 from .bridge_records import BridgeConfig
@@ -16,7 +15,6 @@ from .funestra_handover import published_hud
 from .funestra_status import (
     GenauStatus,
     MainFunestraStatus,
-    read_genau_status,
     read_main_funestra_status,
 )
 from .hud_transport import HudPublisher, hosted_model
@@ -58,7 +56,8 @@ class HudFeed:
             gallery=config.gallery)
 
     def publish_due(self, state: BridgeState, *, now: float) -> None:
-        if now - self._last_publish < PUBLISH_INTERVAL_S and not self._a_hosted_hud_moved():
+        if (now - self._last_publish < PUBLISH_INTERVAL_S and not self._a_hosted_hud_moved()
+                and not self._genau_spoke()):
             return
         self._last_publish = now
         self.publish(state)
@@ -66,7 +65,7 @@ class HudFeed:
     def publish(self, state: BridgeState) -> None:
         if self.publisher is None:
             return
-        genau = read_genau_status(self.config.genau.status_file)
+        genau = self.config.genau_status()
         broker_running = broker.is_running(self.config.broker_state)
         osr2_mode, osr2_trouble = self.osr2_mode(), self.osr2_trouble()
         with_the_osr2 = funestra_with_the_osr2(state)
@@ -147,6 +146,10 @@ class HudFeed:
         self._last_worn_hosted[funestra] = worn
         return worn
 
+    def _genau_spoke(self) -> bool:
+        news = self.config.genau_news
+        return news is not None and news.heard()
+
     def _a_hosted_hud_moved(self) -> bool:
         moved = False
         for funestra in FunTimeFunestra.SATELLITES:
@@ -162,7 +165,7 @@ class HudFeed:
         return hud
 
     def _genau_pace_s(self) -> int:
-        drive = read_drive(self.config.genau_drive_file)
+        drive = self.config.genau_drive()
         return drive.advance_interval if drive is not None else 0
 
     def osr2_mode(self) -> Osr2Mode:

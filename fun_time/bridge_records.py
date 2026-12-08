@@ -7,10 +7,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from app_support import state_files
+from funestra.osr2_visualizer import DriveHud, read_drive
 
 from .config import FunestraChannel, RegenConfig, SatelliteChannel
 from .event_log import MESSAGE, SOURCE_SYSTEM
 from .fun_time_funestras import FunTimeFunestra
+from .funestra_status import GenauStatus, published_genau_status, read_genau_status
 from .gallery import Gallery, the_gallery_in
 from .hosted_contract import NOT_TOLD_WHEN, WhenSaid
 from .loopback_server import LOOPBACK_PORT
@@ -20,6 +22,7 @@ from .main_list_builds import BUILDS_HERE, MainListBuilds
 if TYPE_CHECKING:
     from .command_value import Command
     from .gallery import GalleryKeptOffTheLoop
+    from .genau_news import GenauNews
     from .shared_state import BridgeState
 
 
@@ -53,6 +56,7 @@ class BridgeConfig:
     regen_generate_image_url: str = RegenConfig.generate_image_url
     main_list_builds: MainListBuilds = BUILDS_HERE
     kept_gallery: GalleryKeptOffTheLoop | None = None
+    genau_news: GenauNews | None = None
 
     def satellite(self, funestra: FunTimeFunestra) -> SatelliteChannel:
         return (self.portrait if FunTimeFunestra(funestra) is FunTimeFunestra.PORTRAIT
@@ -84,6 +88,21 @@ class BridgeConfig:
     @property
     def genau_drive_file(self) -> Path:
         return self.state_dir / state_files.GENAU_DRIVE
+
+    def genau_status(self) -> GenauStatus:
+        if self.genau_news is not None:
+            return self.genau_news.status()
+        return read_genau_status(self.genau.status_file)
+
+    def published_genau_status(self) -> GenauStatus | None:
+        if self.genau_news is not None:
+            return self.genau_news.published_status()
+        return published_genau_status(self.genau.status_file)
+
+    def genau_drive(self) -> DriveHud | None:
+        if self.genau_news is not None:
+            return self.genau_news.drive()
+        return read_drive(self.genau_drive_file)
 
     @property
     def regen(self) -> RegenConfig:
