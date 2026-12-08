@@ -98,6 +98,7 @@ without-a-log = ["launch_main_verifier.vbs"]
 [tool.haglio.launchers."launch.vbs"]
 app = "Fun Time"
 run = "-m fun_time.orchestrator"
+asks-first = "-m fun_time.another_copy"
 named-interpreter = "FunTime-Orchestrator.exe"
 log = 'state\launcher.log'
 watch = true
@@ -106,12 +107,14 @@ loading-screen = ["Updating Fun Time...", "Updating Origenerator..."]
 [tool.haglio.launchers."launch_vr.vbs"]
 app = "Fun Time VR"
 run = "-m fun_time_vr.orchestrator"
+asks-first = "-m fun_time.another_copy"
 log = 'state\vr_launcher.log'
 watch = true
 
 [tool.haglio.launchers."launch_branch.vbs"]
 app = "Fun Time"
 run = '-m fun_time.branch_session "{checkout}"'
+asks-first = "-m fun_time.another_copy"
 log = 'state\launcher.log'
 watch = true
 note = 'branch_out_of_date.txt'
