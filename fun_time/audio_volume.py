@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from app_support.file_channel import publish_whole
 from funestra.funestra_verbs import set_volume
 from funestra.his_command import tell_a_funestra
 from funestra.volume import MAX_VOLUME, MIN_VOLUME
@@ -10,8 +11,7 @@ _NEVER_SILENT_FOR_WANT_OF_A_READABLE_LEVEL = MAX_VOLUME
 
 
 def write_volume(path: Path, volume: int) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(str(volume), encoding="utf-8")
+    publish_whole(path, str(volume))
 
 
 def read_volume(path: Path) -> int:
