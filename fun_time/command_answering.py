@@ -17,6 +17,7 @@ from funestra import broker
 from funestra.file_channel import append_command
 from funestra.main_hud import BROKER_PRESS
 from funestra.omnipause import ignored
+from funestra.watch_stats import watch_stats_path
 from shared_ui.message_shape import answering_his_command
 
 from .bridge_records import BridgeConfig, Op, WindowOp
@@ -53,7 +54,6 @@ from .special_collections import Collection, every_funestra_keeps_only
 from .voice_commands import CommandLine
 from .voice_control import NOTHING_TO_ACCEPT, AppVoice
 from .watch_sampling import WatchSampler
-from .watch_stats import watch_stats_path
 from .window_work import WINDOW_OPS, WindowWork
 
 logger = logging.getLogger(__name__)

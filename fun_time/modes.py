@@ -8,12 +8,12 @@ from pathlib import Path
 from app_support import funscript, library_layout, library_plays
 from app_support.mirrored_tree import LIBRARY_DIR_NAME, PCLOUDS_MARK_ON_A_CONFLICTED_COPY
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
+from funestra.folder_listings import FolderListings
 from funestra.playlist import PlaylistItem, write_playlist
 from funestra.video_groups import (
     normalize_path_key,
 )
 
-from .folder_listings import FolderListings
 from .vr_videos import keep_shapes
 
 PLAYLIST_PORTRAIT = "portrait_playlist"

@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pygame
 import pytest
+from funestra.drive_testing import DiskLooks
 
 import main_funestra.library_source
 from main_funestra.clip_nav import ClipNav
 from main_funestra.library import LibraryEntry
 from main_funestra.library_source import PHASE_DISCOVER, LibrarySource, build_library_source
 from main_funestra.loading import LoadingCanceled, stop_if_asked
-from tests.disk_looks import DiskLooks
 
 
 def _make_video(path: Path, body: str = "x") -> Path:

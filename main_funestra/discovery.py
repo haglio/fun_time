@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fun_time.folder_listings import FolderListings
+from funestra.folder_listings import FolderListings
+
 from fun_time.modes import scripted_item, videos_in
 
 from .library import LibraryEntry

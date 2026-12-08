@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from app_support.file_channel import append_command
 from app_support.flick_folder import trash_folder_in
+from funestra.drive_testing import DiskLooks
 from funestra.flick_folder import no_other_flicks
 from funestra.genau import Genau, GenauOutputs
 from funestra.genau_engine import EngineSeams, GenauChannels
@@ -31,7 +32,6 @@ from fun_time.media_metadata import mark_favorite, metadata_path_for
 from main_funestra.gallery_names import NO_GALLERY_NAMES, GalleryNames
 from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_orientations
 from main_funestra.library_flicks import LibraryFlicks
-from tests.disk_looks import DiskLooks
 from tests.made_up_gallery import a_row
 
 _OPEN: list = []

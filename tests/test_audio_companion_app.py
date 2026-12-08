@@ -10,12 +10,12 @@ from unittest.mock import MagicMock, patch
 
 import pygame
 import pytest
+from funestra.drive_testing import DiskLooks
 from funestra.file_channel import read_paused_state
 from funestra.testing import software_outputs_are
 
 from fun_time import audio_companion_app
 from fun_time.audio_companion_app import AudioPlaybackController, SoundsIn, init_mixer
-from tests.disk_looks import DiskLooks
 
 
 def test_the_audio_companion_never_imports_the_dispatcher():

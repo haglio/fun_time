@@ -28,6 +28,7 @@ from funestra.playlist import PlaylistItem, write_playlist
 from funestra.satellite_hud import HudModel, hud_text, parse_hud
 from funestra.status import StatusWriter
 from funestra.video_groups import normalize_path_key
+from funestra.watch_stats import load_watch_stats
 from shared_ui.message_shape import shows_beside_his_words
 from voice_core.commands import Recognition
 from voice_core.listening import Heard
@@ -78,7 +79,6 @@ from fun_time.shared_state import BridgeState, SatelliteState, read_shared_state
 from fun_time.text_field_clicks import Seen, Sighting
 from fun_time.voice_commands import format_spoken_command, parse_command_line
 from fun_time.voice_control import VoiceController
-from fun_time.watch_stats import load_watch_stats
 from fun_time.window_layout import MonitorRect, secondary_monitor_rects
 from fun_time.windows_bridge_dispatch_loop import (
     DispatchLoopRunner,

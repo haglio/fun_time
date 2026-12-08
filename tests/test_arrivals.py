@@ -4,9 +4,10 @@ import os
 import threading
 from pathlib import Path
 
+from funestra.drive_testing import files_that_never_answer
+
 from fun_time.arrivals import Arrivals, keep_looking
 from fun_time.modes import collect_video_files
-from tests.drive_fakes import files_that_never_answer
 
 
 def _video(folder: Path, name: str) -> str:

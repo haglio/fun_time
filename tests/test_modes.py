@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from funestra.drive_testing import DiskLooks, files_that_never_answer
+
 from fun_time.media_metadata import is_favorite
 from fun_time.modes import (
     build_mirrored_funscript_path,
@@ -12,8 +14,6 @@ from fun_time.modes import (
     sort_paths_by_recency,
     write_playlist_file,
 )
-from tests.disk_looks import DiskLooks
-from tests.drive_fakes import files_that_never_answer
 
 
 def _lines(playlist: Path) -> list[str]:

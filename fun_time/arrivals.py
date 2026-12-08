@@ -6,9 +6,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
+from funestra.folder_listings import FolderListings
 from funestra.video_groups import normalize_path_key
-
-from .folder_listings import FolderListings
 
 logger = logging.getLogger(__name__)
 
