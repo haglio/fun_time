@@ -5,9 +5,7 @@ from pathlib import Path
 
 from funestra.status import parse_status
 
-from .config import FunestraChannel
-from .fun_time_funestras import FunTimeFunestra
-from .funestra_status import ScriptedStatus, read_main_funestra_status, scripted_fields
+from .funestra_status import ScriptedStatus, scripted_fields
 from .status_values import read_status_values
 
 
@@ -30,13 +28,6 @@ def read_satellite_status(status_file: Path, *,
     except OSError:
         return fallback or SatelliteStatus()
     return _satellite_status_from(fields)
-
-
-def read_scripted_status(funestra: FunTimeFunestra, channel: FunestraChannel, *,
-                         fallback: ScriptedStatus | None = None) -> ScriptedStatus:
-    read = (read_main_funestra_status if funestra is FunTimeFunestra.MAIN
-            else read_satellite_status)
-    return read(channel.status_file, fallback=fallback)
 
 
 def _satellite_status_from(fields: dict) -> SatelliteStatus:
