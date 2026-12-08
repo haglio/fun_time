@@ -25,7 +25,6 @@ from .fun_time_funestras import FunTimeFunestra
 from .main_funestra_hud import holders_osr2
 from .mode_plan import kino_shows
 from .osr2_section import OSR2_SPEED, TAKE_OSR2_COMMANDS, funestra_with_the_osr2
-from .satellite_control import read_scripted_status
 from .satellite_groups import send_satellite
 from .shared_state import BridgeState
 
@@ -46,7 +45,7 @@ FUNSCRIPT_MOVES = {
 
 def _the_video_whose_clock_paces_the_osr2(holder: FunTimeFunestra,
                                           config: BridgeConfig) -> FunTimeFunestra | None:
-    scripted = read_scripted_status(holder, config.funestras[holder])
+    scripted = config.scripted_status(holder)
     return holder if scripted.funscript_driving else None
 
 
@@ -99,7 +98,7 @@ def _the_robot_hand_drives(state: BridgeState, config: BridgeConfig) -> bool:
         return False
     holder = funestra_with_the_osr2(state)
     osr2 = holders_osr2(holder, main_mode=state.main_mode,
-                        scripted=read_scripted_status(holder, config.funestras[holder]),
+                        scripted=config.scripted_status(holder),
                         osr2_mode=osr2_device.mode(config.broker_state))
     return osr2 is Osr2State.ROBOT_HAND
 

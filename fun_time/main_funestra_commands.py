@@ -43,7 +43,6 @@ from .mode_plan import MAIN_GENAU_MODE, kino_shows
 from .modes import same_file_to_windows, scripted_item
 from .origenerator_trash import trash_file_line
 from .osr2_commands import FUNSCRIPT_MOVES, skip_ahead_refused
-from .satellite_control import read_scripted_status
 from .shared_state import BridgeState
 from .vr_main_funestra_verbs import AIMED_AT_A_VIDEO, VR_MAIN_FUNESTRA_VERBS
 
@@ -84,7 +83,7 @@ _PLAYHEAD_COMMANDS: dict[str, str] = {
 
 
 def step_refused(funestra: FunTimeFunestra, verb: str, config: BridgeConfig) -> list[WindowOp]:
-    status = read_scripted_status(funestra, config.funestras[funestra])
+    status = config.scripted_status(funestra)
     cannot = why_it_cannot_step(verb, status, VIDEO)
     if cannot is None:
         return []
