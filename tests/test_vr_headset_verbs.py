@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from app_support.vr_projection import Projection
+from funestra.drive_testing import DiskLooks
 from funestra.playback import Playback
 from funestra.playback_setup import PlaybackSetup
 from funestra.testing import FakeEngine
@@ -18,7 +19,6 @@ from fun_time_vr.headset_verbs import DIAL_STILL_S, TILT_STEP_DEG, HeadsetVerbs
 from fun_time_vr.layout import TILT_LIMIT_DEG
 from fun_time_vr.projection import VR_PROJECTIONS, ProjectionMemory
 from fun_time_vr.wraps import immersive_wrap
-from tests.disk_looks import DiskLooks
 from tests.held_files import held_by_another_program
 
 HOUR_MS = 3_600_000.0

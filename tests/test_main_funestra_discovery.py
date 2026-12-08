@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from funestra.drive_testing import DiskLooks
+
 from fun_time.modes import scripted_item
 from main_funestra.discovery import discover_entries
 from main_funestra.library import LibraryEntry
-from tests.disk_looks import DiskLooks
 
 
 def _library(tmp_path: Path) -> tuple[Path, Path, Path]:

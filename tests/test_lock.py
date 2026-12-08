@@ -4,12 +4,12 @@ from pathlib import Path
 from unittest.mock import call, patch
 
 from app_support import favorites
+from funestra.watch_stats import load_watch_stats, watch_stats_path
 
 from fun_time.content import WebProvider, load_web_providers
 from fun_time.lock import a_hosted_lock_holds, a_lock_holds, go_to_line
 from fun_time.media_metadata import metadata_path_for, recorded_for
 from fun_time.shared_state import BridgeState
-from fun_time.watch_stats import load_watch_stats, watch_stats_path
 from tests.made_up_genau import kino_upscales_at
 from tests.test_windows_bridge_dispatch_loop import make_config
 

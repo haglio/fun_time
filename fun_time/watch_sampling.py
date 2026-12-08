@@ -4,13 +4,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 from funestra.on_screen_history import OnScreenHistory
+from funestra.watch_stats import WatchTracker, record_watch_event
 
 from .command_value import Command
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import GenauStatus, MainFunestraStatus
 from .satellite_control import SatelliteStatus
 from .vr_main_funestra_verbs import VR_MAIN_FUNESTRA_VERBS
-from .watch_stats import WatchTracker, record_watch_event
 
 SAMPLE_INTERVAL_S = 0.5
 

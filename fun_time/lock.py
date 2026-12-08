@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app_support.kino_folder import is_ai_video
+from funestra.watch_stats import record_watch_event, watch_stats_path
 
 from .bridge_records import BridgeConfig, WindowOp
 from .content import load_web_providers
@@ -9,7 +10,6 @@ from .hosted_contract import written_for_the_hosted_app
 from .media_actions import make_web_url_from_path
 from .media_metadata import a_favorite, mark_favorite, metadata_path_for
 from .shared_state import BridgeState
-from .watch_stats import record_watch_event, watch_stats_path
 
 SENT_TO_TRASH = "Sent to Trash"
 UNFAVORITED = "Unfavorited"

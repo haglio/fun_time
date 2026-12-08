@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 from funestra.video_groups import normalize_path_key
+from funestra.watch_stats import load_watch_stats
 
 from fun_time.command_value import parse_command
 from fun_time.watch_sampling import WatchSampler
-from fun_time.watch_stats import load_watch_stats
 from tests.bridge_configs import made_up_bridge_config
 
 

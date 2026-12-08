@@ -4,12 +4,11 @@ import json
 import os
 from pathlib import Path
 
+from funestra.drive_testing import DiskLooks, files_that_never_answer
 from funestra.modes import LengthMode
 
 from fun_time.main_list import MainList, MainListSettings, WrittenList
 from fun_time.media_metadata import metadata_path_for
-from tests.disk_looks import DiskLooks
-from tests.drive_fakes import files_that_never_answer
 
 
 def _videos(folder: Path, *names: str) -> list[Path]:
