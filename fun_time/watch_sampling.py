@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from pathlib import Path
 
 from funestra.on_screen_history import OnScreenHistory
 
 from .command_value import Command
-from .config import FunestraChannel
 from .fun_time_funestras import FunTimeFunestra
-from .funestra_status import GenauStatus, read_main_funestra_status
-from .satellite_control import SatelliteStatus, read_satellite_status
+from .funestra_status import GenauStatus, MainFunestraStatus
+from .satellite_control import SatelliteStatus
 from .vr_main_funestra_verbs import VR_MAIN_FUNESTRA_VERBS
 from .watch_stats import WatchTracker, record_watch_event
 
@@ -44,14 +43,14 @@ class WatchSampler:
     def __init__(
         self,
         *,
-        funestras: Mapping[FunTimeFunestra, FunestraChannel],
+        main_funestra_status: Callable[[], MainFunestraStatus],
+        satellite_status: Callable[[FunTimeFunestra], SatelliteStatus],
         genau_status: Callable[[], GenauStatus],
         stats_file: Path,
     ) -> None:
-        self._main_funestra_status_file = funestras[FunTimeFunestra.MAIN].status_file
+        self._main_funestra_status = main_funestra_status
+        self._satellite_status = satellite_status
         self._genau_status = genau_status
-        self._satellite_status_files = {
-            funestra: funestras[funestra].status_file for funestra in FunTimeFunestra.SATELLITES}
         self.stats_file = stats_file
         self._trackers: dict[int, WatchTracker] = {1: WatchTracker(), 2: WatchTracker(),
                                                    3: WatchTracker()}
@@ -75,8 +74,8 @@ class WatchSampler:
             self._sample_main(now=now)
 
     def _sample_satellites(self, *, now: float) -> None:
-        for which, status_file in self._satellite_status_files.items():
-            status = read_satellite_status(status_file)
+        for which in FunTimeFunestra.SATELLITES:
+            status = self._satellite_status(which)
             self._on_screen[which].observe(status.video, now=now,
                                            playing_for=_how_long_it_has_played(status))
             if status.image:
@@ -94,7 +93,7 @@ class WatchSampler:
                                    playing_for=_how_long_it_has_been_up(status, now))
 
     def _sample_main(self, *, now: float) -> None:
-        status = read_main_funestra_status(self._main_funestra_status_file)
+        status = self._main_funestra_status()
         self._on_screen[1].observe(status.video, now=now,
                                    playing_for=None if status.image else status.position_ms / 1000)
         if not status.video or status.paused or status.duration_ms <= 0:

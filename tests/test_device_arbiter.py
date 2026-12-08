@@ -17,7 +17,8 @@ from tests.fun_time_window_fakes import HandDrivenClock
 
 class _DriverWhoseFilesTheTestCanRead(DeviceArbiter):
     def __init__(self, config: BridgeConfig, **how) -> None:
-        super().__init__(funestras=config.funestras, genau=config.genau, **how)
+        super().__init__(funestras=config.funestras, scripted_status=config.scripted_status,
+                         genau=config.genau, **how)
         self.genau_cmd_file = config.genau.cmd_file
         self.main_funestra_cmd_file = config.main_funestra.cmd_file
         self.main_funestra_status_file = config.main_funestra.status_file

@@ -3,7 +3,7 @@ from __future__ import annotations
 from funestra.modes import MainMode
 
 from fun_time.crown import Crown, majority, majority_now
-from fun_time.funestra_status import GenauStatus, read_genau_status
+from fun_time.funestra_status import GenauStatus, read_genau_status, read_main_funestra_status
 from fun_time.shared_state import BridgeState
 
 
@@ -32,7 +32,7 @@ def test_in_genau_mode_the_crown_follows_the_shape_of_genaus_flick(tmp_path):
     genau_status.write_text("portrait=1\n", encoding="utf-8")
     state = BridgeState(main_mode=MainMode.GENAU, crowned=Crown.MAIN)
 
-    assert majority_now(state, main_funestra_status, lambda: read_genau_status(genau_status)) is Crown.MAIN
+    assert majority_now(state, lambda: read_main_funestra_status(main_funestra_status), lambda: read_genau_status(genau_status)) is Crown.MAIN
 
 
 def test_in_kino_mode_the_crown_follows_the_shape_of_the_main_funestras_video(tmp_path):
@@ -42,7 +42,7 @@ def test_in_kino_mode_the_crown_follows_the_shape_of_the_main_funestras_video(tm
     genau_status.write_text("portrait=0\n", encoding="utf-8")
     state = BridgeState(main_mode=MainMode.KINO, crowned=Crown.MAIN)
 
-    assert majority_now(state, main_funestra_status, lambda: read_genau_status(genau_status)) is Crown.MAIN
+    assert majority_now(state, lambda: read_main_funestra_status(main_funestra_status), lambda: read_genau_status(genau_status)) is Crown.MAIN
 
 
 def test_a_status_read_mid_write_leaves_the_monitor_as_it_is(tmp_path):
@@ -50,7 +50,7 @@ def test_a_status_read_mid_write_leaves_the_monitor_as_it_is(tmp_path):
     main_funestra_status.write_text("", encoding="utf-8")
     state = BridgeState(main_mode=MainMode.KINO, crowned=Crown.MAIN, majority=Crown.MAIN)
 
-    assert majority_now(state, main_funestra_status, GenauStatus) is Crown.MAIN
+    assert majority_now(state, lambda: read_main_funestra_status(main_funestra_status), GenauStatus) is Crown.MAIN
 
 
 def test_the_main_funestra_filling_its_height_takes_most_of_the_screen_whatever_it_plays():
@@ -63,4 +63,4 @@ def test_the_fill_is_read_from_the_apps_state(tmp_path):
     main_funestra_status.write_text("portrait=0\n", encoding="utf-8")
     state = BridgeState(main_mode=MainMode.KINO, crowned=Crown.MAIN, main_fills_height=True)
 
-    assert majority_now(state, main_funestra_status, GenauStatus) is Crown.MAIN
+    assert majority_now(state, lambda: read_main_funestra_status(main_funestra_status), GenauStatus) is Crown.MAIN

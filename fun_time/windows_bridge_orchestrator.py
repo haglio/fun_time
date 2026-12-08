@@ -62,7 +62,11 @@ from .funestra_deaths import (
     origenerator_never_came_up_message,
     part_closed_message,
 )
-from .funestra_status import origenerator_start_failure, read_genau_status
+from .funestra_status import (
+    origenerator_start_failure,
+    read_genau_status,
+    read_main_funestra_status,
+)
 from .headset_power import put_the_headset_to_sleep
 from .hosted_contract import (
     ASKING_BUDGET_S,
@@ -617,7 +621,8 @@ def seat_the_secondary_monitor(manifest: LaunchManifest, hwnds_by_window: dict[s
     rects = secondary_rects(manifest)
     if state is None or rects is None:
         return
-    most = majority_now(state, Path(manifest.commands.main_funestra_status_file),
+    most = majority_now(state,
+                        lambda: read_main_funestra_status(Path(manifest.commands.main_funestra_status_file)),
                         lambda: read_genau_status(Path(manifest.commands.genau_status_file)))
     FunTimeWindows(pids=ChildPids(), hwnds_seen_while_visible=hwnds_by_window,
                    calls=AtOnce()).seat(rects(majority=most))

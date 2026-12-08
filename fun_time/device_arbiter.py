@@ -16,7 +16,6 @@ from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import ScriptedStatus
 from .mode_plan import kino_shows
 from .osr2_section import funestra_with_the_osr2
-from .satellite_control import read_scripted_status
 
 TCODE_OFF = "SET_TCODE_ENABLED 0"
 TCODE_ON = "SET_TCODE_ENABLED 1"
@@ -38,11 +37,13 @@ class DeviceArbiter:
         self,
         *,
         funestras: Mapping[FunTimeFunestra, FunestraChannel],
+        scripted_status: Callable[[FunTimeFunestra], ScriptedStatus],
         genau: FunestraChannel,
         device_on: Callable[[], bool],
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._funestras = dict(funestras)
+        self._scripted_status = scripted_status
         self._genau_cmd_file = genau.cmd_file
         self._device_on = device_on
         self._clock = clock
@@ -86,7 +87,7 @@ class DeviceArbiter:
 
     def _script_takes_it(self, holder: FunTimeFunestra) -> bool:
         previous = self._statuses.get(holder)
-        status = read_scripted_status(holder, self._funestras[holder], fallback=previous)
+        status = self._scripted_status(holder)
         self._statuses[holder] = status
         flowed_into_the_scripts_turn = (
             status.funscript_driving and self._hand_has_the_stretch_of is holder

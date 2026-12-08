@@ -155,10 +155,10 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
     config = parts.config
     messages = FunestraMessages(config)
     seating = Seating(parts.publishing.secondary_rects,
-                      main_funestra_status_file=config.main_funestra.status_file,
+                      main_funestra_status=config.main_funestra_status,
                       genau_status=config.genau_status)
     satellite_speeds = SatelliteSpeeds(
-        main_funestra=config.main_funestra, satellites=config.satellites.values())
+        main_funestra_status=config.main_funestra_status, satellites=config.satellites.values())
     return (
         EachTick(lambda now, answering: messages.flash_new()),
         WhatTheSessionRemembers(parts.opening),
