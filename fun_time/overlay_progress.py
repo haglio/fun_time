@@ -106,9 +106,12 @@ class Phase:
     seconds: float
 
 
+WAITING_FOR_PCLOUD: Phase = Phase("pcloud", "Waiting for pCloud...", seconds=0.1)
+
 LAUNCH_PHASES: tuple[Phase, ...] = (
     Phase("starting", "Starting...", seconds=0.3),
     Phase("engine", "Checking the video engine...", seconds=1.0),
+    WAITING_FOR_PCLOUD,
 )
 
 ACTIVATING_ORIGENERATOR: Phase = Phase("origenerator", "Activating Origenerator...", seconds=0.5)

@@ -29,11 +29,12 @@ from fun_time.orchestrator import (
     no_origenerator_set_up,
     require_dir,
     require_file,
+    require_the_library_folders,
     run_windows_bridge,
     start_loading_the_bridges_code,
     startup_marker_path,
     tell_the_hidden_launcher_startup_resolved,
-    validate_config,
+    validate_programs,
 )
 from fun_time.project_paths import PROJECT_DIR, SIBLING_CHECKOUTS_OVERRIDE_NAME
 from fun_time.session_environment import SessionEnvironment
@@ -57,7 +58,9 @@ def _a_launch_with_the_machine_held_off(**overrides):
         "install_exception_logging": MagicMock(),
         "claim_the_session": MagicMock(return_value=42),
         "ensure_runtime_files": MagicMock(),
-        "validate_config": MagicMock(),
+        "validate_programs": MagicMock(),
+        "wait_for_pcloud": MagicMock(return_value=True),
+        "require_the_library_folders": MagicMock(),
         "open_event_log": MagicMock(),
         "start_loading_the_bridges_code": MagicMock(),
         "open_the_loading_screen": MagicMock(return_value=_a_loading_screen()),
@@ -290,7 +293,9 @@ class TestValidateConfig:
     def test_ahk_and_python_are_the_only_programs_a_launch_demands(self, cfg_path: Path):
         cfg = self._config_stubbing_only_what_lives_under_tmp_path(cfg_path)
 
-        validate_config(cfg)
+        validate_programs(cfg)
+
+        require_the_library_folders(cfg)
 
     def test_names_genaus_folder_when_nothing_in_it_is_laid_out_as_flicks_are(
             self, cfg_path: Path, tmp_path: Path, monkeypatch):
@@ -299,16 +304,18 @@ class TestValidateConfig:
         point_the_shared_settings_at(monkeypatch, genau)
         cfg = self._config_stubbing_only_what_lives_under_tmp_path(cfg_path)
 
+        validate_programs(cfg)
         with pytest.raises(FileNotFoundError, match="bare_genau"):
-            validate_config(cfg)
+            require_the_library_folders(cfg)
 
     def test_names_genaus_audio_folder_when_it_is_missing(
             self, cfg_path: Path, genaus_folder: Path, tmp_path: Path, monkeypatch):
         point_the_shared_settings_at(monkeypatch, genaus_folder, tmp_path / "no_such_audio")
         cfg = self._config_stubbing_only_what_lives_under_tmp_path(cfg_path)
 
+        validate_programs(cfg)
         with pytest.raises(FileNotFoundError, match="no_such_audio"):
-            validate_config(cfg)
+            require_the_library_folders(cfg)
 
 
 class TestTheEventLog:
@@ -789,11 +796,54 @@ class TestStartupMarker:
 
     def test_validation_failure_leaves_no_marker(self, cfg_path: Path):
         with _a_launch_with_the_machine_held_off(
-            validate_config=MagicMock(side_effect=FileNotFoundError("missing dir")),
+            validate_programs=MagicMock(side_effect=FileNotFoundError("missing file")),
         ), pytest.raises(FileNotFoundError):
             main(["--config", str(cfg_path)])
 
         assert not startup_marker_path(load_config(cfg_path)).exists()
+
+    def test_the_wait_for_pcloud_comes_after_the_marker_so_the_launcher_does_not_give_up(
+            self, cfg_path: Path):
+        marker = startup_marker_path(load_config(cfg_path))
+        seen: list[bool] = []
+
+        def wait(*_args, **_kwargs) -> bool:
+            seen.append(marker.is_file())
+            return True
+
+        with _a_launch_with_the_machine_held_off(wait_for_pcloud=MagicMock(side_effect=wait)) as held:
+            main(["--config", str(cfg_path)])
+
+        assert seen == [True]
+        held.require_the_library_folders.assert_called_once()
+        held.run_windows_bridge.assert_called_once()
+
+    def test_a_cancel_while_waiting_for_pcloud_ends_the_start_quietly(self, cfg_path: Path):
+        with _a_launch_with_the_machine_held_off(wait_for_pcloud=MagicMock(return_value=False)) as held:
+            result = main(["--config", str(cfg_path)])
+
+        assert result == 0
+        held.run_windows_bridge.assert_not_called()
+        held.show_fun_time_error.assert_not_called()
+        held.open_the_loading_screen.return_value.take_it_down.assert_called_once()
+
+    def test_a_folder_still_missing_once_pcloud_answers_is_shown_in_fun_times_error_window(
+            self, cfg_path: Path):
+        with _a_launch_with_the_machine_held_off(require_the_library_folders=MagicMock(
+                side_effect=FileNotFoundError("Missing directory: made_up_folder"))) as held:
+            result = main(["--config", str(cfg_path)])
+
+        assert result == 1
+        held.run_windows_bridge.assert_not_called()
+        held.show_fun_time_error.assert_called_once_with("Missing directory: made_up_folder")
+        held.open_the_loading_screen.return_value.take_it_down.assert_called_once()
+
+    def test_a_check_only_run_still_checks_the_library_folders(self, cfg_path: Path):
+        with _a_launch_with_the_machine_held_off() as held:
+            main(["--config", str(cfg_path), "--check"])
+
+        held.require_the_library_folders.assert_called_once()
+        held.wait_for_pcloud.assert_not_called()
 
     def test_check_only_run_leaves_no_marker(self, cfg_path: Path):
         with _a_launch_with_the_machine_held_off():

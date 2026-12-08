@@ -52,12 +52,14 @@ from fun_time.modes import (
     VideoShapes,
 )
 from fun_time.orchestrator import (
+    end_unless_the_library_answers,
     ensure_runtime_files,
     no_origenerator_set_up,
     require_dir,
+    require_the_library_folders,
     stamp_the_users_pin_outside_every_checkout,
     tell_the_hidden_launcher_startup_resolved,
-    validate_config,
+    validate_programs,
 )
 from fun_time.origenerator_opening import OrigeneratorNeverCameUp
 from fun_time.overlay_progress import (
@@ -719,13 +721,14 @@ def main(argv: list[str] | None = None) -> int:
     keep_the_transition_screen(config.paths.state_dir)
     ensure_runtime_files(config)
     forget_a_request_a_crash_left_behind(config.paths.state_dir)
-    validate_config(config)
+    validate_programs(config)
     validate_vr_config(config)
     if config.config_path == DEFAULT_CONFIG_PATH:
         stamp_the_users_pin_outside_every_checkout()
     describe_the_session_on_the_taskbar(PROJECT_DIR)
 
     if args.check:
+        require_the_library_folders(config)
         logger.info("Config validation succeeded")
         return 0
 
@@ -740,6 +743,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     tell_the_hidden_launcher_startup_resolved(config, VR_STARTUP_MARKER_NAME)
+    ended = end_unless_the_library_answers(config, NullProgress(), log=logger, uncover=lambda: None)
+    if ended is not None:
+        return ended
     try:
         exit_code = run_vr_bridge(config, env, cancelable=not args.no_cancel)
     except BaseException:
