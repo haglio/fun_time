@@ -29,6 +29,9 @@ POSTED_OFF_ONE_SURFACE_ALONE = {
     "the OSR2 controls": (
         "robot_hand_off",
     ),
+    "the Dashboard, as typing starts in its reference's Find": (
+        "enter_omnipause",
+    ),
     "the VR controllers": (
         "main_scene_next",
         "main_scene_prev",
@@ -96,7 +99,6 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "broker_stop",
     "enhanced_off",
     "enhanced_on",
-    "enter_omnipause",
     "enter_vr",
     "exit_vr",
     "favorites_off",

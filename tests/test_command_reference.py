@@ -800,7 +800,7 @@ def test_the_dashboard_section_lists_its_buttons_in_the_bars_order():
     dashboard = _section("Dashboard")
 
     assert [(group.title, [row.description for row in group.rows]) for group in dashboard.groups] == [
-        ("", ["quit", "OmniPause / resume", "OmniPause", "relief OmniPause",
+        ("", ["quit", "OmniPause / resume", "relief OmniPause",
               "open / close this hotkeys & voice reference"]),
         ("Funestras", ["Favorites all", "reset all"]),
         ("Voice control", ["disable voice control",
@@ -1209,11 +1209,8 @@ def test_omnipause_row_uses_esc_and_pause_play_voice():
     assert "play" in row.voice
 
 
-def test_both_ways_into_omnipause_show_on_the_space_row():
-    [space_row] = [r for r in _all_rows() if "Space" in _keys(r)]
-
-    assert space_row.commands == ("enter_omnipause",)
-    assert "pause" in space_row.voice
+def test_space_does_nothing_so_no_row_names_it():
+    assert [r for r in _all_rows() if "Space" in _keys(r)] == []
 
 
 def test_the_nav_map_columns_line_up_each_running_left_right_up_then_down():
