@@ -83,7 +83,7 @@ from .hidden_desktop import (
     current_desktop_name,
     pids_with_window_on_current_desktop,
 )
-from .kept_copies import DriveStoppedAnswering, KeptCopies
+from .kept_copies import STALL_S, DriveStoppedAnswering, KeptCopies
 from .line_record import KEPT_FOR, forget_what_was_kept_before, this_run
 from .run_clock import Budget, finished_within
 from .stand_in_origenerator import host_the_stand_in, write_stand_in_checkout
@@ -942,22 +942,34 @@ PROBE_BUDGET_S = 90.0
 LIBRARY_BUDGET_S = 60.0
 
 
-def library_videos(roots, *, walk=os.walk, budget_s: float = LIBRARY_BUDGET_S,
-                   now: Callable[[], float] = run_clock.now) -> list[Path]:
-    listed: list[Path] = []
+LISTED_THIS_RUN: dict[str, tuple[Path, ...]] = {}
+
+
+def library_videos(roots, *, walk=os.walk, stall_s: float = STALL_S,
+                   now: Callable[[], float] = run_clock.now,
+                   listed: dict[str, tuple[Path, ...]] = LISTED_THIS_RUN) -> list[Path]:
+    for root in roots:
+        if str(root) not in listed:
+            listed[str(root)] = _videos_under(root, walk=walk, stall_s=stall_s, now=now)
+    return [video for root in roots for video in listed[str(root)]]
+
+
+def _videos_under(root, *, walk, stall_s: float, now: Callable[[], float]) -> tuple[Path, ...]:
+    found: list[Path] = []
+    folders_walked = [0]
 
     def list_however_long_the_drive_takes() -> None:
-        listed.extend(
-            Path(dirpath) / name
-            for root in roots
-            for dirpath, _dirs, filenames in walk(root)
-            for name in filenames
-            if Path(name).suffix.lower() in SUPPORTED_VIDEO_EXTS
-        )
+        for dirpath, _dirs, filenames in walk(root):
+            folders_walked[0] += 1
+            found.extend(Path(dirpath) / name for name in filenames
+                         if Path(name).suffix.lower() in SUPPORTED_VIDEO_EXTS)
 
-    if not finished_within(list_however_long_the_drive_takes, budget_s, now=now):
-        _the_drive_did_not_answer(f"listing the library's videos took over {budget_s:g}s")
-    return listed
+    if not finished_within(list_however_long_the_drive_takes, stall_s, now=now,
+                           progress=lambda: folders_walked[0]):
+        _the_drive_did_not_answer(
+            f"listing the library's videos found no new folder for {stall_s:g}s "
+            f"after {folders_walked[0]} folders")
+    return tuple(found)
 
 
 def _the_drive_did_not_answer(what_happened: str) -> None:
