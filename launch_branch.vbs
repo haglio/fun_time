@@ -88,13 +88,10 @@ Sub Launch()
   If Not fso.FileExists(interpreter) Then
     Refuse app & "'s virtual environment is missing:" & vbCrLf & interpreter
   End If
+  If HeKeptTheOtherCopy() Then Exit Sub
   ShowLoadingScreen
-  If AnotherCopyRuns() Then
-    ReDim held(-1)
-  Else
-    CatchUp
-    HoldGates
-  End If
+  CatchUp
+  HoldGates
   logPath = FreeLog(logPath)
   Note logPath, "===== " & Now & " launch: " & Command()
   If fso.FileExists(readyFile) Then fso.DeleteFile readyFile
@@ -183,9 +180,9 @@ Function AskFirst()
   AskFirst = Quote(interpreter) & " " & "-m fun_time.another_copy"
 End Function
 
-Function AnotherCopyRuns()
+Function HeKeptTheOtherCopy()
   shell.CurrentDirectory = directory
-  AnotherCopyRuns = (shell.Run(AskFirst(), 0, True) = 3)
+  HeKeptTheOtherCopy = (shell.Run(AskFirst(), 0, True) = 3)
 End Function
 
 Function Update()

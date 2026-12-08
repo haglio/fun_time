@@ -36,6 +36,7 @@ from .session_handoff import (
     pending_handoff,
 )
 from .single_instance import (
+    ANOTHER_COPY_IS_RUNNING,
     claim_the_session_or_end_the_other,
     the_one_sessions_mutex,
     watch_the_startup,
@@ -214,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
     logger = set_up_logging(config)
 
     _mutex_handle = claim_the_session_or_end_the_other(
-        the_one_sessions_mutex(config), "Another copy of Fun Time is already running.", log=logger.info,
+        the_one_sessions_mutex(config), ANOTHER_COPY_IS_RUNNING, log=logger.info,
         before_asking=partial(tell_the_hidden_launcher_startup_resolved, config))
     if _mutex_handle is None:
         return 1

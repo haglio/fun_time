@@ -6,20 +6,40 @@ from app_support.one_copy import ANOTHER_COPY_RUNS
 
 from fun_time import another_copy
 from fun_time.config import load_config
-from fun_time.single_instance import the_one_sessions_mutex
+from fun_time.single_instance import ANOTHER_COPY_IS_RUNNING, the_one_sessions_mutex
 
 
-def test_answers_that_another_copy_runs_while_its_session_is_held(cfg_path: Path):
-    asked: list[str] = []
+class Claims:
+    def __init__(self, handle: int | None) -> None:
+        self.handle = handle
+        self.asked: list[tuple[str, str]] = []
+        self.let_go: list[int | None] = []
 
-    def held(name: str) -> bool:
-        asked.append(name)
-        return True
-
-    answer = another_copy.main(["--config", str(cfg_path)], held=held)
-
-    assert (answer, asked) == (ANOTHER_COPY_RUNS, [the_one_sessions_mutex(load_config(cfg_path))])
+    def claim_or_ask(self, name: str, said: str, **_how) -> int | None:
+        self.asked.append((name, said))
+        return self.handle
 
 
-def test_answers_that_none_runs_while_nobody_holds_the_session(cfg_path: Path):
-    assert another_copy.main(["--config", str(cfg_path)], held=lambda name: False) == 0
+def _asked(cfg_path: Path, claims: Claims) -> int:
+    return another_copy.main(["--config", str(cfg_path)], claim_or_ask=claims.claim_or_ask,
+                             let_go=claims.let_go.append)
+
+
+def test_asks_him_about_the_session_fun_time_itself_would_claim(cfg_path: Path):
+    claims = Claims(handle=7)
+
+    _asked(cfg_path, claims)
+
+    assert claims.asked == [(the_one_sessions_mutex(load_config(cfg_path)), ANOTHER_COPY_IS_RUNNING)]
+
+
+def test_once_he_keeps_the_other_copy_it_answers_that_it_runs_on(cfg_path: Path):
+    assert _asked(cfg_path, Claims(handle=None)) == ANOTHER_COPY_RUNS
+
+
+def test_with_the_session_free_it_lets_it_go_for_fun_time_to_claim(cfg_path: Path):
+    claims = Claims(handle=7)
+
+    answer = _asked(cfg_path, claims)
+
+    assert (answer, claims.let_go) == (0, [7])

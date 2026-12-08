@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from shared_ui.startup_watch import StartupWatch
 
 MUTEX_ORCHESTRATOR = "Global\\FunTime.Orchestrator"
+ANOTHER_COPY_IS_RUNNING = "Another copy of Fun Time is already running."
 
 
 def the_one_sessions_mutex(config) -> str:
