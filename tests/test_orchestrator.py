@@ -413,6 +413,7 @@ class TestASlowStartSaysWhichStepWasSlow:
             main(["--config", str(cfg_path)])
 
         assert _steps_timed_on(logger) == [
+            "starting Python and loading Fun Time's code",
             "opening the loading screen", "checking the video engine",
             "naming the orchestrator's process"]
 

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from app_support import git_steps
 from app_support.dependencies import pinned_siblings
+from app_support.processes import seconds_since_this_process_started
 from app_support.siblings import RENAMED_SIBLINGS, primary_checkout_of
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import Shortcut, TaskbarApp, describe_taskbar_app, write_shortcut
@@ -232,6 +233,7 @@ def launch(worktree: Path, *, vr: bool = False, primary: Path | None = None,
         worktree, primary=primary, primary_config_path=primary_config_path)
     command = [NAMER.named_exe(sys.executable, "Orchestrator"), "-m", ORCHESTRATOR_MODULES[vr],
                "--config", str(config_path)]
+    print(f"Preparing the preview took {seconds_since_this_process_started():.1f}s", flush=True)
     print(f"Running {subprocess.list2cmdline(command)}\n  in {worktree}", flush=True)
     session = subprocess.Popen(
         command, cwd=str(worktree), env={**os.environ, preview_marker.FLAG: "1"},

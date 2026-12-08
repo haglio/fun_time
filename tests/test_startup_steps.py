@@ -4,7 +4,7 @@ import logging
 
 import pytest
 
-from fun_time.startup_steps import timed_step
+from fun_time.startup_steps import log_the_start_up_to_here, timed_step
 
 
 class _Clock:
@@ -29,3 +29,10 @@ def test_a_step_that_fails_still_says_how_long_it_ran(caplog):
         raise RuntimeError("the dashboard would not start")
 
     assert caplog.messages == ["Startup step: launching the dashboard took 3.0s"]
+
+
+def test_the_start_up_to_the_first_line_logs_how_long_since_the_process_started(caplog):
+    with caplog.at_level(logging.INFO):
+        log_the_start_up_to_here(logging.getLogger("a startup"), since_started=lambda: 8.04)
+
+    assert caplog.messages == ["Startup step: starting Python and loading Fun Time's code took 8.0s"]
