@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from app_support.bell import ListeningBell, PublishedFile
+from app_support.bell import PublishedFile
 from funestra.osr2_visualizer import DriveHud, read_drive
 
 from .fun_time_funestras import FunTimeFunestra
@@ -18,6 +18,7 @@ from .funestra_status import (
     published_genau_status,
     published_main_funestra_status,
 )
+from .rung import Rung, taken
 from .satellite_control import SatelliteStatus, published_satellite_status
 
 if TYPE_CHECKING:
@@ -34,17 +35,11 @@ def _without_the_moment(status: Any) -> Any:
     return replace(status, position_ms=0, read_at=0.0)
 
 
-def _taken(rang: threading.Event) -> bool:
-    taken = rang.is_set()
-    rang.clear()
-    return taken
-
-
 class _Hearing:
     def __init__(self, on_read: Callable[[], None]) -> None:
         self._ears = [threading.Event()]
         self._on_read = on_read
-        self._files: list[PublishedFile | ListeningBell] = []
+        self._files: list[PublishedFile | Rung] = []
 
     def hear(self, path: Path, read: Callable[[Path], Any], *,
              shown: Callable[[Any], Any] = lambda value: value) -> PublishedFile:
@@ -66,15 +61,10 @@ class _Hearing:
         self._files.append(published)
         return published
 
-    def rings(self, path: Path) -> threading.Event:
-        rang = threading.Event()
-
-        def heard() -> None:
-            rang.set()
-            self._on_read()
-
-        self._files.append(ListeningBell(path, on_ring=heard))
-        return rang
+    def rings(self, path: Path) -> Rung:
+        rung = Rung(path, self._on_read)
+        self._files.append(rung)
+        return rung
 
     def ear(self) -> threading.Event:
         ear = threading.Event()
@@ -83,7 +73,7 @@ class _Hearing:
         return ear
 
     def heard(self) -> bool:
-        return _taken(self._ears[0])
+        return taken(self._ears[0])
 
     def close(self) -> None:
         for published in self._files:
@@ -153,14 +143,14 @@ class FunestraNews:
             headset_layout=None if self._layout is None else self._layout.latest)
 
     def reports_heard(self) -> bool:
-        return _taken(self._reports)
+        return taken(self._reports)
 
     def hosted_hud(self, funestra: FunTimeFunestra) -> HudModel | None:
         hosted = self._hosted.get(funestra)
         return None if hosted is None else hosted.latest
 
     def notice_rang(self, path: Path) -> bool:
-        return _taken(self._notices[Path(path)])
+        return self._notices[Path(path)].taken()
 
     def heard(self) -> bool:
         return self._hearing.heard()

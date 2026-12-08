@@ -1,32 +1,11 @@
 from __future__ import annotations
 
-import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from app_support.bell import ListeningBell
-
-
-class _Rung:
-    def __init__(self, path: Path, on_heard: Callable[[], None]) -> None:
-        self._rang = threading.Event()
-        self._rang.set()
-
-        def heard() -> None:
-            self._rang.set()
-            on_heard()
-
-        self._bell = ListeningBell(path, on_ring=heard)
-
-    def taken(self) -> bool:
-        rang = self._rang.is_set()
-        self._rang.clear()
-        return rang
-
-    def close(self) -> None:
-        self._bell.close()
+from .rung import Rung
 
 
 @dataclass
@@ -40,10 +19,10 @@ class AudioCompanionRuntime:
     volume_file: Path
     read_volume: Callable[[Path], int]
     on_heard: Callable[[], None] = lambda: None
-    _rungs: dict[Path, _Rung] = field(init=False, default_factory=dict)
+    _rungs: dict[Path, Rung] = field(init=False, default_factory=dict)
 
     def __post_init__(self) -> None:
-        self._rungs = {path: _Rung(path, self.on_heard)
+        self._rungs = {path: Rung(path, self.on_heard, rung_at_start=True)
                        for path in (self.mode_file, self.paused_file, self.volume_file)}
 
     def receive_udp_line(self) -> str:
