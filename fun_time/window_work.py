@@ -42,10 +42,12 @@ class WindowWork:
             placeholder.take_it_down()
             return
         self._placeholder = placeholder
+        self.windows.cover_cores_place(placeholder.hwnd)
 
     def core_has_its_place(self) -> None:
         self.core_holds_its_place = True
         placeholder, self._placeholder = self._placeholder, NO_PLACEHOLDER
+        self.windows.uncover_cores_place()
         self.windows.in_turn("take_the_placeholder_down", placeholder.take_it_down)
 
     def close(self) -> None:

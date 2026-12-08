@@ -113,6 +113,7 @@ class FunTimeWindows:
         self._minimized_for_the_mode: set[int] = set()
         self._last_used_elsewhere = 0
         self._it_was_above_ours = False
+        self._cores_placeholder = 0
 
     def in_turn(self, what: str, work: Callable[[], object]) -> threading.Event:
         return self._calls.make(_THE_WINDOW_WORK, work, what=what)
@@ -158,6 +159,12 @@ class FunTimeWindows:
                 )
         return hwnd
 
+    def cover_cores_place(self, hwnd: int) -> None:
+        self._cores_placeholder = hwnd
+
+    def uncover_cores_place(self) -> None:
+        self._cores_placeholder = 0
+
     def _the_windows(self) -> Windows:
         if self._windows is None:
             self._windows = Win32Windows()
@@ -166,7 +173,8 @@ class FunTimeWindows:
     def _family(self, window_names: Iterable[str]) -> WindowFamily:
         window_names = tuple(window_names)
         return WindowFamily(
-            everyone=lambda: [self.hwnd(window_name) for window_name in window_names],
+            everyone=lambda: [*(self.hwnd(window_name) for window_name in window_names),
+                              self._cores_placeholder],
             entry=lambda: self.hwnd("dashboard"),
             may_bring_back=lambda hwnd: hwnd not in self._minimized_for_the_mode)
 
@@ -186,14 +194,14 @@ class FunTimeWindows:
             logger.info("Another program's window came to the front: window %d; the Dashboard is "
                         "window %d", picked, self.hwnd("dashboard"))
             return None
-        picked_name = next(name for name in names if self.hwnd(name) == picked)
+        named = {self.hwnd(name): what_the_record_calls(name) for name in names}
+        named[self._cores_placeholder] = "the Core placeholder"
 
         def bring_them() -> None:
             what_became = bring_forward_with(family, self._the_windows(), foreground) or []
             logger.info("You picked %s, and %d other program's window still sits among Fun "
-                        "Time's windows", what_the_record_calls(picked_name),
+                        "Time's windows", named[picked],
                         others_among(family, self._the_windows()))
-            named = {self.hwnd(name): what_the_record_calls(name) for name in names}
             logger.info("Of the rest, %s", say_what_became(
                 what_became, lambda hwnd: named.get(hwnd, f"window {hwnd}")))
 
@@ -349,20 +357,16 @@ class FunTimeWindows:
         return self.in_turn("remove_all_topmost", self._remove_all_topmost)
 
     def _remove_all_topmost(self) -> None:
-        for window_name in MANAGED_WINDOWS:
-            hwnd = self.hwnd(window_name)
-            if hwnd:
-                set_always_on_top(hwnd, False)
+        for hwnd in self._family(MANAGED_WINDOWS).present():
+            set_always_on_top(hwnd, False)
 
     def restore_all_topmost(self, *, core_shows: bool) -> threading.Event:
         return self.in_turn("restore_all_topmost",
                             lambda: self._restore_all_topmost(core_shows=core_shows))
 
     def _restore_all_topmost(self, *, core_shows: bool) -> None:
-        for window_name in FIXED_TOPMOST_WINDOWS:
-            hwnd = self.hwnd(window_name)
-            if hwnd:
-                set_always_on_top(hwnd, True)
+        for hwnd in self._family(FIXED_TOPMOST_WINDOWS).present():
+            set_always_on_top(hwnd, True)
         self._restack_core(core_shows=core_shows)
 
     def restack_core(self, *, core_shows: bool, paused: bool = False) -> threading.Event:

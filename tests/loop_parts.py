@@ -68,6 +68,12 @@ class WindowsThatWriteDownWhatTheyAreAsked:
         self.asked.append(("seat_core", core_shows))
         return _done()
 
+    def cover_cores_place(self, hwnd: int) -> None:
+        self.asked.append(("cover_cores_place", hwnd))
+
+    def uncover_cores_place(self) -> None:
+        self.asked.append(("uncover_cores_place",))
+
     def remove_all_topmost(self) -> threading.Event:
         self.asked.append(("remove_all_topmost",))
         return _done()

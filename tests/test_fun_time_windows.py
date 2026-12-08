@@ -22,6 +22,7 @@ from fun_time.windows_bridge_startup import (
     SATELLITE_PORTRAIT_TITLE,
 )
 from tests.fun_time_window_fakes import (
+    CORE_PLACEHOLDER_HWND,
     DASHBOARD_HWND,
     DASHBOARD_PID,
     HOSTED_HWND,
@@ -213,6 +214,31 @@ class TestTopmostBands:
         calls = self._promotions(windows, "remove_all_topmost")
 
         assert {h for h, on in calls if on is False} == TOPMOST_HWNDS
+
+    def test_omnipause_lets_cores_placeholder_fall_behind_other_programs_like_the_rest(self):
+        windows = make_windows()
+        windows.cover_cores_place(CORE_PLACEHOLDER_HWND)
+
+        calls = self._promotions(windows, "remove_all_topmost")
+
+        assert (CORE_PLACEHOLDER_HWND, False) in calls
+
+    def test_leaving_omnipause_floats_cores_placeholder_again_while_core_is_not_up(self):
+        windows = make_windows()
+        windows.cover_cores_place(CORE_PLACEHOLDER_HWND)
+
+        calls = self._promotions(windows, "restore_all_topmost", core_shows=False)
+
+        assert (CORE_PLACEHOLDER_HWND, True) in calls
+
+    def test_a_placeholder_core_has_taken_over_from_is_left_alone(self):
+        windows = make_windows()
+        windows.cover_cores_place(CORE_PLACEHOLDER_HWND)
+        windows.uncover_cores_place()
+
+        calls = self._promotions(windows, "remove_all_topmost")
+
+        assert CORE_PLACEHOLDER_HWND not in {hwnd for hwnd, _on in calls}
 
     def test_restore_all_topmost_floats_every_window_with_a_rect_of_its_own(self):
         windows = make_windows()
