@@ -4,7 +4,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from enum import StrEnum
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from funestra.funestra_verbs import set_fill_height
@@ -18,6 +17,7 @@ if TYPE_CHECKING:
 
     from .bridge_records import BridgeConfig, WindowOp
     from .fun_time_windows import FunTimeWindows
+    from .funestra_status import MainFunestraStatus
     from .shared_state import BridgeState
     from .window_layout import SecondaryMonitorRects
 
@@ -44,11 +44,10 @@ def majority(crowned: Crown, *, main_portrait: bool | None, held: Crown,
     return Crown.MAIN if main_portrait else Crown.PORTRAIT
 
 
-def majority_now(state: BridgeState, main_funestra_status_file: Path,
+def majority_now(state: BridgeState, main_funestra_status: Callable[[], MainFunestraStatus],
                  genau_status: Callable[[], GenauStatus]) -> Crown:
-    from .funestra_status import read_main_funestra_status  # noqa: PLC0415
     if kino_shows(state.main_mode):
-        main_portrait = read_main_funestra_status(main_funestra_status_file).portrait
+        main_portrait = main_funestra_status().portrait
     else:
         main_portrait = genau_status().portrait
     return majority(state.crowned, main_portrait=main_portrait, held=state.majority,
@@ -57,15 +56,16 @@ def majority_now(state: BridgeState, main_funestra_status_file: Path,
 
 class Seating:
     def __init__(self, rects: Callable[..., SecondaryMonitorRects] | None, *,
-                 main_funestra_status_file: Path, genau_status: Callable[[], GenauStatus]) -> None:
+                 main_funestra_status: Callable[[], MainFunestraStatus],
+                 genau_status: Callable[[], GenauStatus]) -> None:
         self._rects = rects
-        self._main_funestra_status_file = main_funestra_status_file
+        self._main_funestra_status = main_funestra_status
         self._genau_status = genau_status
 
     def seat(self, state: BridgeState, windows: FunTimeWindows) -> BridgeState:
         if self._rects is None:
             return state
-        most = majority_now(state, self._main_funestra_status_file, self._genau_status)
+        most = majority_now(state, self._main_funestra_status, self._genau_status)
         windows.seat(self._rects(majority=most))
         return state if most is state.majority else replace(state, majority=most)
 

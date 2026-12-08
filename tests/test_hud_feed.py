@@ -23,8 +23,8 @@ from fun_time.bridge_records import BridgeConfig
 from fun_time.crown import Crown
 from fun_time.dispatch_loop_setup import LOOP_TICK_S
 from fun_time.fun_time_funestras import FunTimeFunestra
+from fun_time.funestra_news import FunestraNews
 from fun_time.gallery import Gallery, GalleryKeptOffTheLoop
-from fun_time.genau_news import GenauNews
 from fun_time.hud_feed import PUBLISH_INTERVAL_S, HudFeed
 from fun_time.hud_transport import HudPublisher
 from fun_time.media_metadata import mark_favorite
@@ -781,8 +781,7 @@ class TestWhatTheHudSaysAboutWhereItSits:
 def test_genaus_news_reaches_the_hud_at_once_without_waiting_for_the_next_publish(tmp_path):
     config = make_config(tmp_path)
     read = threading.Event()
-    config.genau_news = GenauNews(config.genau.status_file, config.genau_drive_file,
-                                  on_read=read.set)
+    config.news = FunestraNews.of(config, on_read=read.set)
     try:
         feed, state = make_feed(tmp_path, config=config), BridgeState()
         feed.publish_due(state, now=100.0)
@@ -795,4 +794,4 @@ def test_genaus_news_reaches_the_hud_at_once_without_waiting_for_the_next_publis
         rows = {b.command: b for row in _dashboard_osr2(tmp_path).osr2_rows for b in row}
         assert rows["robot_hand_learned_on"].lit is True
     finally:
-        config.genau_news.close()
+        config.news.close()

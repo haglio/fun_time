@@ -18,8 +18,8 @@ from .core_placeholder import CorePlaceholder
 from .dispatch_loop_setup import LOOP_TICK_S, Publishing, SessionFiles, SessionStart
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_handover import HandOvers
+from .funestra_news import FunestraNews
 from .gallery import GalleryKeptOffTheLoop, gallery_database_in, the_librarys_origenerator
-from .genau_news import GenauNews
 from .hosted_contract import when_said_of
 from .hud_feed import HudFeed
 from .latest_arrivals import LatestArrivals
@@ -140,12 +140,12 @@ class DispatchLoopRunner:
         bell = self._bell = self._bell or ListeningBell(self._dashboard_cmd)
         between_ticks = DashboardCommands(self._dashboard_cmd)
         config = self.answering.config
-        genau = config.genau_news = GenauNews(config.genau.status_file, config.genau_drive_file)
+        news = config.news = FunestraNews.of(config)
         try:
             self._tick_until_stopped(bell, between_ticks)
         finally:
-            config.genau_news = None
-            genau.close()
+            config.news = None
+            news.close()
             bell.close()
 
     def _tick_until_stopped(self, bell: Bell, between_ticks: DashboardCommands) -> None:

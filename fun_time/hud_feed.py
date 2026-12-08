@@ -12,11 +12,7 @@ from .crown import Crown
 from .dispatch_loop_setup import LOOP_TICK_S
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_handover import published_hud
-from .funestra_status import (
-    GenauStatus,
-    MainFunestraStatus,
-    read_main_funestra_status,
-)
+from .funestra_status import GenauStatus, MainFunestraStatus
 from .hud_transport import HudPublisher, hosted_model
 from .main_funestra_hud import MainFunestraInputs, holders_osr2, main_hud_model
 from .main_list_commands import (
@@ -32,7 +28,6 @@ from .osr2_section import (
     osr2_part,
     tell_a_hosted_satellite_whose_the_osr2_is,
 )
-from .satellite_control import read_satellite_status
 from .shared_state import BridgeState
 from .shown_favorite import ShownFavorite
 
@@ -69,7 +64,7 @@ class HudFeed:
         broker_running = broker.is_running(self.config.broker_state)
         osr2_mode, osr2_trouble = self.osr2_mode(), self.osr2_trouble()
         with_the_osr2 = funestra_with_the_osr2(state)
-        main_funestra = read_main_funestra_status(self.config.main_funestra.status_file)
+        main_funestra = self.config.main_funestra_status()
         osr2 = self._holders_osr2(with_the_osr2, state.main_mode, main_funestra,
                                   osr2_mode, osr2_trouble)
 
@@ -130,7 +125,7 @@ class HudFeed:
                       main_funestra: MainFunestraStatus, osr2_mode: Osr2Mode,
                       trouble: Osr2Trouble | None) -> Osr2State:
         scripted = (main_funestra if holder is FunTimeFunestra.MAIN
-                    else read_satellite_status(self.config.satellites[holder].status_file))
+                    else self.config.satellite_status(holder))
         return holders_osr2(holder, main_mode=main_mode, scripted=scripted,
                             osr2_mode=osr2_mode, trouble=trouble)
 
@@ -147,10 +142,12 @@ class HudFeed:
         return worn
 
     def _genau_spoke(self) -> bool:
-        news = self.config.genau_news
+        news = self.config.news
         return news is not None and news.heard()
 
     def _a_hosted_hud_moved(self) -> bool:
+        if self.config.news is not None:
+            return False
         moved = False
         for funestra in FunTimeFunestra.SATELLITES:
             worn = self._hosted_huds.get(funestra)
@@ -158,6 +155,8 @@ class HudFeed:
         return moved
 
     def _hosted_hud(self, funestra: FunTimeFunestra) -> HudModel | None:
+        if self.config.news is not None:
+            return self.config.news.hosted_hud(funestra)
         path = self.config.satellite(funestra).origenerator_hud_file
         if path is None:
             return None

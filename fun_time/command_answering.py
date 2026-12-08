@@ -87,10 +87,12 @@ class CommandAnswering:
         self.dashboard_enabled = dashboard_enabled
         self.env = env
         self.voice = AppVoice()
-        self.watch = WatchSampler(funestras=config.funestras, genau_status=config.genau_status,
+        self.watch = WatchSampler(main_funestra_status=config.main_funestra_status,
+                                  satellite_status=config.satellite_status,
+                                  genau_status=config.genau_status,
                                   stats_file=watch_stats_path(config.state_dir))
         self.arbiter = DeviceArbiter(
-            funestras=config.funestras, genau=config.genau,
+            funestras=config.funestras, scripted_status=config.scripted_status, genau=config.genau,
             device_on=lambda: osr2_device.switched_on(config.broker_state))
         self.lock_follower = LockFollower(what_the_main_funestra_holds(config))
         self._opening = opening

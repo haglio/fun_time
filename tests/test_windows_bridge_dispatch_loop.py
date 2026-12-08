@@ -1351,14 +1351,14 @@ class TestGenausNews:
 
         class Listens:
             def tick(self, now, answering):
-                heard_while_running.append(answering.config.genau_news is not None)
+                heard_while_running.append(answering.config.news is not None)
                 runner.stop()
 
         runner = make_runner(tmp_path, followers=lambda parts: (Listens(),))
 
         runner.run()
 
-        assert (heard_while_running, runner.answering.config.genau_news) == ([True], None)
+        assert (heard_while_running, runner.answering.config.news) == ([True], None)
 
 
 class TestWhatArrivesInTheLibrary:
