@@ -735,6 +735,21 @@ def _the_session_main_starts(config, argv: list[str]) -> MagicMock:
     return run_bridge
 
 
+def test_the_headset_start_waits_for_pcloud_once_the_launcher_has_heard_it_started(config):
+    marker = desktop_orchestrator.startup_marker_path(config, orchestrator.VR_STARTUP_MARKER_NAME)
+    seen: list[bool] = []
+
+    def wait(*_args, **_kwargs) -> bool:
+        seen.append(marker.is_file())
+        return True
+
+    with patch.object(desktop_orchestrator, "wait_for_pcloud", side_effect=wait):
+        run_bridge = _the_session_main_starts(config, [])
+
+    assert seen == [True]
+    run_bridge.assert_called_once()
+
+
 def test_a_vr_session_and_a_desktop_session_claim_one_mutex(config):
     claimed: dict[str, str] = {}
 

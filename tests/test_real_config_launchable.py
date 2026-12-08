@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from fun_time.config import DEFAULT_CONFIG_PATH, load_config
-from fun_time.orchestrator import validate_config
+from fun_time.orchestrator import require_the_library_folders, validate_programs
 from tests.integration.integration_support import on_the_settings_this_machine_has
 
 pytestmark = pytest.mark.skipif(
@@ -41,4 +41,5 @@ def test_the_icon_would_do_nothing_without_everything_the_launch_requires():
 
 
 def _validate_without_the_session_lock_main_would_take(config) -> None:
-    validate_config(config)
+    validate_programs(config)
+    require_the_library_folders(config)

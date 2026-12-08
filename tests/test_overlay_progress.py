@@ -173,7 +173,7 @@ class TestStartupPhases:
 
     def test_the_launchs_own_seconds_of_work_are_named_on_the_loading_screen(self):
         assert (*LAUNCH_PHASES, *APP_PHASES) == STARTUP_PHASES
-        assert [phase.key for phase in LAUNCH_PHASES] == ["starting", "engine"]
+        assert [phase.key for phase in LAUNCH_PHASES] == ["starting", "engine", "pcloud"]
 
     def test_only_the_last_phase_claims_no_time(self):
         seconds = [phase.seconds for phase in STARTUP_PHASES]

@@ -22,6 +22,7 @@ from .funestra_engine import engine_missing_abort
 from .headset_power import put_the_headset_to_sleep, wake_the_headset
 from .live_priority import put_this_session_ahead_of_background_work
 from .manifest import write_windows_bridge_manifest
+from .pcloud_wait import wait_for_pcloud
 from .process_identity import prepare_orchestrator_launcher
 from .project_paths import HOTKEY_SCRIPT_NAME, PROJECT_DIR
 from .raising_the_loading_screen import RaisedLoadingScreen, open_the_loading_screen
@@ -43,6 +44,9 @@ from .unlogged_messages import wake_the_dashboard
 from .win32_taskbar import APP_USER_MODEL_ID
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from .overlay_progress import ProgressReporter
     from .windows_bridge_orchestrator import SessionOver
 
 
@@ -69,16 +73,38 @@ def ensure_runtime_files(config) -> None:
     config.paths.state_dir.mkdir(parents=True, exist_ok=True)
 
 
-def validate_config(config) -> None:
+def validate_programs(config) -> None:
     require_file(config.paths.ahk_exe)
     require_file(config.paths.python_exe)
-    for main_funestra_library_dir in config.paths.main_funestra_library_dirs:
-        require_dir(main_funestra_library_dir)
-    for flat_flicks_dir in config.paths.flat_flicks_dirs:
-        require_dir(flat_flicks_dir)
-    require_dir(config.paths.genau_audio_dir)
     require_file(config.project_dir / HOTKEY_SCRIPT_NAME)
     require_file(config.project_dir / "fun_time" / "audio_companion_app.py")
+
+
+def the_library_folders(config) -> list[Path]:
+    return [*config.paths.main_funestra_library_dirs, *config.paths.flat_flicks_dirs,
+            config.paths.genau_audio_dir]
+
+
+def require_the_library_folders(config) -> None:
+    for folder in the_library_folders(config):
+        require_dir(folder)
+
+
+def end_unless_the_library_answers(
+    config, progress: ProgressReporter, *, log: logging.Logger, uncover: Callable[[], None],
+) -> int | None:
+    if not wait_for_pcloud(the_library_folders(config), progress, log=log.info):
+        log.info("Startup cancelled by user while waiting for pCloud")
+        uncover()
+        return 0
+    try:
+        require_the_library_folders(config)
+    except FileNotFoundError as missing:
+        log.error("%s", missing)
+        uncover()
+        show_fun_time_error(str(missing))
+        return 1
+    return None
 
 
 def no_origenerator_set_up(config, *, log) -> bool:
@@ -161,6 +187,19 @@ def set_up_logging(config) -> logging.Logger:
     return logger
 
 
+def _end_before_the_session(config, logger: logging.Logger,
+                            loading_screen: RaisedLoadingScreen) -> int | None:
+    loading_screen.progress.announce("engine")
+    with timed_step(logger, "checking the video engine"):
+        engine_missing = engine_missing_abort(config, log=logger.error,
+                                              uncover=loading_screen.take_it_down)
+    tell_the_hidden_launcher_startup_resolved(config)
+    if engine_missing:
+        return 1
+    return end_unless_the_library_answers(
+        config, loading_screen.progress, log=logger, uncover=loading_screen.take_it_down)
+
+
 def main(argv: list[str] | None = None) -> int:
     put_this_session_ahead_of_background_work()
     args = build_parser().parse_args(argv)
@@ -181,9 +220,10 @@ def main(argv: list[str] | None = None) -> int:
     keep_the_transition_screen(state_dir)
     ensure_runtime_files(config)
     forget_a_request_a_crash_left_behind(state_dir)
-    validate_config(config)
+    validate_programs(config)
 
     if args.check:
+        require_the_library_folders(config)
         logger.info("Config validation succeeded")
         return 0
 
@@ -203,15 +243,9 @@ def main(argv: list[str] | None = None) -> int:
             stamp_the_users_pin_outside_every_checkout()
         describe_the_session_on_the_taskbar(PROJECT_DIR)
 
-        loading_screen.progress.announce("engine")
-        with timed_step(logger, "checking the video engine"):
-            engine_missing = engine_missing_abort(config, log=logger.error,
-                                                  uncover=loading_screen.take_it_down)
-        if engine_missing:
-            tell_the_hidden_launcher_startup_resolved(config)
-            return 1
-
-        tell_the_hidden_launcher_startup_resolved(config)
+        ended = _end_before_the_session(config, logger, loading_screen)
+        if ended is not None:
+            return ended
         with timed_step(logger, "naming the orchestrator's process"):
             prepare_orchestrator_launcher()
         wake_the_headset(state_dir, integration=env.integration)
