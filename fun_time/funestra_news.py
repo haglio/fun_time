@@ -34,8 +34,6 @@ if TYPE_CHECKING:
 def _without_the_moment(status: Any) -> Any:
     if status is None:
         return None
-    if isinstance(status, GenauStatus):
-        return replace(status, moment=None)
     return replace(status, position_ms=0, read_at=0.0)
 
 
@@ -106,7 +104,7 @@ class FunestraNews:
                  on_read: Callable[[], None] = lambda: None) -> None:
         self._hearing = _Hearing(on_read)
         hear = self._hearing.hear
-        self._genau = hear(genau_status_file, published_genau_status, shown=_without_the_moment)
+        self._genau = hear(genau_status_file, published_genau_status)
         self._drive = hear(genau_drive_file, read_drive)
         self._main = hear(main_funestra_status_file, published_main_funestra_status,
                           shown=_without_the_moment)
