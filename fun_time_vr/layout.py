@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
+from app_support.file_channel import publish_whole
+
 from fun_time.funestra_settings import HEADSET_LAYOUT_FILENAME
 from fun_time.shared_state import read_shared_state, shared_state_path
 
@@ -181,7 +183,7 @@ def write_layout(path: Path, layout: Layout) -> bool:
     }
     payload[_TILT_FIELD] = layout.tilt_deg
     try:
-        Path(path).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        publish_whole(Path(path), json.dumps(payload, indent=2) + "\n")
     except OSError:
         logger.warning("Could not remember the layout in %s", path, exc_info=True)
         return False

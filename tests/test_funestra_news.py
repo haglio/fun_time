@@ -11,6 +11,7 @@ from funestra.osr2_visualizer import DriveHud, publish_drive
 
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_news import FunestraNews
+from fun_time_vr.layout import LAYOUT_FILENAME, Layout, write_layout
 
 
 class Reads:
@@ -94,7 +95,7 @@ def test_the_main_funestra_says_what_it_plays_without_fun_time_reading_on_a_cloc
     try:
         assert news.main_funestra_status().video == ""
         assert reads.after(news, lambda: _status(
-            tmp_path / "main_funestra_status.txt", "video=one.mp4\nlocked=1\n")) is True
+            tmp_path / "main_funestra_status.txt", "video=one.mp4\nspeed=1.0\nlocked=1\n")) is True
         assert (news.main_funestra_status().video, news.main_funestra_status().locked) == (
             "one.mp4", True)
     finally:
@@ -120,9 +121,34 @@ def test_each_satellite_says_what_it_plays(tmp_path):
     news = _news(tmp_path, on_read=reads.done.set)
     try:
         assert reads.after(news, lambda: _status(
-            tmp_path / f"{FunTimeFunestra.PORTRAIT.label}_status.txt", "video=two.mp4\n")) is True
+            tmp_path / f"{FunTimeFunestra.PORTRAIT.label}_status.txt", "video=two.mp4\nspeed=1.0\n")) is True
         assert (news.satellite_status(FunTimeFunestra.PORTRAIT).video,
                 news.satellite_status(FunTimeFunestra.LANDSCAPE).video) == ("two.mp4", "")
+    finally:
+        news.close()
+
+
+def test_what_the_funestras_report_is_heard_once_each_time_one_of_them_says_it(tmp_path):
+    reads = Reads()
+    news = _news(tmp_path, on_read=reads.done.set)
+    try:
+        first = news.reports_heard()
+        reads.after(news, lambda: _status(
+            tmp_path / "main_funestra_status.txt", "video=one.mp4\nspeed=1.5\n"))
+        assert (first, news.reports_heard(), news.reports_heard(), news.reports().main.speed) == (
+            True, True, False, 1.5)
+    finally:
+        news.close()
+
+
+def test_the_headsets_layout_is_news_the_moment_the_headset_saves_it(tmp_path):
+    reads = Reads()
+    news = _news(tmp_path, headset_layout_file=tmp_path / LAYOUT_FILENAME,
+                 on_read=reads.done.set)
+    try:
+        assert news.reports().headset_layout is None
+        reads.after(news, lambda: write_layout(tmp_path / LAYOUT_FILENAME, Layout(tilt_deg=5.0)))
+        assert news.reports().headset_layout == '{"tilt_deg":5.0}'
     finally:
         news.close()
 
