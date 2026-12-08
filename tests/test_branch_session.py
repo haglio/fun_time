@@ -791,6 +791,15 @@ def test_a_branch_session_writes_its_output_into_the_launchers_log(monkeypatch, 
     assert recorded.kwargs["stderr"] is sys.stderr
 
 
+def test_a_branch_session_logs_how_long_it_took_to_prepare_before_it_starts(
+        monkeypatch, tmp_path: Path, capsys):
+    monkeypatch.setattr(branch_session, "seconds_since_this_process_started", lambda: 6.04)
+
+    _launch_recorded(monkeypatch, tmp_path)
+
+    assert "Preparing the preview took 6.0s" in capsys.readouterr().out.splitlines()
+
+
 def test_every_process_of_a_branch_session_is_told_it_is_one(monkeypatch, tmp_path: Path):
     recorded = _launch_recorded(monkeypatch, tmp_path)
 

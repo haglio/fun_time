@@ -41,7 +41,7 @@ from .single_instance import (
     the_one_sessions_mutex,
     watch_the_startup,
 )
-from .startup_steps import timed_step
+from .startup_steps import log_the_start_up_to_here, timed_step
 from .unlogged_messages import wake_the_dashboard
 from .win32_taskbar import APP_USER_MODEL_ID
 
@@ -213,6 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     config = apply_this_checkouts_overrides(config, integration=env.integration)
     state_dir = config.paths.state_dir
     logger = set_up_logging(config)
+    log_the_start_up_to_here(logger)
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), ANOTHER_COPY_IS_RUNNING, log=logger.info,
