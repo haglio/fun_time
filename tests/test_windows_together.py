@@ -12,7 +12,7 @@ from fun_time.dashboard_actions import DASHBOARD_CAME_TO_THE_FRONT
 from fun_time.fun_time_windows import ChildPids, FunTimeWindows
 from fun_time.windows_together import WindowsTogether
 
-DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, CORE, STRANGER = 1, 2, 3, 4, 5, 99
+DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, CORE, PLACEHOLDER, STRANGER = 1, 2, 3, 4, 5, 6, 99
 SEEN = {"dashboard": DASHBOARD, "main_funestra": MAIN, "portrait": PORTRAIT,
         "landscape": LANDSCAPE, "origenerator": CORE}
 
@@ -50,6 +50,22 @@ def test_picking_the_dashboard_brings_every_window_showing_with_it():
     windows = StandInWindows()
     _fun_times_windows(windows).bring_forward_with(DASHBOARD, core_shows=False)
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
+
+
+def test_the_placeholder_over_cores_place_comes_forward_with_the_rest():
+    windows = StandInWindows()
+    fun_time = _fun_times_windows(windows)
+    fun_time.cover_cores_place(PLACEHOLDER)
+    fun_time.bring_forward_with(DASHBOARD, core_shows=False)
+    assert PLACEHOLDER in _brought_forward(windows)
+
+
+def test_picking_the_placeholder_over_cores_place_brings_the_rest_with_it():
+    windows = StandInWindows()
+    fun_time = _fun_times_windows(windows)
+    fun_time.cover_cores_place(PLACEHOLDER)
+    fun_time.bring_forward_with(PLACEHOLDER, core_shows=False)
+    assert _brought_forward(windows) == {DASHBOARD, MAIN, PORTRAIT, LANDSCAPE}
 
 
 def test_core_comes_forward_only_once_it_shows():

@@ -67,6 +67,7 @@ def test_omniminimize_minimizes_core_only_once_it_shows(tmp_path, state, core_is
 class APlaceholder:
     def __init__(self) -> None:
         self.down = 0
+        self.hwnd = 8501
 
     def take_it_down(self) -> None:
         self.down += 1
@@ -82,6 +83,16 @@ class TestThePlaceholderOverCoresPlace:
         work.core_has_its_place()
 
         assert (stayed_up, placeholder.down) == (True, 1)
+
+    def test_it_stands_among_fun_times_windows_until_core_has_its_place(self, tmp_path):
+        windows = WindowsThatWriteDownWhatTheyAreAsked()
+        work = made_up_window_work(tmp_path, windows=windows)
+        placeholder = APlaceholder()
+
+        work.the_placeholder_holds_cores_place(placeholder)
+        work.core_has_its_place()
+
+        assert windows.asked == [("cover_cores_place", placeholder.hwnd), ("uncover_cores_place",)]
 
     def test_it_comes_down_at_once_when_core_already_has_its_place(self, tmp_path):
         work = made_up_window_work(tmp_path)
