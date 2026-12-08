@@ -38,6 +38,7 @@ Sub Report()
   WScript.Echo "ready: " & readyFile
   WScript.Echo "exited: " & exitedFlag
   WScript.Echo "command: " & Command()
+  WScript.Echo "asks first: " & AskFirst()
   WScript.Echo "update: " & Update()
   Dim gate
   For Each gate In gates
@@ -49,8 +50,12 @@ Sub Launch()
   If Not fso.FileExists(interpreter) Then
     Refuse app & "'s virtual environment is missing:" & vbCrLf & interpreter
   End If
-  CatchUp
-  HoldGates
+  If AnotherCopyRuns() Then
+    ReDim held(-1)
+  Else
+    CatchUp
+    HoldGates
+  End If
   On Error Resume Next
   shell.Environment("Process").Remove "PYTHONPATH"
   On Error GoTo 0
@@ -126,6 +131,15 @@ Sub Warn(message)
   End If
   WScript.Quit 1
 End Sub
+
+Function AskFirst()
+  AskFirst = Quote(interpreter) & " " & "-m fun_time.another_copy"
+End Function
+
+Function AnotherCopyRuns()
+  shell.CurrentDirectory = directory
+  AnotherCopyRuns = (shell.Run(AskFirst(), 0, True) = 3)
+End Function
 
 Function Update()
   Update = Quote(updater) & " -m app_support.production_update --before-launch " & Quote(base)
