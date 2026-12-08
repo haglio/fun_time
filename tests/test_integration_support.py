@@ -910,7 +910,7 @@ def test_a_copy_still_going_when_its_budget_runs_out_fails_the_setup_with_a_mess
         released.set()
 
 
-def test_a_library_listing_still_going_when_its_budget_runs_out_fails_with_a_message():
+def test_a_library_listing_that_finds_no_new_folder_for_a_minute_fails_with_a_message():
     clock = SleepDrivenClock()
     released = threading.Event()
 
@@ -920,8 +920,8 @@ def test_a_library_listing_still_going_when_its_budget_runs_out_fails_with_a_mes
         return iter(())
 
     try:
-        with pytest.raises(pytest.fail.Exception, match="listing the library's videos took"):
-            library_videos(["library"], walk=cold, budget_s=0.05, now=clock.monotonic)
+        with pytest.raises(pytest.fail.Exception, match="listing the library's videos found no new folder"):
+            library_videos(["library"], walk=cold, stall_s=0.05, now=clock.monotonic, listed={})
     finally:
         released.set()
 
@@ -1002,6 +1002,44 @@ def test_the_listing_keeps_only_what_the_funestras_play(tmp_path):
         (tmp_path / f"clip{suffix}").write_bytes(b"")
 
     assert sorted(p.suffix for p in library_videos([tmp_path])) == sorted(SUPPORTED_VIDEO_EXTS)
+
+
+def test_a_library_listing_that_keeps_finding_folders_is_never_cut_off_however_long_it_takes():
+    clock = SleepDrivenClock()
+    looked_at_the_clock = threading.Event()
+
+    def now():
+        looked_at_the_clock.set()
+        return clock.monotonic()
+
+    def slow_but_finding(root):
+        for number in range(20):
+            looked_at_the_clock.wait()
+            looked_at_the_clock.clear()
+            clock.sleep(0.04)
+            yield f"{root}/folder {number}", [], [f"video {number}.mp4"]
+
+    try:
+        listed = library_videos(["library"], walk=slow_but_finding, stall_s=0.05, now=now, listed={})
+    finally:
+        looked_at_the_clock.set()
+
+    assert len(listed) == 20
+
+
+def test_a_run_walks_each_library_folder_once_however_many_test_files_list_it(tmp_path):
+    (tmp_path / "video one.mp4").write_bytes(b"")
+    walked = []
+
+    def walk(root):
+        walked.append(root)
+        return os.walk(root)
+
+    listed_this_run = {}
+    for _test_file in range(3):
+        assert [p.name for p in library_videos([tmp_path], walk=walk, listed=listed_this_run)] == ["video one.mp4"]
+
+    assert walked == [tmp_path]
 
 
 def _a_library_whose_videos_never_answer(library: Path, monkeypatch) -> None:
