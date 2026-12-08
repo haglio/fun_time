@@ -1890,7 +1890,9 @@ def test_a_press_on_the_osr2_part_is_posted_where_the_bars_presses_are(
 
     QTest.mouseClick(osr2, Qt.MouseButton.LeftButton, pos=QPoint(*center_of(part, "broker_panel")))
 
-    assert poll_dashboard_commands(dashboard_app_config.dashboard_cmd_file) == ["broker_panel"]
+    posted = poll_dashboard_commands(dashboard_app_config.dashboard_cmd_file)
+    assert [command for command in posted if command != DASHBOARD_CAME_TO_THE_FRONT] == [
+        "broker_panel"], "a click that brings the Dashboard to the front posts that as well"
 
 
 def test_the_osr2_part_stands_at_the_windows_right_end_from_its_top(placed_window):
