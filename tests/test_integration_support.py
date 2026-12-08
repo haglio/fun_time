@@ -5,6 +5,7 @@ import itertools
 import json
 import logging
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -67,8 +68,9 @@ from tests.integration.integration_support import (
     wait_for,
     window_is_quiet,
 )
+from tests.integration.kept_copies import KeptCopies
 from tests.integration.run_clock import keep_time_by
-from tests.made_up_clocks import SleepDrivenClock, StarvedRun
+from tests.made_up_clocks import SleepDrivenClock, StarvedRun, a_ticking_clock
 from tests.made_up_genau import (
     genau_audio_beside,
     kino_upscales_at,
@@ -531,6 +533,17 @@ def test_a_runs_room_plays_each_main_video_with_the_funscript_the_run_copied_for
     assert all(item.funscript is not None and run in item.funscript.parents for item in played), [
         item.funscript for item in played]
 
+
+def test_a_run_keeps_its_copies_of_the_main_videos_beside_the_machines_config(tmp_path, monkeypatch):
+    machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
+    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: machine)
+    try:
+        build_integration_config(tmp_path / "run")
+    finally:
+        close_the_runs_osr2s()
+
+    kept = machine.parent / "state" / "integration_kept_videos"
+    assert {path.name for path in kept.rglob("*.mp4")} == {"scene one.mp4", "scene two.mp4"}
 
 def test_a_run_that_points_genau_at_a_made_up_folder_still_plays_the_machines_kino(tmp_path, monkeypatch):
     machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
@@ -1017,7 +1030,8 @@ def test_the_main_funestras_draw_never_waits_on_a_video_it_lists(tmp_path, monke
     linked = integration_support._link_primary_samples(
         SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library]),
                         regen=SimpleNamespace(metadata_root=tmp_path / "drawn" / "videos" / "metadata")),
-        room, metadata_root=tmp_path / "room" / "videos" / "metadata", count=2)
+        room, metadata_root=tmp_path / "room" / "videos" / "metadata", kept=KeptCopies(tmp_path / "kept"),
+        count=2)
 
     assert sorted(path.name for path in linked) == ["one.mp4", "two.mp4"]
 
@@ -1043,10 +1057,91 @@ def test_the_main_funestras_draw_takes_only_the_funscripted_videos(tmp_path, mon
     linked = integration_support._link_primary_samples(
         SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library]),
                         regen=SimpleNamespace(metadata_root=machines_metadata_root)),
-        room, metadata_root=tmp_path / "room" / "videos" / "metadata", count=2)
+        room, metadata_root=tmp_path / "room" / "videos" / "metadata", kept=KeptCopies(tmp_path / "kept"),
+        count=2)
 
     assert [path.name for path in linked] == ["played.mp4"]
     assert judged_against == {machines_metadata_root}
+
+
+def _a_funscripted_library(tmp_path, names) -> SimpleNamespace:
+    library = tmp_path / "drawn" / "videos" / "videos"
+    scripts = tmp_path / "drawn" / "videos" / "scripts" / "scripts"
+    library.mkdir(parents=True)
+    scripts.mkdir(parents=True)
+    for name in names:
+        (library / f"{name}.mp4").write_bytes(name.encode())
+        (scripts / f"{name}.funscript").write_text("{}", encoding="utf-8")
+    return SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library]),
+                           regen=SimpleNamespace(metadata_root=tmp_path / "drawn" / "videos" / "metadata"))
+
+
+def _draw(machines, tmp_path, kept, count):
+    shutil.rmtree(tmp_path / "room", ignore_errors=True)
+    room = tmp_path / "room" / "videos" / "videos"
+    room.mkdir(parents=True)
+    return integration_support._link_primary_samples(
+        machines, room, metadata_root=tmp_path / "room" / "videos" / "metadata", kept=kept, count=count)
+
+
+def _counting_copies(copied):
+    def copy(src, dest, moved):
+        copied.append(Path(src).name)
+        shutil.copyfile(src, dest)
+    return copy
+
+
+def test_the_main_funestras_draw_copies_each_video_out_of_the_library_once(tmp_path):
+    names = [f"video {number}" for number in range(3)]
+    machines = _a_funscripted_library(tmp_path, names)
+    copied = []
+
+    first = _draw(machines, tmp_path, KeptCopies(tmp_path / "kept", copy=_counting_copies(copied)), count=3)
+    again = _draw(machines, tmp_path, KeptCopies(tmp_path / "kept", copy=_counting_copies(copied)), count=3)
+
+    assert sorted(copied) == sorted(f"{name}.mp4" for name in names)
+    assert sorted(path.name for path in again) == sorted(path.name for path in first)
+    assert all(path.read_bytes() == path.stem.encode() for path in again)
+
+
+def test_each_run_adds_one_new_video_to_the_kept_ones_and_no_more(tmp_path):
+    machines = _a_funscripted_library(tmp_path, [f"video {number}" for number in range(20)])
+    copied = []
+    first_run = KeptCopies(tmp_path / "kept", copy=_counting_copies(copied))
+    _draw(machines, tmp_path, first_run, count=2)
+    _draw(machines, tmp_path, first_run, count=2)
+    copied_by_the_first_run = len(copied)
+
+    next_run = KeptCopies(tmp_path / "kept", copy=_counting_copies(copied))
+    drawn = _draw(machines, tmp_path, next_run, count=2)
+    _draw(machines, tmp_path, next_run, count=2)
+
+    assert copied_by_the_first_run == 2
+    assert len(copied) == 3
+    assert copied[-1] in {path.name for path in drawn}
+
+
+def test_the_draw_keeps_no_more_copies_than_it_may(tmp_path):
+    machines = _a_funscripted_library(tmp_path, [f"video {number}" for number in range(6)])
+    for _ in range(5):
+        _draw(machines, tmp_path, KeptCopies(tmp_path / "kept", kept_at_most=3), count=1)
+
+    assert len(list((tmp_path / "kept").iterdir())) == 3
+
+
+def test_the_main_funestras_draw_says_the_drive_stopped_when_a_copy_stands_still(tmp_path):
+    machines = _a_funscripted_library(tmp_path, ["video one"])
+    released = threading.Event()
+
+    def stuck(src, dest, moved):
+        released.wait()
+
+    try:
+        with pytest.raises(pytest.fail.Exception, match="copying a sample video out of the library moved nothing"):
+            _draw(machines, tmp_path,
+                  KeptCopies(tmp_path / "kept", copy=stuck, stall_s=0.05, now=a_ticking_clock()), count=1)
+    finally:
+        released.set()
 
 
 def test_a_satellites_draw_never_waits_on_a_video_it_lists(tmp_path, monkeypatch):

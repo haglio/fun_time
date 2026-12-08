@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import itertools
+
 
 class SleepDrivenClock:
     def __init__(self) -> None:
@@ -17,3 +19,8 @@ class SleepDrivenClock:
 class StarvedRun:
     def seconds(self) -> float:
         return 0.0
+
+
+def a_ticking_clock(tick_s: float = 0.02):
+    ticks = itertools.count()
+    return lambda: next(ticks) * tick_s

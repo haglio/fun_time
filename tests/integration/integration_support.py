@@ -3,6 +3,7 @@ from __future__ import annotations
 import configparser
 import contextlib
 import dataclasses
+import functools
 import json
 import logging
 import os
@@ -82,8 +83,9 @@ from .hidden_desktop import (
     current_desktop_name,
     pids_with_window_on_current_desktop,
 )
+from .kept_copies import DriveStoppedAnswering, KeptCopies
 from .line_record import KEPT_FOR, forget_what_was_kept_before, this_run
-from .run_clock import Budget
+from .run_clock import Budget, finished_within
 from .stand_in_origenerator import host_the_stand_in, write_stand_in_checkout
 
 
@@ -761,7 +763,7 @@ def build_integration_config(tmp_path: Path) -> Path:
     for path in (state_dir, trash_dir, portrait_dir, landscape_dir, primary_dir):
         path.mkdir(parents=True, exist_ok=True)
 
-    _link_primary_samples(real, primary_dir, metadata_root=metadata_root)
+    _link_primary_samples(real, primary_dir, metadata_root=metadata_root, kept=_kept_copies_of_this_machine())
     portrait_paths = _link_sample_files(real.paths.portrait_dirs, portrait_dir, count=2)
     landscape_paths = _link_sample_files(real.paths.landscape_dirs, landscape_dir, count=2)
 
@@ -954,12 +956,12 @@ def library_videos(roots, *, walk=os.walk, budget_s: float = LIBRARY_BUDGET_S,
         )
 
     if not finished_within(list_however_long_the_drive_takes, budget_s, now=now):
-        _the_drive_did_not_answer("listing the library's videos", budget_s)
+        _the_drive_did_not_answer(f"listing the library's videos took over {budget_s:g}s")
     return listed
 
 
-def _the_drive_did_not_answer(doing: str, budget_s: float) -> None:
-    pytest.fail(f"{doing} took over {budget_s:g}s -- the drive the library is on is not answering, "
+def _the_drive_did_not_answer(what_happened: str) -> None:
+    pytest.fail(f"{what_happened} -- the drive the library is on is not answering, "
                 "so the session this run builds would have nothing to play")
 
 
@@ -1011,29 +1013,6 @@ def readable_at_speed(path, *, budget_s: float = 2.0, size: int = 16 << 20, read
         return False
 
 
-def finished_within(work: Callable[[], object], budget_s: float, *,
-                    now: Callable[[], float] = run_clock.now) -> bool:
-    budget = Budget(budget_s, now=now)
-    finished = threading.Event()
-    raised: list[BaseException] = []
-
-    def work_however_long_the_drive_takes() -> None:
-        try:
-            work()
-        except BaseException as error:
-            raised.append(error)
-        finally:
-            finished.set()
-
-    threading.Thread(target=work_however_long_the_drive_takes, daemon=True).start()
-    while not finished.wait(min(0.1, budget.left())):
-        if budget.expired():
-            return False
-    if raised:
-        raise raised[0]
-    return True
-
-
 def _read_head(path, size: int) -> None:
     with open(path, "rb") as fh:
         fh.read(size)
@@ -1044,7 +1023,16 @@ def _every_satellite_sample_starts_as_a_favorite(samples: list[Path], metadata_r
         mark_favorite(path.resolve(), metadata_root, True)
 
 
-def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path,
+def _kept_copies_of_this_machine() -> KeptCopies:
+    return _kept_copies_in(the_machines_config_path().parent / STATE_DIRNAME / "integration_kept_videos")
+
+
+@functools.cache
+def _kept_copies_in(folder: Path) -> KeptCopies:
+    return KeptCopies(folder)
+
+
+def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path, kept: KeptCopies,
                           count: int = 5) -> list[Path]:
     machines_metadata_root = real_config.regen.metadata_root
     candidates = [(candidate, source_root)
@@ -1056,8 +1044,8 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path,
             "Could not find a funscripted main-library video for integration config "
             "-- a session built without one would come up empty"
         )
-    chosen = sample_library_videos(
-        candidates, min(count, len(candidates)), desc="funscripted main-library clips")
+    chosen = _draw_kept_first(candidates, min(count, len(candidates)), kept,
+                              desc="funscripted main-library clips")
     targets: list[Path] = []
     seen_names: set[str] = set()
     for candidate, source_root in chosen:
@@ -1067,7 +1055,8 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path,
         seen_names.add(relative_video.name)
         target = dest_dir / relative_video
         target.parent.mkdir(parents=True, exist_ok=True)
-        _safe_link(candidate, target)
+        _safe_link(_kept_copy_of(kept, candidate, relative_video), target)
+        kept.forget_all_but_the_newest()
         script = matching_funscript(str(candidate), machines_metadata_root)
         if script:
             copied = Path(build_mirrored_funscript_path(str(target), metadata_root))
@@ -1075,6 +1064,25 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path,
             _safe_link(Path(script), copied)
         targets.append(target)
     return targets
+
+
+def _draw_kept_first(candidates: list[tuple[Path, Path]], count: int, kept: KeptCopies, *,
+                     desc: str) -> list[tuple[Path, Path]]:
+    already_kept, not_yet = [], []
+    for candidate, source_root in candidates:
+        held = kept.holds(candidate.relative_to(Path(source_root)))
+        (already_kept if held else not_yet).append((candidate, source_root))
+    new_count = min(len(not_yet), max(count - len(already_kept), int(not kept.took_one_this_run)))
+    new = sample_library_videos(not_yet, new_count, desc=f"{desc} not yet kept") if new_count else []
+    return new + sample_library_videos(already_kept, count - len(new), desc=f"{desc} already kept")
+
+
+def _kept_copy_of(kept: KeptCopies, candidate: Path, relative_video: Path) -> Path:
+    try:
+        return kept.copy_of(candidate, relative_video)
+    except DriveStoppedAnswering:
+        _the_drive_did_not_answer(
+            f"copying a sample video out of the library moved nothing for {kept.stall_s:g}s")
 
 
 def _played_flat(videos: list[Path]) -> list[Path]:
@@ -1099,7 +1107,7 @@ def _safe_link(src: Path, dest: Path, *, copy=shutil.copy2, budget_s: float = LI
         os.link(src, dest)
     except OSError:
         if not finished_within(lambda: copy(src, dest), budget_s, now=now):
-            _the_drive_did_not_answer("copying a sample video out of the library", budget_s)
+            _the_drive_did_not_answer(f"copying a sample video out of the library took over {budget_s:g}s")
 
 
 def window_is_quiet(frame_ms, *, budget_ms: float) -> bool:
