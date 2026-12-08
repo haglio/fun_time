@@ -84,6 +84,7 @@ class EventRecord:
     flashes: bool = True
     spoken_at: float | None = None
     mark: str = ""
+    stays: bool = False
 
 
 def event_log_path(state_dir: str | Path) -> Path:
@@ -115,6 +116,7 @@ class EventLogHandler(logging.Handler):
                 flashes=getattr(record, "flashes", True),
                 spoken_at=getattr(record, "spoken_at", None),
                 mark=mark_of_a_message_said_now(getattr(record, "mark", "")),
+                stays=getattr(record, "stays", False),
             )
             with self.path.open("a", encoding="utf-8") as fh:
                 fh.write(event_line(event) + "\n")
@@ -166,6 +168,8 @@ def event_line(record: EventRecord) -> str:
         payload["spoken_at"] = record.spoken_at
     if record.mark:
         payload["mark"] = record.mark
+    if record.stays:
+        payload["stays"] = True
     return json.dumps(payload, ensure_ascii=False)
 
 
@@ -180,14 +184,16 @@ def parse_event_line(line: str | bytes) -> EventRecord | None:
             flashes=payload.get("flash", True) is not False,
             spoken_at=float(payload["spoken_at"]) if "spoken_at" in payload else None,
             mark=str(payload.get("mark", "")),
+            stays=payload.get("stays") is True,
         )
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
 def flash_message(logger: logging.Logger, message: str, *, source: str, level: int = MESSAGE,
-                  mark: str = "", his_words: bool = False) -> None:
-    logger.log(level, message, extra={"source": source, "mark": mark, "his_words": his_words})
+                  mark: str = "", his_words: bool = False, stays: bool = False) -> None:
+    logger.log(level, message, extra={"source": source, "mark": mark, "his_words": his_words,
+                                      "stays": stays})
 
 
 def list_message(logger: logging.Logger, message: str, *, source: str, level: int = MESSAGE,

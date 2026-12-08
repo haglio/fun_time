@@ -45,4 +45,5 @@ class FunestraMessages:
             said = reader.take_new()
             if said is not None:
                 flash_message(logger, said.message, source=source,
-                              level=_LEVELS.get(said.level, MESSAGE), mark=said.mark)
+                              level=_LEVELS.get(said.level, MESSAGE), mark=said.mark,
+                              stays=said.stays)

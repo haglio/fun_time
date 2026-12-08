@@ -148,6 +148,15 @@ class TestNotice:
         assert [record.message for record in read_events(log_path)[0]] == [
             "Dispatching command: robot_hand_unpark", "the OSR2 is not connected", "unpark"]
 
+    def test_a_message_that_stays_up_carries_that_it_stays(self, log_path: Path):
+        logger = _logger(log_path, "test.event_log.staying")
+
+        flash_message(logger, "working out no hat", source="portrait", stays=True)
+        flash_message(logger, "Clip saved", source="main")
+
+        staying, flashed = read_events(log_path)[0]
+        assert (staying.stays, flashed.stays) == (True, False)
+
     def test_a_message_with_no_drawing_writes_no_mark_at_all(self, log_path: Path):
         logger = _logger(log_path, "test.event_log.unmarked")
 
