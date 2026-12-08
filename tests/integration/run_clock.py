@@ -240,3 +240,29 @@ class Budget:
 
     def expired(self) -> bool:
         return self._now() >= self._ends_at
+
+
+def finished_within(work: Callable[[], object], budget_s: float, *, now: Callable[[], float] = now,
+                    progress: Callable[[], object] | None = None) -> bool:
+    budget = Budget(budget_s, now=now)
+    last_progress = progress() if progress else None
+    finished = threading.Event()
+    raised: list[BaseException] = []
+
+    def work_however_long_the_drive_takes() -> None:
+        try:
+            work()
+        except BaseException as error:
+            raised.append(error)
+        finally:
+            finished.set()
+
+    threading.Thread(target=work_however_long_the_drive_takes, daemon=True).start()
+    while not finished.wait(min(0.1, budget.left())):
+        if progress and (moved := progress()) != last_progress:
+            last_progress, budget = moved, Budget(budget_s, now=now)
+        elif budget.expired():
+            return False
+    if raised:
+        raise raised[0]
+    return True
