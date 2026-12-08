@@ -5,6 +5,8 @@ from pathlib import Path
 
 from app_support.bell import ring
 from funestra.file_channel import publish_whole
+from funestra.messages import MessageWriter
+from funestra.modes import MessageLevel
 from funestra.osr2_visualizer import DriveHud, publish_drive
 
 from fun_time.fun_time_funestras import FunTimeFunestra
@@ -121,5 +123,18 @@ def test_each_satellite_says_what_it_plays(tmp_path):
             tmp_path / f"{FunTimeFunestra.PORTRAIT.label}_status.txt", "video=two.mp4\n")) is True
         assert (news.satellite_status(FunTimeFunestra.PORTRAIT).video,
                 news.satellite_status(FunTimeFunestra.LANDSCAPE).video) == ("two.mp4", "")
+    finally:
+        news.close()
+
+
+def test_a_funestras_notice_is_news_the_moment_it_is_said(tmp_path):
+    notice = tmp_path / "main_funestra_notice.txt"
+    reads = Reads()
+    news = _news(tmp_path, notice_files=[notice], on_read=reads.done.set)
+    try:
+        before = news.notice_rang(notice)
+        reads.after(news, lambda: MessageWriter(notice).say(
+            "full video not available", level=MessageLevel.WARNING))
+        assert (before, news.notice_rang(notice), news.notice_rang(notice)) == (False, True, False)
     finally:
         news.close()
