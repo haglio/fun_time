@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from app_support.bell import ring as ring_the_command_bell
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.file_channel import append_command
 from funestra.said_to_a_funestra import UNRECOGNIZED
@@ -17,7 +18,6 @@ from voice_core.commands import CommandRules
 from voice_core.listener import CommandListener, ListenerEvents, ListenerSettings, engines_for
 from voice_core.listening import Heard
 
-from fun_time.command_bell import ring as ring_the_command_bell
 from fun_time.command_value import SAY, parse_command
 from fun_time.config import VoiceControlConfig
 from fun_time.event_log import (

@@ -32,6 +32,7 @@ ORCHESTRATOR := DllCall("OpenProcess", "UInt", 0x00100000, "Int", false, "UInt",
 
 ; Read only the values that the hotkey script needs.
 DASHBOARD_CMD_FILE := RequireManifestValue("commands", "dashboard_cmd_file")
+LISTENERS_PER_PATH := 4
 WINDOWS_BRIDGE_LOG_FILE := RequireManifestValue("runtime", "windows_bridge_log_file")
 STATE_DIR := GetParentDir(WINDOWS_BRIDGE_LOG_FILE)
 ; Next and Previous go straight into the command file of the Funestra they
@@ -417,16 +418,19 @@ QueueCommand(cmd) {
         RingTheCommandBell()
 }
 
-BellNameOf(path) {
-    return "Local\FunTime_" . RegExReplace(StrLower(path), "[^a-z0-9]", "_")
+BellNameOf(path, listener := 0) {
+    name := "Local\Haglio_" . RegExReplace(StrLower(path), "[^a-z0-9]", "_")
+    return listener = 0 ? name : name . "_" . listener
 }
 
 RingTheCommandBell() {
-    global DASHBOARD_CMD_FILE
-    bell := DllCall("OpenEventW", "UInt", 0x0002, "Int", 0, "Str", BellNameOf(DASHBOARD_CMD_FILE), "Ptr")
-    if (bell) {
-        DllCall("SetEvent", "Ptr", bell)
-        DllCall("CloseHandle", "Ptr", bell)
+    global DASHBOARD_CMD_FILE, LISTENERS_PER_PATH
+    loop LISTENERS_PER_PATH {
+        bell := DllCall("OpenEventW", "UInt", 0x0002, "Int", 0, "Str", BellNameOf(DASHBOARD_CMD_FILE, A_Index - 1), "Ptr")
+        if (bell) {
+            DllCall("SetEvent", "Ptr", bell)
+            DllCall("CloseHandle", "Ptr", bell)
+        }
     }
 }
 

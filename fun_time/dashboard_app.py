@@ -11,6 +11,7 @@ from functools import partial
 from math import ceil
 from pathlib import Path
 
+from app_support.bell import ring as ring_the_bell
 from app_support.win32 import set_app_user_model_id
 from funestra.file_channel import append_command
 from PySide6.QtCore import QEvent, QRect, QRectF, Qt, QTimer, Signal
@@ -51,7 +52,6 @@ from shared_ui.spacing import BUTTON_RADIUS_HUD
 from shared_ui.wordmark import wordmark_ink
 
 from fun_time import preview_marker
-from fun_time.command_bell import ring as ring_the_bell
 from fun_time.config import LayoutConfig
 from fun_time.console_logging import log_to_the_console
 from fun_time.dashboard_actions import (

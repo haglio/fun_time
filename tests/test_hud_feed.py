@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -23,6 +24,7 @@ from fun_time.crown import Crown
 from fun_time.dispatch_loop_setup import LOOP_TICK_S
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.gallery import Gallery, GalleryKeptOffTheLoop
+from fun_time.genau_news import GenauNews
 from fun_time.hud_feed import PUBLISH_INTERVAL_S, HudFeed
 from fun_time.hud_transport import HudPublisher
 from fun_time.media_metadata import mark_favorite
@@ -774,3 +776,23 @@ class TestWhatTheHudSaysAboutWhereItSits:
 
         assert hud(tmp_path, "portrait")["hud_corner"] == HudCorner.LOWER_LEFT
         assert hud(tmp_path, "portrait")["hud_minimized"] is True
+
+
+def test_genaus_news_reaches_the_hud_at_once_without_waiting_for_the_next_publish(tmp_path):
+    config = make_config(tmp_path)
+    read = threading.Event()
+    config.genau_news = GenauNews(config.genau.status_file, config.genau_drive_file,
+                                  on_read=read.set)
+    try:
+        feed, state = make_feed(tmp_path, config=config), BridgeState()
+        feed.publish_due(state, now=100.0)
+        read.clear()
+        publish_whole(config.genau.status_file, "locked=0\nlearned=1\nshape=sawtooth\n")
+        read.wait()
+
+        feed.publish_due(state, now=100.0 + LOOP_TICK_S)
+
+        rows = {b.command: b for row in _dashboard_osr2(tmp_path).osr2_rows for b in row}
+        assert rows["robot_hand_learned_on"].lit is True
+    finally:
+        config.genau_news.close()

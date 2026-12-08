@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from funestra.on_screen_history import OnScreenHistory
@@ -8,7 +8,7 @@ from funestra.on_screen_history import OnScreenHistory
 from .command_value import Command
 from .config import FunestraChannel
 from .fun_time_funestras import FunTimeFunestra
-from .funestra_status import GenauStatus, read_genau_status, read_main_funestra_status
+from .funestra_status import GenauStatus, read_main_funestra_status
 from .satellite_control import SatelliteStatus, read_satellite_status
 from .vr_main_funestra_verbs import VR_MAIN_FUNESTRA_VERBS
 from .watch_stats import WatchTracker, record_watch_event
@@ -45,11 +45,11 @@ class WatchSampler:
         self,
         *,
         funestras: Mapping[FunTimeFunestra, FunestraChannel],
-        genau: FunestraChannel,
+        genau_status: Callable[[], GenauStatus],
         stats_file: Path,
     ) -> None:
         self._main_funestra_status_file = funestras[FunTimeFunestra.MAIN].status_file
-        self._genau_status_file = genau.status_file
+        self._genau_status = genau_status
         self._satellite_status_files = {
             funestra: funestras[funestra].status_file for funestra in FunTimeFunestra.SATELLITES}
         self.stats_file = stats_file
@@ -89,7 +89,7 @@ class WatchSampler:
                 record_watch_event(self.stats_file, video, event)
 
     def _sample_genau(self, *, now: float) -> None:
-        status = read_genau_status(self._genau_status_file)
+        status = self._genau_status()
         self._on_screen[1].observe(status.flick, now=now,
                                    playing_for=_how_long_it_has_been_up(status, now))
 

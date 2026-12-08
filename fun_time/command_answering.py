@@ -10,6 +10,7 @@ from functools import partial
 from pathlib import Path
 
 from app_support import osr2_device
+from app_support.bell import ring as ring_the_bell
 from app_support.file_channel import read_flag
 from funestra import broker
 from funestra.file_channel import append_command
@@ -17,7 +18,6 @@ from funestra.main_hud import BROKER_PRESS
 from shared_ui.message_shape import answering_his_command
 
 from .bridge_records import BridgeConfig, Op, WindowOp
-from .command_bell import ring as ring_the_bell
 from .command_dispatch import app_at_defaults, dispatch_command
 from .command_value import Command, parse_command
 from .dashboard_actions import (
@@ -87,7 +87,7 @@ class CommandAnswering:
         self.dashboard_enabled = dashboard_enabled
         self.env = env
         self.voice = AppVoice()
-        self.watch = WatchSampler(funestras=config.funestras, genau=config.genau,
+        self.watch = WatchSampler(funestras=config.funestras, genau_status=config.genau_status,
                                   stats_file=watch_stats_path(config.state_dir))
         self.arbiter = DeviceArbiter(
             funestras=config.funestras, genau=config.genau,
