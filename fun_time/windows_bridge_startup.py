@@ -322,6 +322,7 @@ class OrigeneratorSession:
     funestras: Mapping[str, HandedFunestra]
     frames_file: str | Path | None = None
     input_file: str | Path | None = None
+    loading_port: int | None = None
 
 
 @dataclass(frozen=True)
@@ -376,6 +377,8 @@ def origenerator_session_args(session: OrigeneratorSession) -> list[str]:
         "--status-file", str(session.status_file),
         "--dashboard-cmd-file", str(session.dashboard_cmd_file),
     ])
+    if session.loading_port is not None:
+        args.extend(["--loading-port", str(session.loading_port)])
     return args
 
 

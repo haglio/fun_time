@@ -1931,6 +1931,17 @@ def test_the_hosted_app_is_told_where_a_show_without_a_funestra_goes():
         assert args[args.index(flag) + 1] == value, flag
 
 
+def test_the_hosted_app_is_told_where_to_show_its_loading_panel():
+    rect = WindowRect(x=0, y=0, width=10, height=10)
+    plan = WindowLayoutPlan(portrait=rect, landscape=rect, dashboard=rect, core_place=rect)
+
+    args = origenerator_session_args(OrigeneratorSession(
+        layout_plan=plan, command_file="c.txt", paused_file="p.txt", status_file="s.txt",
+        dashboard_cmd_file="d.txt", funestras={}, loading_port=4567))
+
+    assert args[args.index("--loading-port") + 1] == "4567"
+
+
 def test_hosting_a_worktree_runs_it_as_a_branch_session(tmp_path: Path):
     class FakeProc:
         pid = 78

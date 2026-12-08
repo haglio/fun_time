@@ -54,6 +54,7 @@ def expectations(scratch: Path) -> dict:
 
 
 _A_RECT = WindowRect(0, 0, 10, 10)
+_A_PORT = 4567
 _A_PLAN = WindowLayoutPlan(portrait=_A_RECT, landscape=_A_RECT, dashboard=_A_RECT,
                            core_place=_A_RECT)
 
@@ -61,7 +62,8 @@ _A_PLAN = WindowLayoutPlan(portrait=_A_RECT, landscape=_A_RECT, dashboard=_A_REC
 def _the_launches(manifest: LaunchManifest) -> dict[str, list[str]]:
     return {
         where: sorted(word for word in origenerator_session_args(
-            the_session_it_is_handed(manifest, _A_PLAN, in_a_headset=in_a_headset))
+            the_session_it_is_handed(manifest, _A_PLAN, in_a_headset=in_a_headset,
+                                     loading_port=None if in_a_headset else _A_PORT))
             if word.startswith("--"))
         for where, in_a_headset in (("on the monitors", False), ("in a headset", True))
     }

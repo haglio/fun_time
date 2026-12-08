@@ -98,7 +98,8 @@ def published_by(checkout: str | Path) -> dict | None:
 def declared_flags(contract: dict) -> frozenset[str]:
     by_satellite = (flag for group in ("region_flags", "player_flags", "message_flags")
                for flags in contract.get(group, {}).values() for flag in flags)
-    return frozenset({*contract["required_flags"], *by_satellite, *contract.get("headset_flags", ())})
+    return frozenset({*contract["required_flags"], *by_satellite, *contract.get("headset_flags", ()),
+                      *contract.get("loading_flags", ())})
 
 
 def _each_flag_with_its_values(args: list[str]) -> list[list[str]]:

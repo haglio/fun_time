@@ -25,6 +25,7 @@ from .hosted_origenerator import HostedApp, bring_up_the_hosted_app
 from .loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
 from .manifest import LaunchManifest
 from .mode_plan import STARTUP_MAIN_MODE, kino_shows
+from .origenerator_loading import the_loading_feed
 from .overlay_progress import NullProgress, ProgressReporter, StartupCancelled
 from .runtime_flow import write_flag_file
 from .satellite_control import SatelliteStatus, read_satellite_status
@@ -291,7 +292,8 @@ def _start_the_hosted_apps_long_boot(
     sibling_checkouts: str,
     launched: _LaunchedChildren,
 ) -> int:
-    app = bring_up_the_hosted_app(m, plan=plan, sibling_checkouts=sibling_checkouts)
+    app = bring_up_the_hosted_app(m, plan=plan, sibling_checkouts=sibling_checkouts,
+                                  loading_port=the_loading_feed().port)
     return launched.hosts(app)
 
 
