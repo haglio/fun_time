@@ -114,7 +114,6 @@ Esc::PauseOrCancelStartup()
 +Esc::QueueCommand("relief_omnipause")
 #SuspendExempt false
 
-Space::QueueCommand("enter_omnipause")
 Enter::QueueCommand("voice_accept")
 NumpadEnter::QueueCommand("voice_accept")
 $f::QueueCommand("favorites_toggle")

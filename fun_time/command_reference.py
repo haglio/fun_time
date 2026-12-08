@@ -141,7 +141,6 @@ _SECTIONS: tuple[_Section, ...] = (
             _Group("", (
                 _Row("quit — close everything", ("Ctrl+Alt+Q",), ("quit",)),
                 _Row("OmniPause / resume", ("Esc",), ("omnipause_toggle", "pause", "play")),
-                _Row("OmniPause", ("Space",), ("enter_omnipause",), ("pause",)),
                 _Row(
                     "relief OmniPause — OmniPause and retract together: everything "
                     "pauses and the OSR2 goes away from you, and it stays retracted "
