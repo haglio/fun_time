@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import logging
+import threading
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from funestra.file_channel import publish_whole
 from funestra.messages import MessageWriter
 from funestra.modes import MessageLevel
@@ -11,26 +14,54 @@ from shared_ui.message_shape import HEARD_MARK
 
 from fun_time.event_log import FAVORITE, MESSAGE, EventLogHandler, read_events
 from fun_time.funestra_messages import FunestraMessages
+from fun_time.funestra_news import FunestraNews
 from tests.bridge_configs import made_up_bridge_config
 
+_LISTENING: list[FunestraNews] = []
 
-def _messages(tmp_path: Path) -> FunestraMessages:
-    config = made_up_bridge_config(tmp_path)
-    return FunestraMessages(replace(config, main_funestra=replace(
-        config.main_funestra, notice_file=tmp_path / "main_player_notice.txt")))
+
+class _Loop:
+    def __init__(self, tmp_path: Path) -> None:
+        made_up = made_up_bridge_config(tmp_path)
+        config = replace(made_up, main_funestra=replace(
+            made_up.main_funestra, notice_file=tmp_path / "main_player_notice.txt"))
+        self._rang = threading.Event()
+        config.news = FunestraNews.of(config, on_read=self._rang.set)
+        _LISTENING.append(config.news)
+        self._messages = FunestraMessages(config)
+
+    def after(self, say: Callable[[], None]) -> None:
+        self._rang.clear()
+        say()
+        self._rang.wait()
+
+    def flash_new(self) -> None:
+        self._messages.flash_new()
+
+
+@pytest.fixture(autouse=True)
+def _stop_listening() -> Iterator[None]:
+    yield
+    while _LISTENING:
+        _LISTENING.pop().close()
+
+
+def _messages(tmp_path: Path) -> _Loop:
+    return _Loop(tmp_path)
 
 
 def _write(path: Path, seq: int, level: str, message: str) -> None:
     publish_whole(path, f"seq={seq}\nlevel={level}\nmessage={message}\n")
 
 
-class TestFlashFunestraNotices:
-    def _loop(self, tmp_path):
-        return _messages(tmp_path)
+def _said(loop: _Loop, path: Path, seq: int, level: str, message: str) -> None:
+    loop.after(lambda: _write(path, seq, level, message))
 
+
+class TestFlashFunestraNotices:
     def test_flashes_once_then_stays_quiet(self, tmp_path, caplog):
-        loop = self._loop(tmp_path)
-        _write(tmp_path / "main_player_notice.txt", 1, "warning", "full video not available")
+        loop = _messages(tmp_path)
+        _said(loop, tmp_path / "main_player_notice.txt", 1, "warning", "full video not available")
 
         with caplog.at_level(logging.DEBUG):
             loop.flash_new()
@@ -42,10 +73,11 @@ class TestFlashFunestraNotices:
         assert len(again) == 1
         assert first[0].levelno == logging.WARNING
 
-    def test_a_notice_file_left_alone_is_not_read_again_each_tick(self, tmp_path, monkeypatch):
-        loop = self._loop(tmp_path)
+    def test_a_notice_file_nobody_wrote_is_never_read_on_a_tick(self, tmp_path, monkeypatch):
+        loop = _messages(tmp_path)
         notice = tmp_path / "main_player_notice.txt"
-        _write(notice, 1, "warning", "full video not available")
+        _said(loop, notice, 1, "warning", "full video not available")
+        loop.flash_new()
         reads: list[Path] = []
         real_read = Path.read_text
 
@@ -58,13 +90,13 @@ class TestFlashFunestraNotices:
         for _ in range(20):
             loop.flash_new()
 
-        assert len(reads) <= 2
+        assert reads == []
 
     def test_a_notice_read_while_it_was_being_replaced_is_read_again(self, tmp_path, monkeypatch,
                                                                      caplog):
-        loop = self._loop(tmp_path)
+        loop = _messages(tmp_path)
         notice = tmp_path / "main_player_notice.txt"
-        _write(notice, 1, "warning", "full video not available")
+        _said(loop, notice, 1, "warning", "full video not available")
         real_read = Path.read_text
         refusals = [PermissionError(32, "being replaced")]
 
@@ -82,13 +114,14 @@ class TestFlashFunestraNotices:
             "full video not available"]
 
     def test_the_funestra_names_the_kind_and_this_satellite_picks_the_color(self, tmp_path, caplog):
-        loop = self._loop(tmp_path)
+        loop = _messages(tmp_path)
+        notice = tmp_path / "main_player_notice.txt"
         with caplog.at_level(logging.DEBUG):
-            _write(tmp_path / "main_player_notice.txt", 1, "favorite", "funscript jump")
+            _said(loop, notice, 1, "favorite", "funscript jump")
             loop.flash_new()
-            _write(tmp_path / "main_player_notice.txt", 2, "message", "full video")
+            _said(loop, notice, 2, "message", "full video")
             loop.flash_new()
-            _write(tmp_path / "main_player_notice.txt", 3, "warning", "money shot not available")
+            _said(loop, notice, 3, "warning", "money shot not available")
             loop.flash_new()
 
         by_message = {r.message: r.levelno for r in caplog.records}
@@ -97,19 +130,20 @@ class TestFlashFunestraNotices:
         assert by_message["money shot not available"] == logging.WARNING
 
     def test_a_new_sequence_flashes_again(self, tmp_path, caplog):
-        loop = self._loop(tmp_path)
-        _write(tmp_path / "main_player_notice.txt", 1, "warning", "full video not available")
+        loop = _messages(tmp_path)
+        notice = tmp_path / "main_player_notice.txt"
+        _said(loop, notice, 1, "warning", "full video not available")
         with caplog.at_level(logging.DEBUG):
             loop.flash_new()
-            _write(tmp_path / "main_player_notice.txt", 2, "warning", "money shot not available")
+            _said(loop, notice, 2, "warning", "money shot not available")
             loop.flash_new()
 
         assert any("money shot not available" in r.message for r in caplog.records)
 
     def test_a_satellites_message_flashes_over_that_satellite(self, tmp_path, caplog):
-        loop = self._loop(tmp_path)
-        _write(tmp_path / "portrait_notice.txt", 1, "warning", "no funscripting ahead")
-        _write(tmp_path / "landscape_notice.txt", 1, "favorite", "next funscripted")
+        loop = _messages(tmp_path)
+        _said(loop, tmp_path / "portrait_notice.txt", 1, "warning", "no funscripting ahead")
+        _said(loop, tmp_path / "landscape_notice.txt", 1, "favorite", "next funscripted")
 
         with caplog.at_level(logging.DEBUG):
             loop.flash_new()
@@ -125,7 +159,7 @@ class TestFlashOrigeneratorsMessagesOnItsSatellite:
     def test_a_new_message_of_the_apps_flashes_on_its_satellite_with_its_level(
             self, tmp_path, caplog):
         loop = _messages(tmp_path)
-        _write(tmp_path / "origenerator_portrait_notice.txt", 1, "warning", "enhanced only")
+        _said(loop, tmp_path / "origenerator_portrait_notice.txt", 1, "warning", "enhanced only")
 
         with caplog.at_level(logging.DEBUG):
             loop.flash_new()
@@ -135,7 +169,8 @@ class TestFlashOrigeneratorsMessagesOnItsSatellite:
 
     def test_an_error_of_the_apps_flashes_as_an_error(self, tmp_path, caplog):
         loop = _messages(tmp_path)
-        _write(tmp_path / "origenerator_portrait_notice.txt", 1, "error", "could not reach it")
+        _said(loop, tmp_path / "origenerator_portrait_notice.txt", 1, "error",
+              "could not reach it")
 
         with caplog.at_level(logging.DEBUG):
             loop.flash_new()
@@ -151,9 +186,9 @@ class TestFlashOrigeneratorsMessagesOnItsSatellite:
         logger.addHandler(handler)
         try:
             with caplog.at_level(logging.DEBUG, logger=logger.name):
-                MessageWriter(tmp_path / "origenerator_portrait_notice.txt",
-                              clock=lambda: 9.0).say("slideshow paused",
-                                                     level=MessageLevel.NORMAL, mark=HEARD_MARK)
+                loop.after(lambda: MessageWriter(
+                    tmp_path / "origenerator_portrait_notice.txt", clock=lambda: 9.0).say(
+                    "slideshow paused", level=MessageLevel.NORMAL, mark=HEARD_MARK))
                 loop.flash_new()
         finally:
             logger.removeHandler(handler)
@@ -165,18 +200,19 @@ class TestFlashOrigeneratorsMessagesOnItsSatellite:
     def test_an_older_message_of_the_apps_does_not_flash_again(self, tmp_path, caplog):
         loop = _messages(tmp_path)
         path = tmp_path / "origenerator_landscape_notice.txt"
-        _write(path, 2, "notice", "f-mode on")
+        _said(loop, path, 2, "notice", "f-mode on")
         with caplog.at_level(logging.DEBUG):
             loop.flash_new()
-            _write(path, 1, "notice", "f-mode off")
+            _said(loop, path, 1, "notice", "f-mode off")
             loop.flash_new()
 
         assert [r.getMessage() for r in caplog.records] == ["f-mode on"]
 
     def test_the_funestras_own_message_and_the_apps_each_flash(self, tmp_path, caplog):
         loop = _messages(tmp_path)
-        _write(tmp_path / "portrait_notice.txt", 7, "warning", "no funscripting ahead")
-        _write(tmp_path / "origenerator_portrait_notice.txt", 3, "favorite", "next funscripted")
+        _said(loop, tmp_path / "portrait_notice.txt", 7, "warning", "no funscripting ahead")
+        _said(loop, tmp_path / "origenerator_portrait_notice.txt", 3, "favorite",
+              "next funscripted")
 
         with caplog.at_level(logging.DEBUG):
             loop.flash_new()

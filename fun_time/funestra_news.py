@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from app_support.bell import PublishedFile
+from app_support.bell import ListeningBell, PublishedFile
 from funestra.osr2_visualizer import DriveHud, read_drive
 
 from .fun_time_funestras import FunTimeFunestra
@@ -33,11 +33,17 @@ def _without_the_moment(status: Any) -> Any:
     return replace(status, position_ms=0, read_at=0.0)
 
 
+def _taken(rang: threading.Event) -> bool:
+    taken = rang.is_set()
+    rang.clear()
+    return taken
+
+
 class _Hearing:
     def __init__(self, on_read: Callable[[], None]) -> None:
         self._news = threading.Event()
         self._on_read = on_read
-        self._files: list[PublishedFile] = []
+        self._files: list[PublishedFile | ListeningBell] = []
 
     def hear(self, path: Path, read: Callable[[Path], Any], *,
              shown: Callable[[Any], Any] = lambda value: value) -> PublishedFile:
@@ -58,10 +64,18 @@ class _Hearing:
         self._files.append(published)
         return published
 
+    def rings(self, path: Path) -> threading.Event:
+        rang = threading.Event()
+
+        def heard() -> None:
+            rang.set()
+            self._on_read()
+
+        self._files.append(ListeningBell(path, on_ring=heard))
+        return rang
+
     def heard(self) -> bool:
-        news = self._news.is_set()
-        self._news.clear()
-        return news
+        return _taken(self._news)
 
     def close(self) -> None:
         for published in self._files:
@@ -73,6 +87,7 @@ class FunestraNews:
                  main_funestra_status_file: Path,
                  satellite_status_files: Mapping[FunTimeFunestra, Path],
                  hosted_hud_files: Mapping[FunTimeFunestra, Path | None],
+                 notice_files: Iterable[Path] = (),
                  on_read: Callable[[], None] = lambda: None) -> None:
         self._hearing = _Hearing(on_read)
         hear = self._hearing.hear
@@ -84,6 +99,7 @@ class FunestraNews:
                             for funestra, path in satellite_status_files.items()}
         self._hosted = {funestra: hear(path, published_hud)
                         for funestra, path in hosted_hud_files.items() if path is not None}
+        self._notices = {Path(path): self._hearing.rings(Path(path)) for path in notice_files}
 
     @classmethod
     def of(cls, config: BridgeConfig, *,
@@ -96,7 +112,9 @@ class FunestraNews:
             satellite_status_files={funestra: config.satellite(funestra).status_file
                                     for funestra in FunTimeFunestra.SATELLITES},
             hosted_hud_files={funestra: config.satellite(funestra).origenerator_hud_file
-                              for funestra in FunTimeFunestra.SATELLITES})
+                              for funestra in FunTimeFunestra.SATELLITES},
+            notice_files=[path for channel in config.funestras.values()
+                          for path in channel.notice_files])
 
     def published_status(self) -> GenauStatus | None:
         return self._genau.latest
@@ -116,6 +134,9 @@ class FunestraNews:
     def hosted_hud(self, funestra: FunTimeFunestra) -> HudModel | None:
         hosted = self._hosted.get(funestra)
         return None if hosted is None else hosted.latest
+
+    def notice_rang(self, path: Path) -> bool:
+        return _taken(self._notices[Path(path)])
 
     def heard(self) -> bool:
         return self._hearing.heard()
