@@ -77,8 +77,9 @@ class MessageFeed:
         records, self._offset = read_events(
             self._state_dir / EVENT_LOG_FILENAME, self._offset)
         self._flash(records)
-        if records:
-            self._list_records(records)
+        listed = [record for record in records if record.message]
+        if listed:
+            self._list_records(listed)
 
     def _flash(self, records: list[EventRecord]) -> None:
         if self.overlay is None or self._screens is None:

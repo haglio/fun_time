@@ -198,6 +198,29 @@ class TestFlashOrigeneratorsMessagesOnItsSatellite:
         assert (record.message, record.source, record.level, record.mark) == (
             "slideshow paused", "portrait", MESSAGE, HEARD_MARK)
 
+    def test_a_message_of_the_apps_that_stays_up_reaches_the_event_log_staying(
+            self, tmp_path, caplog):
+        loop = _messages(tmp_path)
+        events = tmp_path / "event_log.jsonl"
+        handler = EventLogHandler(events)
+        logger = logging.getLogger("fun_time.funestra_messages")
+        logger.addHandler(handler)
+        caplog.set_level(logging.DEBUG, logger=logger.name)
+        try:
+            writer = MessageWriter(tmp_path / "origenerator_portrait_notice.txt",
+                                   clock=iter([9.0, 10.0]).__next__)
+            writer.say("working out no hat", level=MessageLevel.NORMAL, mark=HEARD_MARK,
+                       stays=True)
+            loop.flash_new()
+            writer.stop_staying()
+            loop.flash_new()
+        finally:
+            logger.removeHandler(handler)
+
+        staying, ended = read_events(events)[0]
+        assert [(r.message, r.stays) for r in (staying, ended)] == [
+            ("working out no hat", True), ("", True)]
+
     def test_an_older_message_of_the_apps_does_not_flash_again(self, tmp_path, caplog):
         loop = _messages(tmp_path)
         path = tmp_path / "origenerator_landscape_notice.txt"

@@ -105,3 +105,40 @@ def test_a_message_sits_at_the_top_center_of_its_funestra(overlay):
     assert (overlay.x(), overlay.y()) == (
         _A_SATELLITE.x + (_A_SATELLITE.width - overlay.width()) // 2,
         _A_SATELLITE.y + MESSAGE_TOP_MARGIN)
+
+
+def _staying(message: str) -> EventRecord:
+    return EventRecord(1.0, MESSAGE, "portrait", message, stays=True)
+
+
+def test_a_message_that_stays_up_is_not_hidden_after_its_reading_time(overlay):
+    overlay.flash(_staying("Request: no hat"), _A_SATELLITE)
+
+    assert (overlay.text(), overlay._hide_timer.isActive()) == ("Request: no hat", False)
+
+
+def test_a_message_flashed_over_one_that_stays_up_gives_way_back_to_it_once_read(overlay):
+    overlay.flash(_staying("working out no hat"), _A_SATELLITE)
+    overlay.flash(_record("Videos only"), _A_SATELLITE)
+
+    overlay._hide_timer.timeout.emit()
+
+    assert (overlay.text(), overlay.isHidden()) == ("working out no hat", False)
+
+
+def test_the_end_of_a_message_that_stayed_up_takes_it_down(overlay):
+    overlay.flash(_staying("working out no hat"), _A_SATELLITE)
+
+    overlay.flash(_staying(""), _A_SATELLITE)
+
+    assert overlay.isHidden()
+
+
+def test_a_message_read_after_the_one_that_stayed_up_ended_is_hidden_once_read(overlay):
+    overlay.flash(_staying("working out no hat"), _A_SATELLITE)
+    overlay.flash(_staying(""), _A_SATELLITE)
+    overlay.flash(_record("Hat taken off"), _A_SATELLITE)
+
+    overlay._hide_timer.timeout.emit()
+
+    assert overlay.isHidden()
