@@ -87,7 +87,8 @@ def _the_funestras_it_is_handed(m: LaunchManifest) -> dict[str, HandedFunestra]:
 
 
 def the_session_it_is_handed(m: LaunchManifest, plan: WindowLayoutPlan, *,
-                             in_a_headset: bool) -> OrigeneratorSession:
+                             in_a_headset: bool,
+                             loading_port: int | None = None) -> OrigeneratorSession:
     frames_file, input_file = (
         (m.commands.origenerator_frames_file, m.commands.origenerator_input_file)
         if in_a_headset else _NO_GRAB_WHERE_THE_WINDOW_ITSELF_SHOWS)
@@ -100,6 +101,7 @@ def the_session_it_is_handed(m: LaunchManifest, plan: WindowLayoutPlan, *,
         status_file=m.commands.origenerator_status_file,
         dashboard_cmd_file=m.commands.dashboard_cmd_file,
         funestras=_the_funestras_it_is_handed(m),
+        loading_port=loading_port,
     )
 
 
@@ -137,6 +139,7 @@ def bring_up_the_hosted_app(
     plan: WindowLayoutPlan | None = None,
     sibling_checkouts: str,
     in_a_headset: bool = False,
+    loading_port: int | None = None,
 ) -> HostedApp:
     origenerator_dir = m.runtime.origenerator_dir.strip()
     if plan is None:
@@ -157,7 +160,8 @@ def bring_up_the_hosted_app(
     origenerator_cmd_file.parent.mkdir(parents=True, exist_ok=True)
     origenerator_cmd_file.write_text("", encoding="utf-8")
     Path(m.commands.origenerator_status_file).unlink(missing_ok=True)
-    session = the_session_it_is_handed(m, plan, in_a_headset=in_a_headset)
+    session = the_session_it_is_handed(m, plan, in_a_headset=in_a_headset,
+                                       loading_port=loading_port)
     _clear_last_sessions_huds(session)
     open_app = the_open_origenerator(origenerator_dir)
     if open_app is not None:

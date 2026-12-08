@@ -83,6 +83,7 @@ from .live_priority import AHEAD_OF_BACKGROUND_WORK
 from .loopback_inbox import PRESS_PORT_FILENAME
 from .loopback_server import ThreadingHTTPServer, serve_loopback
 from .manifest import CommandFiles, LaunchManifest
+from .origenerator_loading import LoadingFeed, the_loading_feed
 from .origenerator_opening import OrigeneratorNeverCameUp
 from .osr2_section import DASHBOARD_OSR2_PART, osr2_part_path
 from .overlay_progress import (
@@ -636,7 +637,8 @@ def _reveal_the_app(
     before_the_loading_screen_goes: Callable[[], bool] = lambda: False,
 ) -> CorePlaceholder:
     core_holds_its_place = before_the_loading_screen_goes()
-    placeholder = NO_PLACEHOLDER if core_holds_its_place else _cover_cores_place(manifest)
+    placeholder = (NO_PLACEHOLDER if core_holds_its_place
+                   else _cover_cores_place(manifest, showing=the_loading_feed()))
     loading_screen.progress.advance("finalizing")
 
     hwnds_by_window = _fix_post_loading_windows(
@@ -651,9 +653,10 @@ def _reveal_the_app(
     return placeholder
 
 
-def _cover_cores_place(manifest: LaunchManifest) -> CorePlaceholder:
+def _cover_cores_place(manifest: LaunchManifest, *,
+                       showing: LoadingFeed | None = None) -> CorePlaceholder:
     return stand_unseen_over(screen_layout(manifest.layout).plan.core_place,
-                             sibling_checkouts=manifest.runtime.sibling_checkouts)
+                             sibling_checkouts=manifest.runtime.sibling_checkouts, showing=showing)
 
 
 def _band_again_after_the_overlay_hands_activation_on(hwnds_by_window: dict[str, int]) -> None:

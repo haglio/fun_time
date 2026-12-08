@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from shared_ui.loading_panel import render
+from shared_ui.loading_relay import LoadingRelay, panel_said
+
 from fun_time import core_placeholder
 from fun_time.core_placeholder import stand_unseen_over
 from fun_time.window_layout import WindowRect
@@ -38,6 +41,59 @@ def test_taking_it_down_ends_its_process():
     placeholder.take_it_down()
 
     placeholder.process.kill.assert_called_once()
+
+
+class _Feed:
+    def __init__(self):
+        self.followers = []
+
+    def follow(self, hear):
+        self.followers.append(hear)
+
+    def let_go(self, hear):
+        self.followers.remove(hear)
+
+
+def test_a_placeholder_shown_for_origenerators_start_is_handed_each_panel_it_says():
+    feed = _Feed()
+    placeholder, _start = _stood(showing=feed)
+    written = []
+    placeholder.process.stdin.write.side_effect = written.append
+
+    for hear in feed.followers:
+        hear("a panel")
+
+    assert written == ["a panel\n"]
+
+
+def test_taking_it_down_stops_handing_it_panels():
+    feed = _Feed()
+    placeholder, _start = _stood(showing=feed)
+    placeholder.process.poll.return_value = None
+
+    placeholder.take_it_down()
+
+    assert feed.followers == []
+
+
+def test_the_placeholder_draws_the_panel_it_is_handed_as_origenerators_loading_screen_draws_it():
+    sent = []
+    LoadingRelay(wordmark="Origenerator", icon=None, preview=None, steps=("Starting...",),
+                 send=sent.append).say("Starting...")
+
+    assert core_placeholder.image_said(sent[-1]).tobytes() == render(panel_said(sent[-1])).tobytes()
+
+
+def test_words_that_are_no_panel_draw_nothing():
+    assert core_placeholder.image_said("not a panel") is None
+
+
+def test_the_placeholder_keeps_only_the_latest_line_fun_time_said_and_says_each_arrived():
+    said, told = [], []
+
+    core_placeholder.keep_the_latest(["first\n", "second\n"], said, lambda: told.append(list(said)))
+
+    assert told == [["first"], ["second"]]
 
 
 def test_a_placeholder_that_never_comes_up_is_said_and_fun_time_opens_without_it(caplog):

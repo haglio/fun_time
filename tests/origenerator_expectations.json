@@ -16,6 +16,7 @@
       "--landscape-width",
       "--landscape-x",
       "--landscape-y",
+      "--loading-port",
       "--paused-file",
       "--portrait-cmd-file",
       "--portrait-height",

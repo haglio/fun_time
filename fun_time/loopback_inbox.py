@@ -15,16 +15,24 @@ _MAX_DATAGRAM = 65536
 
 
 class LoopbackInbox:
-    def __init__(self, port_file: Path, *, listener_name: str,
-                 on_arrival: Callable[[], None] = lambda: None) -> None:
+    def __init__(self, port_file: Path | None, *, listener_name: str,
+                 on_arrival: Callable[[], None] = lambda: None,
+                 listens_at_once: bool = True) -> None:
         self._on_arrival = on_arrival
         self._queue: queue.Queue[str] = queue.Queue()
         self._stopping = threading.Event()
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.bind(("127.0.0.1", 0))
-        port_file.parent.mkdir(parents=True, exist_ok=True)
-        port_file.write_text(str(self.port), encoding="utf-8")
-        threading.Thread(target=self._listen, daemon=True, name=listener_name).start()
+        if port_file is not None:
+            port_file.parent.mkdir(parents=True, exist_ok=True)
+            port_file.write_text(str(self.port), encoding="utf-8")
+        self._listener = threading.Thread(target=self._listen, daemon=True, name=listener_name)
+        if listens_at_once:
+            self.start_listening()
+
+    def start_listening(self) -> None:
+        if not self._listener.is_alive() and self._listener.ident is None:
+            self._listener.start()
 
     @property
     def port(self) -> int:
