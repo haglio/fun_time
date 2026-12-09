@@ -13,6 +13,7 @@ from typing import Protocol
 from app_support import broker_state, osr2_hold
 from app_support.processes import kill_process_tree
 from app_support.siblings import primary_checkout_of
+from app_support.startup_steps import timed_step
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
 from funestra import broker
@@ -58,7 +59,6 @@ from .session_resume import (
     resume_what_lives_in_a_funestra,
 )
 from .shared_state import BridgeState, shared_state_path
-from .startup_steps import timed_step
 from .win32_process import unix_seconds
 from .window_layout import WindowLayoutPlan, WindowRect
 

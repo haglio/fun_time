@@ -13,6 +13,7 @@ import pytest
 from app_support import origenerator_handoff as handoff
 from app_support import ports
 from app_support.origenerator_handoff import hand_over, take_the_takeover
+from app_support.startup_steps import STEP_LINE
 from app_support.testing import origenerator_handed_over
 from app_support.win32 import process_started
 from funestra.modes import MainMode
@@ -44,7 +45,6 @@ from fun_time.shared_state import (
     write_shared_state,
 )
 from fun_time.sound_wake import READ_THE_FILES_AGAIN, listen_for_the_session
-from fun_time.startup_steps import STEP_LINE
 from fun_time.window_layout import (
     MonitorRect,
     WindowRect,

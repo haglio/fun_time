@@ -14,6 +14,7 @@ from functools import partial
 from pathlib import Path
 
 from app_support.logging_utils import configure_logging, install_exception_logging
+from app_support.startup_steps import timed_step
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
 from funestra.file_channel import append_command
@@ -114,7 +115,6 @@ from fun_time.single_instance import (
     claim_the_session_or_end_the_other,
     the_one_sessions_mutex,
 )
-from fun_time.startup_steps import timed_step
 from fun_time.state_file_names import take_up_the_retired_state_file_names
 from fun_time.unlogged_messages import wake_the_dashboard
 from fun_time.vr_videos import shapes_verb

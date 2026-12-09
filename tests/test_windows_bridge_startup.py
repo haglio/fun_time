@@ -13,6 +13,7 @@ from unittest.mock import patch
 import pytest
 from app_support import osr2_hold
 from app_support.osr2_device import Osr2Mode
+from app_support.startup_steps import STEP_LINE
 from app_support.testing import a_broker_says
 from funestra.channel_manifest import channel_flag
 from funestra.inclusion_pair import BOTH
@@ -45,7 +46,6 @@ from fun_time.shared_state import (
     shared_state_path,
     write_shared_state,
 )
-from fun_time.startup_steps import STEP_LINE
 from fun_time.win32_taskbar import APP_USER_MODEL_ID
 from fun_time.window_layout import WindowLayoutPlan, WindowRect
 from fun_time.windows_bridge_startup import (

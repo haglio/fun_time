@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from app_support import haglio_settings
+from app_support.startup_steps import STEP_LINE
 from app_support.win32 import stamp_pinned_shortcuts
 
 from fun_time import checkout_overrides, orchestrator
@@ -39,7 +40,6 @@ from fun_time.orchestrator import (
 from fun_time.project_paths import PROJECT_DIR, SIBLING_CHECKOUTS_OVERRIDE_NAME
 from fun_time.session_environment import SessionEnvironment
 from fun_time.session_handoff import VR, request_handoff
-from fun_time.startup_steps import STEP_LINE
 from fun_time.windows_bridge_orchestrator import HotkeyScriptLaunch, SessionOver
 from tests.launcher_python import run_python_the_way_a_launcher_does
 from tests.made_up_genau import point_the_shared_settings_at
