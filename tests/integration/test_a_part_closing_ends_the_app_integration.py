@@ -3,10 +3,9 @@ from __future__ import annotations
 import sys
 
 import pytest
+from app_support.processes import kill_process_tree
 from app_support.threading_utils import wait_until
 from app_support.win32 import process_started
-
-from fun_time.process_tree import kill_process_tree
 
 from .integration_support import (
     FunTimeIntegrationSession,

@@ -30,10 +30,10 @@ from app_support.file_channel import write_whole
 from app_support.integration_runs import VERIFYING_MAIN, WITHOUT_COVERAGE_FLAG
 from app_support.logging_utils import configure_logging, install_exception_logging
 from app_support.main_verifier_record import INCIDENTS_NAME, read_incidents, shipped_again
+from app_support.processes import kill_process_tree
 from app_support.siblings import primary_checkout_of
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
-from fun_time.process_tree import kill_process_tree
 from fun_time.project_paths import SIBLING_CHECKOUTS_OVERRIDE_NAME, STATE_DIRNAME
 
 from .coverage_map import CoverageMap, source_files, the_machine_s_map

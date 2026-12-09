@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 import ctypes.wintypes as wt
 import os
 import subprocess
@@ -13,7 +14,7 @@ from typing import NamedTuple
 from app_support.win32 import process_started
 from app_support.win32_loader import load_dll
 
-from fun_time.win32_process import creation_time_of, list_child_pids
+from fun_time.win32_process import list_child_pids
 from tests.integration.run_clock import Budget
 
 A_STARVED_CHILDS_START_S = 120.0
@@ -25,6 +26,8 @@ _kernel32.WaitForSingleObject.argtypes = [wt.HANDLE, wt.DWORD]
 _kernel32.WaitForSingleObject.restype = wt.DWORD
 _kernel32.CloseHandle.argtypes = [wt.HANDLE]
 _kernel32.CloseHandle.restype = wt.BOOL
+_kernel32.GetProcessTimes.argtypes = [wt.HANDLE, *[ctypes.POINTER(wt.FILETIME)] * 4]
+_kernel32.GetProcessTimes.restype = wt.BOOL
 
 _SYNCHRONIZE = 0x00100000
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -98,10 +101,17 @@ def running(process: StartedProcess) -> bool:
     if not handle:
         return False
     try:
-        return (creation_time_of(handle) == process.started_at
+        return (_creation_time_of(handle) == process.started_at
                 and _kernel32.WaitForSingleObject(handle, 0) == _WAIT_TIMEOUT)
     finally:
         _kernel32.CloseHandle(handle)
+
+
+def _creation_time_of(handle: int) -> int | None:
+    creation, unread = wt.FILETIME(), wt.FILETIME()
+    if not _kernel32.GetProcessTimes(handle, ctypes.byref(creation), *[ctypes.byref(unread)] * 3):
+        return None
+    return (creation.dwHighDateTime << 32) | creation.dwLowDateTime
 
 
 def all_gone_within(processes: list[StartedProcess], seconds: float) -> bool:

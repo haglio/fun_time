@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app_support import copyable_alert
 from app_support.bell import ring as ring_the_bell
+from app_support.processes import kill_process_tree
 from app_support.subprocess_utils import tie_to_this_process
 from app_support.threading_utils import start_daemon_thread, wait_until
 from app_support.win32 import process_started
@@ -101,7 +102,6 @@ from .overlay_progress import (
     what_the_flag_asks,
 )
 from .process_identity import NAMER
-from .process_tree import kill_process_tree
 from .raising_the_loading_screen import OFF_THE_MONITORS_WAIT_S, RaisedLoadingScreen
 from .session_end import (
     describe_session_end,

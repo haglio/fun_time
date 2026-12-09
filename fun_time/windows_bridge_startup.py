@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Protocol
 
 from app_support import broker_state, osr2_hold
+from app_support.processes import kill_process_tree
 from app_support.siblings import primary_checkout_of
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
@@ -45,7 +46,6 @@ from .mode_plan import show_verb
 from .modes import source_roots
 from .process_identity import NAMER
 from .process_sweep import processes_matching
-from .process_tree import kill_process_tree
 from .project_paths import PROJECT_ICON
 from .runtime_flow import write_flag_file
 from .satellite_launch import SatelliteLaunch, for_funestra
