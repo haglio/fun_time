@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from app_support.file_channel import consume_command_file
+from app_support.file_channel import CommandInbox, consume_command_file
 from app_support.written_file import ReadWhenChanged
 
 from .bridge_records import BridgeConfig
@@ -97,9 +98,21 @@ def poll_dashboard_commands(cmd_file: Path) -> list[str]:
 class DashboardCommands:
     def __init__(self, cmd_file: Path) -> None:
         self._cmd_file = cmd_file
+        self._inbox: CommandInbox | None = None
+
+    @contextmanager
+    def heard(self) -> Iterator[None]:
+        self._inbox = CommandInbox(self._cmd_file)
+        try:
+            yield
+        finally:
+            self._inbox.close()
+            self._inbox = None
 
     def tick(self, now: float, answering: CommandAnswering) -> None:
-        for line in poll_dashboard_commands(self._cmd_file):
+        lines = (poll_dashboard_commands(self._cmd_file) if self._inbox is None
+                 else self._inbox.take(uppercase=False))
+        for line in lines:
             answering.handle_line(parse_command_line(line))
 
 
@@ -154,6 +167,7 @@ class LoopParts:
     typing: TypingWatch
     latest_arrivals: LatestArrivals
     hud: HudFeed
+    dashboard_commands: DashboardCommands
     together: WindowsTogether | None = None
 
 
@@ -169,7 +183,7 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
         EachTick(lambda now, answering: messages.flash_new(answering.config.news)),
         WhatTheSessionRemembers(parts.opening),
         EachTick(lambda now, answering: answering.arbiter.follow(answering.state)),
-        DashboardCommands(parts.files.dashboard_cmd),
+        parts.dashboard_commands,
         ClicksIntoATextField(parts.typing),
         EachTick(lambda now, answering: answering.window_work.windows.flush_pending_hides()),
         TheCrownsSeat(seating),
