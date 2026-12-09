@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app_support.startup_steps import timed_step
 from funestra.modes import MainMode
 
 from . import preview_marker
@@ -34,7 +35,6 @@ from .session_environment import ORDINARY_SESSION, SessionEnvironment
 from .session_resume import drop_what_the_last_session_drew
 from .shared_state import BridgeState, read_shared_state, shared_state_path
 from .sound_wake import tell_the_sound
-from .startup_steps import timed_step
 from .win32 import (
     find_window_by_title,
     move_window,

@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from app_support.startup_steps import STEP_LINE
 from app_support.testing import mutex_free
 from funestra.genau_settings import GenauSettings
 from funestra.modes import MainMode
@@ -90,7 +91,6 @@ from fun_time.shared_state import (
     shared_state_path,
     write_shared_state,
 )
-from fun_time.startup_steps import STEP_LINE
 from fun_time.windows_bridge_dispatch_loop import build_bridge_config_from_manifest
 from fun_time.windows_bridge_orchestrator import ChildProcess
 from fun_time.windows_bridge_startup import open_the_main_list, the_main_list

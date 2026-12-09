@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from app_support.logging_utils import configure_logging, install_exception_logging
 from app_support.pcloud.running import bring_up_pcloud
+from app_support.startup_steps import log_the_start_up_to_here, timed_step
 from app_support.threading_utils import start_daemon_thread
 from app_support.win32 import stamp_pinned_shortcuts
 
@@ -41,7 +42,6 @@ from .single_instance import (
     the_one_sessions_mutex,
     watch_the_startup,
 )
-from .startup_steps import log_the_start_up_to_here, timed_step
 from .unlogged_messages import wake_the_dashboard
 from .win32_taskbar import APP_USER_MODEL_ID
 
@@ -213,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     config = apply_this_checkouts_overrides(config, integration=env.integration)
     state_dir = config.paths.state_dir
     logger = set_up_logging(config)
-    log_the_start_up_to_here(logger)
+    log_the_start_up_to_here(logger, "Fun Time")
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), ANOTHER_COPY_IS_RUNNING, log=logger.info,
