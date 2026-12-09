@@ -27,6 +27,7 @@ from app_support import haglio_settings, kino_folder, library_layout, library_pl
 from app_support.flick_folder import flat_flicks_in, flicks_folder_in, vr_flicks_in
 from app_support.osr2_device import Osr2Mode
 from app_support.osr2_slot import Osr2Slot
+from app_support.processes import kill_process_tree
 from app_support.siblings import primary_checkout_of
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.testing import a_broker_says
@@ -60,7 +61,6 @@ from fun_time.modes import (
 from fun_time.monitors import MonitorRect
 from fun_time.process_identity import NAMER
 from fun_time.process_sweep import processes_matching
-from fun_time.process_tree import kill_process_tree
 from fun_time.win32 import find_window_by_title
 from fun_time.win32_process import (
     command_line_of,

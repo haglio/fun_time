@@ -29,14 +29,6 @@ _kernel32.GetExitCodeProcess.argtypes = [
     ctypes.POINTER(ctypes.wintypes.DWORD),
 ]
 _kernel32.GetExitCodeProcess.restype = ctypes.wintypes.BOOL
-_kernel32.GetProcessTimes.argtypes = [
-    ctypes.wintypes.HANDLE,
-    ctypes.POINTER(ctypes.wintypes.FILETIME),
-    ctypes.POINTER(ctypes.wintypes.FILETIME),
-    ctypes.POINTER(ctypes.wintypes.FILETIME),
-    ctypes.POINTER(ctypes.wintypes.FILETIME),
-]
-_kernel32.GetProcessTimes.restype = ctypes.wintypes.BOOL
 _kernel32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
 _kernel32.CloseHandle.restype = ctypes.wintypes.BOOL
 
@@ -92,16 +84,6 @@ _FILETIME_AT_THE_UNIX_EPOCH = 116_444_736_000_000_000
 
 def unix_seconds(filetime: int) -> float:
     return (filetime - _FILETIME_AT_THE_UNIX_EPOCH) / 10_000_000
-
-
-def creation_time_of(handle: int) -> int | None:
-    creation = ctypes.wintypes.FILETIME()
-    unused = (ctypes.wintypes.FILETIME(), ctypes.wintypes.FILETIME(), ctypes.wintypes.FILETIME())
-    if not _kernel32.GetProcessTimes(
-        handle, ctypes.byref(creation), *(ctypes.byref(t) for t in unused)
-    ):
-        return None
-    return (creation.dwHighDateTime << 32) | creation.dwLowDateTime
 
 
 def is_process_alive(pid: int) -> bool:
