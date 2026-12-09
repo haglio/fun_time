@@ -1,78 +1,64 @@
-from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
-from fun_time.overlay_progress import STARTUP_PHASES, WAITING_FOR_PCLOUD
-from fun_time.pcloud_wait import wait_for_pcloud
+from fun_time import orchestrator
+from fun_time.overlay_progress import STARTING_PCLOUD, STARTUP_PHASES
 
 
 class _Progress:
-    def __init__(self, *, cancelled_after_checks: int | None = None) -> None:
+    def __init__(self, *, cancelled: bool = False) -> None:
         self.announced: list[str] = []
-        self._checks = 0
-        self._cancelled_after = cancelled_after_checks
+        self.cancelled = cancelled
 
     def announce(self, phase: str) -> None:
         self.announced.append(phase)
 
-    @property
-    def cancelled(self) -> bool:
-        self._checks += 1
-        return self._cancelled_after is not None and self._checks > self._cancelled_after
+
+def test_starting_pcloud_is_a_step_of_the_loading_screen():
+    assert STARTING_PCLOUD in STARTUP_PHASES
+    assert STARTING_PCLOUD.message == "Starting pCloud..."
 
 
-class _DriveComingUp:
-    def __init__(self, drive: Path, *, after_sleeps: int) -> None:
-        self._drive = drive
-        self._left = after_sleeps
-        self.sleeps = 0
-
-    def __call__(self, _seconds: float) -> None:
-        self.sleeps += 1
-        self._left -= 1
-        if self._left == 0:
-            self._drive.mkdir()
-
-
-def _never_sleeps(_seconds: float) -> None:
-    raise AssertionError("waited when nothing was missing")
-
-
-def test_waiting_for_pcloud_is_a_step_of_the_loading_screen():
-    assert WAITING_FOR_PCLOUD in STARTUP_PHASES
-    assert WAITING_FOR_PCLOUD.message == "Waiting for pCloud..."
-
-
-def test_carries_on_at_once_when_every_folder_is_there(tmp_path: Path):
+def _a_start(bring_up):
     progress = _Progress()
+    with patch.object(orchestrator, "the_library_folders", return_value=[]), \
+            patch.object(orchestrator, "require_the_library_folders"), \
+            patch.object(orchestrator, "bring_up_pcloud", side_effect=bring_up):
+        ended = orchestrator.end_unless_the_library_answers(
+            SimpleNamespace(), progress, log=MagicMock(), uncover=MagicMock())
+    return ended, progress
 
-    assert wait_for_pcloud([tmp_path], progress, log=lambda *_: None,
-                           drive=tmp_path / "no_drive", sleep=_never_sleeps)
+
+def test_the_loading_screen_says_so_while_pcloud_is_being_started():
+    def starting(folders, *, on_starting, log, canceled):
+        on_starting()
+        return True
+
+    ended, progress = _a_start(starting)
+
+    assert ended is None
+    assert progress.announced == [STARTING_PCLOUD.key]
+
+
+def test_folders_that_answer_add_no_step():
+    ended, progress = _a_start(lambda folders, **_: True)
+
+    assert ended is None
     assert progress.announced == []
 
 
-def test_carries_on_at_once_when_the_drive_answers_though_a_folder_is_missing(tmp_path: Path):
-    progress = _Progress()
+def test_the_wait_ends_when_the_loading_screen_is_canceled():
+    seen: list[bool] = []
 
-    assert wait_for_pcloud([tmp_path / "gone"], progress, log=lambda *_: None,
-                           drive=tmp_path, sleep=_never_sleeps)
-    assert progress.announced == []
+    def waiting(folders, *, on_starting, log, canceled):
+        seen.append(canceled())
+        return False
 
+    progress = _Progress(cancelled=True)
+    with patch.object(orchestrator, "the_library_folders", return_value=[]), \
+            patch.object(orchestrator, "bring_up_pcloud", side_effect=waiting):
+        ended = orchestrator.end_unless_the_library_answers(
+            SimpleNamespace(), progress, log=MagicMock(), uncover=MagicMock())
 
-def test_shows_the_step_and_waits_until_the_drive_answers(tmp_path: Path):
-    drive = tmp_path / "P"
-    progress = _Progress()
-    coming_up = _DriveComingUp(drive, after_sleeps=3)
-
-    assert wait_for_pcloud([drive / "videos"], progress, log=lambda *_: None,
-                           drive=drive, sleep=coming_up)
-    assert progress.announced == [WAITING_FOR_PCLOUD.key]
-    assert coming_up.sleeps == 3
-
-
-def test_a_cancel_on_the_loading_screen_ends_the_wait(tmp_path: Path):
-    drive = tmp_path / "P"
-    progress = _Progress(cancelled_after_checks=2)
-    coming_up = _DriveComingUp(drive, after_sleeps=100)
-
-    assert not wait_for_pcloud([drive / "videos"], progress, log=lambda *_: None,
-                               drive=drive, sleep=coming_up)
-    assert coming_up.sleeps == 2
+    assert ended == 0
+    assert seen == [True]
