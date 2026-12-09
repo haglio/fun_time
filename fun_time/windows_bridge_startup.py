@@ -324,7 +324,6 @@ class OrigeneratorSession:
     frames_file: str | Path | None = None
     input_file: str | Path | None = None
     loading_port: int | None = None
-    genau_status_file: str | Path | None = None
     genau_cmd_file: str | Path | None = None
 
 
@@ -373,9 +372,8 @@ def origenerator_session_args(session: OrigeneratorSession) -> list[str]:
     if session.frames_file is not None and session.input_file is not None:
         args.extend(["--frames-file", str(session.frames_file),
                      "--input-file", str(session.input_file)])
-    if session.genau_status_file is not None and session.genau_cmd_file is not None:
-        args.extend(["--genau-status-file", str(session.genau_status_file),
-                     "--genau-cmd-file", str(session.genau_cmd_file)])
+    if session.genau_cmd_file is not None:
+        args.extend(["--genau-cmd-file", str(session.genau_cmd_file)])
     args.extend(the_taskbar_identity_a_child_must_be_told())
     args.extend([
         "--command-file", str(session.command_file),
