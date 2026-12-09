@@ -7,7 +7,7 @@ from fun_time.dashboard_runtime import load_dashboard_snapshot
 from fun_time.funestra_status import (
     GenauStatus,
     MainFunestraStatus,
-    origenerator_has_published,
+    origenerator_says,
     published_genau_status,
     published_main_funestra_status,
     read_genau_status,
@@ -340,10 +340,10 @@ def test_a_genau_status_without_a_lock_has_not_been_published_yet(tmp_path: Path
 def test_the_hosted_app_has_published_once_its_status_file_can_be_read(tmp_path: Path):
     status_file = tmp_path / "origenerator_status.txt"
 
-    assert origenerator_has_published(status_file) is False
-    assert origenerator_has_published(tmp_path) is False
+    assert origenerator_says(status_file).has_published is False
+    assert origenerator_says(tmp_path).has_published is False
     status_file.write_text("", encoding="utf-8")
-    assert origenerator_has_published(status_file) is True
+    assert origenerator_says(status_file).has_published is True
 
 
 def test_a_status_file_caught_half_written_is_not_yet_published(tmp_path: Path):
@@ -351,7 +351,7 @@ def test_a_status_file_caught_half_written_is_not_yet_published(tmp_path: Path):
     half_a_character = "ready=\u00e9".encode()[:-1]
     status_file.write_bytes(half_a_character)
 
-    assert origenerator_has_published(status_file) is False
+    assert origenerator_says(status_file).has_published is False
 def test_a_range_with_nothing_looping_is_no_loop(tmp_path: Path):
     status_file = tmp_path / "main_player_status.txt"
     status_file.write_text(

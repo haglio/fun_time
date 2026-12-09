@@ -15,6 +15,8 @@ from .funestra_settings import HEADSET_LAYOUT_FILENAME, FunestraReports, headset
 from .funestra_status import (
     GenauStatus,
     MainFunestraStatus,
+    OrigeneratorSays,
+    origenerator_says,
     published_genau_status,
     published_main_funestra_status,
 )
@@ -87,6 +89,7 @@ class FunestraNews:
                  hosted_hud_files: Mapping[FunTimeFunestra, Path | None],
                  notice_files: Iterable[Path] = (),
                  headset_layout_file: Path | None = None,
+                 origenerator_status_file: Path | None = None,
                  on_read: Callable[[], None] = lambda: None) -> None:
         self._hearing = _Hearing(on_read)
         hear = self._hearing.hear
@@ -101,6 +104,9 @@ class FunestraNews:
                         for funestra, path in hosted_hud_files.items() if path is not None}
         self._layout = (None if headset_layout_file is None
                         else hear(headset_layout_file, headset_layout_at))
+        self._origenerator = (None if origenerator_status_file is None
+                              else hear(origenerator_status_file, origenerator_says,
+                                        shown=lambda _said: None))
         self._reports = self._hearing.ear()
         self._notices = {Path(path): self._hearing.rings(Path(path)) for path in notice_files}
 
@@ -117,6 +123,7 @@ class FunestraNews:
             hosted_hud_files={funestra: config.satellite(funestra).origenerator_hud_file
                               for funestra in FunTimeFunestra.SATELLITES},
             headset_layout_file=config.state_dir / HEADSET_LAYOUT_FILENAME,
+            origenerator_status_file=config.origenerator.status_file,
             notice_files=[path for channel in config.funestras.values()
                           for path in channel.notice_files])
 
@@ -148,6 +155,9 @@ class FunestraNews:
     def hosted_hud(self, funestra: FunTimeFunestra) -> HudModel | None:
         hosted = self._hosted.get(funestra)
         return None if hosted is None else hosted.latest
+
+    def origenerator_says(self) -> OrigeneratorSays:
+        return OrigeneratorSays() if self._origenerator is None else self._origenerator.latest
 
     def notice_rang(self, path: Path) -> bool:
         return self._notices[Path(path)].taken()

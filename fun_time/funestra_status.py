@@ -121,18 +121,23 @@ def published_genau_status(path: Path) -> GenauStatus | None:
         return None
 
 
-def origenerator_has_published(path: Path) -> bool:
-    if not path.exists():
-        return False
-    try:
-        read_status_values(path)
-    except (OSError, ValueError):
-        return False
-    return True
-
-
 CORE_READY = "core_ready"
 START_FAILED = "start_failed"
+
+
+@dataclass(frozen=True)
+class OrigeneratorSays:
+    has_published: bool = False
+    core_waits: bool = False
+
+
+def origenerator_says(path: Path) -> OrigeneratorSays:
+    try:
+        values = read_status_values(path)
+    except (OSError, ValueError):
+        return OrigeneratorSays()
+    return OrigeneratorSays(has_published=True,
+                            core_waits=values.get(CORE_READY, "").strip() == "0")
 
 
 def origenerator_start_failure(path: Path) -> str:
@@ -140,10 +145,3 @@ def origenerator_start_failure(path: Path) -> str:
         return read_status_values(path).get(START_FAILED, "").strip()
     except (OSError, ValueError):
         return ""
-
-
-def origenerator_core_waits(path: Path) -> bool:
-    try:
-        return read_status_values(path).get(CORE_READY, "").strip() == "0"
-    except (OSError, ValueError):
-        return False
