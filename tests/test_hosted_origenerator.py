@@ -161,12 +161,10 @@ class TestHandingTheWindowToTheHeadset:
 
         assert [word for word in started["cmd"] if word.startswith("--")] == flags
 
-    def test_the_app_is_told_where_genau_says_what_it_shows_and_hears_a_scrub(self):
+    def test_the_app_is_told_where_genau_hears_a_scrub(self):
         argv = origenerator_session_args(replace(
-            _A_DESKTOP_SESSION, genau_status_file="st/genau_status.txt",
-            genau_cmd_file="st/genau_cmd.txt"))
+            _A_DESKTOP_SESSION, genau_cmd_file="st/genau_cmd.txt"))
 
-        assert argv[argv.index("--genau-status-file") + 1] == "st/genau_status.txt"
         assert argv[argv.index("--genau-cmd-file") + 1] == "st/genau_cmd.txt"
 
     def test_the_flags_are_the_ones_the_app_declares(self, cfg_factory, tmp_path):
