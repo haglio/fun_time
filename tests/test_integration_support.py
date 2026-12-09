@@ -843,6 +843,24 @@ def test_on_a_reorganized_machine_a_run_plays_samples_of_its_flicks_from_a_genau
     assert sounds == {"wide.mp3"}
 
 
+def test_a_run_whose_library_stops_answering_plays_the_flicks_an_earlier_run_kept(tmp_path, monkeypatch):
+    library = _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    for number in (1, 2):
+        if number == 2:
+            shutil.rmtree(library / "items")
+        run = tmp_path / f"run {number}"
+        run.mkdir()
+        monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda run=run: run)
+        integration_support.LISTED_THIS_RUN.clear()
+        with genau_where_this_machine_keeps_it():
+            paths = integration_support.load_config(integration_support.the_machines_config_path()).paths
+            flat = {flick.name for flick in paths.flat_flicks_dirs[0].rglob("*.mp4")}
+            vr = {flick.name for flick in paths.vr_flicks_dirs[0].rglob("*.mp4")}
+
+    assert flat == {"tall.mp4", "wide.mp4"}
+    assert vr == {"round.mp4"}
+
+
 def test_on_a_reorganized_machine_a_run_samples_the_2d_videos_kino_plays_and_the_satellites_enhanced_ones(
         tmp_path, monkeypatch):
     _a_reorganized_machine(tmp_path / "machine", monkeypatch)
@@ -924,6 +942,58 @@ def test_a_library_listing_that_finds_no_new_folder_for_a_minute_fails_with_a_me
     try:
         with pytest.raises(pytest.fail.Exception, match="listing the library's videos found no new folder"):
             library_videos(["library"], walk=cold, stall_s=0.05, now=clock.monotonic, listed={})
+    finally:
+        released.set()
+
+
+def _kept_copies_holding(folder: Path, *relatives: str) -> KeptCopies:
+    kept = KeptCopies(folder)
+    for number, relative in enumerate(relatives, 1):
+        copy = folder / str(number) / relative
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes(b"")
+    return kept
+
+
+def test_a_library_listing_that_stops_finding_folders_draws_from_the_copies_kept_from_it(tmp_path, capsys):
+    clock = SleepDrivenClock()
+    released = threading.Event()
+
+    def cold(root):
+        clock.sleep(0.5)
+        released.wait()
+        return iter(())
+
+    kept = _kept_copies_holding(tmp_path / "kept", "video one.mp4", "sub/video two.mp4")
+    try:
+        listed = library_videos([Path("library")], walk=cold, stall_s=0.05, now=clock.monotonic, listed={},
+                                kept=kept)
+    finally:
+        released.set()
+
+    assert sorted(listed) == [Path("library/sub/video two.mp4"), Path("library/video one.mp4")]
+    assert "drawing from the 2 copies kept" in capsys.readouterr().out
+
+
+def test_a_library_folder_that_lists_nothing_draws_from_the_copies_kept_from_it(tmp_path):
+    kept = _kept_copies_holding(tmp_path / "kept", "video one.mp4")
+
+    assert library_videos([tmp_path / "gone"], listed={}, kept=kept) == [tmp_path / "gone" / "video one.mp4"]
+
+
+def test_a_library_listing_that_stalls_with_no_copies_kept_still_fails(tmp_path):
+    clock = SleepDrivenClock()
+    released = threading.Event()
+
+    def cold(root):
+        clock.sleep(0.5)
+        released.wait()
+        return iter(())
+
+    try:
+        with pytest.raises(pytest.fail.Exception, match="listing the library's videos found no new folder"):
+            library_videos(["library"], walk=cold, stall_s=0.05, now=clock.monotonic, listed={},
+                           kept=KeptCopies(tmp_path / "kept"))
     finally:
         released.set()
 
@@ -1129,6 +1199,20 @@ def _counting_copies(copied):
         copied.append(Path(src).name)
         shutil.copyfile(src, dest)
     return copy
+
+
+def test_the_main_funestras_draw_plays_the_copies_kept_when_the_library_stops_answering(tmp_path):
+    names = ["video one", "video two"]
+    machines = _a_funscripted_library(tmp_path, names)
+    integration_support.LISTED_THIS_RUN.clear()
+    _draw(machines, tmp_path, KeptCopies(tmp_path / "kept"), count=2)
+    integration_support.LISTED_THIS_RUN.clear()
+    for video in machines.paths.main_funestra_library_dirs[0].iterdir():
+        video.unlink()
+
+    again = _draw(machines, tmp_path, KeptCopies(tmp_path / "kept"), count=2)
+
+    assert sorted(path.name for path in again) == ["video one.mp4", "video two.mp4"]
 
 
 def test_the_main_funestras_draw_copies_each_video_out_of_the_library_once(tmp_path):

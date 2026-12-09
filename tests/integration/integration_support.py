@@ -83,7 +83,7 @@ from .hidden_desktop import (
     current_desktop_name,
     pids_with_window_on_current_desktop,
 )
-from .kept_copies import STALL_S, DriveStoppedAnswering, KeptCopies
+from .kept_copies import KEPT_AT_MOST, STALL_S, DriveStoppedAnswering, KeptCopies
 from .line_record import KEPT_FOR, forget_what_was_kept_before, this_run
 from .run_clock import Budget, finished_within
 from .stand_in_origenerator import host_the_stand_in, write_stand_in_checkout
@@ -849,19 +849,24 @@ VR_FLICKS_A_RUN_SAMPLES = 4
 def _a_genau_laid_out_as_before_holding_samples_of(machines: PathsConfig, root: Path) -> Path:
     genau = made_up_genau(root)
     flicks = flicks_folder_in(genau)
-    for played_from, home, count, desc in (
-            (machines.flat_flicks_dirs, flat_flicks_in(flicks), FLAT_FLICKS_A_RUN_SAMPLES, "2D flicks"),
-            (machines.vr_flicks_dirs, vr_flicks_in(flicks), VR_FLICKS_A_RUN_SAMPLES, "VR flicks")):
+    for played_from, home, count, kind in (
+            (machines.flat_flicks_dirs, flat_flicks_in(flicks), FLAT_FLICKS_A_RUN_SAMPLES, "2D"),
+            (machines.vr_flicks_dirs, vr_flicks_in(flicks), VR_FLICKS_A_RUN_SAMPLES, "VR")):
         home.mkdir(parents=True, exist_ok=True)
-        found = library_plays.played(library_videos(played_from))
-        for flick in sample_library_videos(found, min(count, len(found)), desc=desc):
+        kept = _kept_flicks_of_this_machine(kind, count)
+        all_of_them = Path(os.path.commonpath(played_from)) if played_from else Path()
+        candidates = [(flick, all_of_them) for flick in library_plays.played(
+            library_videos(played_from, kept=kept, kept_relative_to=all_of_them))]
+        for flick, _all_of_them in _draw_kept_first(candidates, min(count, len(candidates)), kept,
+                                                    desc=f"{kind} flicks"):
             linked = home / next(flick.relative_to(folder) for folder in played_from
                                  if flick.is_relative_to(folder))
             linked.parent.mkdir(parents=True, exist_ok=True)
-            _safe_link(flick, linked)
+            _safe_link(_kept_copy_of(kept, flick, flick.relative_to(all_of_them)), linked)
             sound = library_layout.sound_of(flick)
             if sound is not None and sound.exists():
                 _safe_link(sound, genau_audio_beside(genau) / sound.name)
+        kept.forget_all_but_the_newest()
     return genau
 
 
@@ -947,14 +952,33 @@ LISTED_THIS_RUN: dict[str, tuple[Path, ...]] = {}
 
 def library_videos(roots, *, walk=os.walk, stall_s: float = STALL_S,
                    now: Callable[[], float] = run_clock.now,
-                   listed: dict[str, tuple[Path, ...]] = LISTED_THIS_RUN) -> list[Path]:
+                   listed: dict[str, tuple[Path, ...]] = LISTED_THIS_RUN,
+                   kept: KeptCopies | None = None, kept_relative_to: Path | None = None) -> list[Path]:
     for root in roots:
         if str(root) not in listed:
-            listed[str(root)] = _videos_under(root, walk=walk, stall_s=stall_s, now=now)
+            listed[str(root)] = _videos_under_or_kept_from(
+                Path(root), kept, Path(root) if kept_relative_to is None else kept_relative_to,
+                walk=walk, stall_s=stall_s, now=now)
     return [video for root in roots for video in listed[str(root)]]
 
 
-def _videos_under(root, *, walk, stall_s: float, now: Callable[[], float]) -> tuple[Path, ...]:
+def _videos_under_or_kept_from(root: Path, kept: KeptCopies | None, kept_relative_to: Path, *, walk,
+                               stall_s: float, now: Callable[[], float]) -> tuple[Path, ...]:
+    already_kept = [] if kept is None else [
+        kept_relative_to / relative for relative in kept.everything_kept()
+        if (kept_relative_to / relative).is_relative_to(root)]
+    found, stalled = _videos_under(root, walk=walk, stall_s=stall_s, now=now)
+    if found:
+        return found
+    if already_kept:
+        print(f"[integration] the library did not list; drawing from the {len(already_kept)} copies kept from it")
+        return tuple(already_kept)
+    if stalled:
+        _the_drive_did_not_answer(stalled)
+    return found
+
+
+def _videos_under(root, *, walk, stall_s: float, now: Callable[[], float]) -> tuple[tuple[Path, ...], str]:
     found: list[Path] = []
     folders_walked = [0]
 
@@ -964,12 +988,10 @@ def _videos_under(root, *, walk, stall_s: float, now: Callable[[], float]) -> tu
             found.extend(Path(dirpath) / name for name in filenames
                          if Path(name).suffix.lower() in SUPPORTED_VIDEO_EXTS)
 
-    if not finished_within(list_however_long_the_drive_takes, stall_s, now=now,
-                           progress=lambda: folders_walked[0]):
-        _the_drive_did_not_answer(
-            f"listing the library's videos found no new folder for {stall_s:g}s "
-            f"after {folders_walked[0]} folders")
-    return tuple(found)
+    if finished_within(list_however_long_the_drive_takes, stall_s, now=now, progress=lambda: folders_walked[0]):
+        return tuple(found), ""
+    return (), (f"listing the library's videos found no new folder for {stall_s:g}s "
+                f"after {folders_walked[0]} folders")
 
 
 def _the_drive_did_not_answer(what_happened: str) -> None:
@@ -1039,9 +1061,14 @@ def _kept_copies_of_this_machine() -> KeptCopies:
     return _kept_copies_in(the_machines_config_path().parent / STATE_DIRNAME / "integration_kept_videos")
 
 
+def _kept_flicks_of_this_machine(kind: str, a_runs_draw: int) -> KeptCopies:
+    return _kept_copies_in(the_machines_config_path().parent / STATE_DIRNAME / "integration_kept_flicks" / kind,
+                           kept_at_most=max(KEPT_AT_MOST, a_runs_draw))
+
+
 @functools.cache
-def _kept_copies_in(folder: Path) -> KeptCopies:
-    return KeptCopies(folder)
+def _kept_copies_in(folder: Path, *, kept_at_most: int = KEPT_AT_MOST) -> KeptCopies:
+    return KeptCopies(folder, kept_at_most=kept_at_most)
 
 
 def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path, kept: KeptCopies,
@@ -1049,7 +1076,7 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path, k
     machines_metadata_root = real_config.regen.metadata_root
     candidates = [(candidate, source_root)
                   for source_root in real_config.paths.main_funestra_library_dirs
-                  for candidate in _played_flat(library_videos([source_root]))
+                  for candidate in _played_flat(library_videos([source_root], kept=kept))
                   if matching_funscript(str(candidate), machines_metadata_root) is not None]
     if not candidates:
         raise FileNotFoundError(
