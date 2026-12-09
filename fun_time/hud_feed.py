@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from app_support import osr2_device
+from app_support import broker_state
+from app_support.broker_state import BrokerState
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
-from funestra import broker
+from app_support.state_files import BROKER_STATE
 from funestra.main_hud import main_hud_text
 from funestra.modes import MainMode, Osr2State
 from funestra.satellite_hud import HudModel, hud_text
@@ -61,8 +62,10 @@ class HudFeed:
         if self.publisher is None:
             return
         genau = self.config.genau_status()
-        broker_running = broker.is_running(self.config.broker_state)
-        osr2_mode, osr2_trouble = self.osr2_mode(), self.osr2_trouble()
+        said = self._what_the_broker_said()
+        broker_running = said is not None and said.running
+        osr2_mode = Osr2Mode.OFF if said is None else said.mode
+        osr2_trouble = None if said is None else said.trouble
         with_the_osr2 = funestra_with_the_osr2(state)
         main_funestra = self.config.main_funestra_status()
         osr2 = self._holders_osr2(with_the_osr2, state.main_mode, main_funestra,
@@ -167,8 +170,7 @@ class HudFeed:
         drive = self.config.genau_drive()
         return drive.advance_interval if drive is not None else 0
 
-    def osr2_mode(self) -> Osr2Mode:
-        return osr2_device.mode(self.config.broker_state)
-
-    def osr2_trouble(self) -> Osr2Trouble | None:
-        return osr2_device.trouble(self.config.broker_state)
+    def _what_the_broker_said(self) -> BrokerState | None:
+        if self.config.news is not None:
+            return self.config.news.broker()
+        return broker_state.read(self.config.broker_state / BROKER_STATE)

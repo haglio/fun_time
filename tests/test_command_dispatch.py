@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import pytest
 from app_support import osr2_hold
-from app_support.state_files import OSR2_SERIAL_RX
-from app_support.testing import file_channel_clock_at
+from app_support.osr2_device import Osr2Mode
+from app_support.testing import a_broker_says
 from funestra.file_channel import append_command
 from funestra.funestra_verbs import play_file
 from funestra.hud_placement import HudCorner, HudEdge
@@ -1394,12 +1394,9 @@ def test_genau_center_writes_numeric_cmd_file(tmp_path: Path):
     assert config.genau.cmd_file.read_text(encoding="utf-8") == "CENTER 80\n"
 
 
-_THE_BROKERS_CLOCK = 100.0
-
-
 def _switch_the_osr2_on(config: BridgeConfig) -> None:
     config.broker_state.mkdir(parents=True, exist_ok=True)
-    (config.broker_state / OSR2_SERIAL_RX).write_text(str(_THE_BROKERS_CLOCK), encoding="utf-8")
+    a_broker_says(config.broker_state, Osr2Mode.CONTROLLED)
 
 
 class TestTheOsr2sSpeedSaidByName:
@@ -1408,9 +1405,8 @@ class TestTheOsr2sSpeedSaidByName:
         _switch_the_osr2_on(config)
         state = _make_state(main_mode=MainMode.GENAU)
 
-        with file_channel_clock_at(_THE_BROKERS_CLOCK):
-            for command in ("osr2_speed_up", "osr2_speed_down", "osr2_speed_30"):
-                assert dispatch_command(command, state, config) == (state, [])
+        for command in ("osr2_speed_up", "osr2_speed_down", "osr2_speed_30"):
+            assert dispatch_command(command, state, config) == (state, [])
 
         assert config.genau.cmd_file.read_text(encoding="utf-8").splitlines() == [
             "SPEED_UP", "SPEED_DOWN", "SPEED 30"]
@@ -1424,10 +1420,9 @@ class TestTheOsr2sSpeedSaidByName:
         state = _make_state(main_mode=MainMode.KINO,
                             osr2_control=OSR2_PARKED if why == "parked" else OSR2_DRIVING)
 
-        with file_channel_clock_at(_THE_BROKERS_CLOCK):
-            for command in ("osr2_speed_up", "osr2_speed_50"):
-                assert dispatch_command(command, state, config) == (
-                    state, [WindowOp(op=Op.IGNORED, key="while the Robot Hand isn't driving the OSR2")])
+        for command in ("osr2_speed_up", "osr2_speed_50"):
+            assert dispatch_command(command, state, config) == (
+                state, [WindowOp(op=Op.IGNORED, key="while the Robot Hand isn't driving the OSR2")])
 
         assert not config.genau.cmd_file.exists()
         assert not config.main_funestra.cmd_file.exists()
