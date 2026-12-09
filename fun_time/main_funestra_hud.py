@@ -143,27 +143,22 @@ def _kinos_nav_map(main_funestra: MainFunestraStatus, thumbnail_of: Callable[[Pa
                         key=lambda video: abs(_place_of(shown, video) - shown.at)):
         thumbnail_of(video)
     return {
-        "current_action": compilation_name(shown.compilation) if shown.compilation else "",
+        "current_action": _row_label(shown),
         "corner": _cell(shown.row[0], thumbnail_of),
         "seeds": tuple(_cell(video, thumbnail_of) for video in shown.row[1:]),
         "actions": tuple(_cell(video, thumbnail_of, label=FULL_VIDEO if video == shown.full else CLIP)
                          for video in shown.column),
-        "playing": _playing(shown),
-        "column_under": _row_place(shown.at) if shown.column_at is not None else None,
+        "playing": ("corner", 0) if shown.at == 0 else ("seed", shown.at - 1),
         "active_loop": main_funestra.loop,
         "next_up": _next_up(main_funestra.coming, thumbnail_of),
         "next_up_waits": main_funestra.locked or bool(main_funestra.loop),
     }
 
 
-def _playing(shown) -> tuple[str, int]:
-    if shown.column_at is not None:
-        return ("action", shown.column_at)
-    return _row_place(shown.at)
-
-
-def _row_place(at: int) -> tuple[str, int]:
-    return ("corner", 0) if at == 0 else ("seed", at - 1)
+def _row_label(shown) -> str:
+    if shown.compilation:
+        return compilation_name(shown.compilation)
+    return FULL_VIDEO if shown.column and shown.full is None else ""
 
 
 def _place_of(shown, video: Path) -> int:

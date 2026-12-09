@@ -8,7 +8,7 @@ from funestra.modes import MessageLevel
 from funestra.playback import funscripts_of
 from funestra.playlist import PlaylistItem
 
-from .nav_map import KinoNavMap, kino_nav_map, marked_on
+from .nav_map import KinoNavMap, kino_nav_map
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +29,7 @@ class ClipJumps:
         self._messages = messages
         self._compilation = ""
         self._family: Path | None = None
-        self._loop_began_on: Path | None = None
-        self._video_the_answers_are_for: tuple[Path, Path | None] | None = None
+        self._video_the_answers_are_for: Path | None = None
         self._answers = _Answers()
 
     @property
@@ -57,12 +56,9 @@ class ClipJumps:
 
     def _answers_for_the_video_on_screen(self) -> _Answers:
         current = self._playback.current_video
-        mapped = self._loop_began_on or current
-        if (current, mapped) != self._video_the_answers_are_for:
-            self._video_the_answers_are_for = (current, mapped)
-            answers = self._walk_the_library_for(mapped)
-            self._answers = _Answers(self._nav.title_of(current) if mapped != current else answers.title,
-                                     marked_on(answers.nav_map, current))
+        if current != self._video_the_answers_are_for:
+            self._video_the_answers_are_for = current
+            self._answers = self._walk_the_library_for(current)
         return self._answers
 
     def _walk_the_library_for(self, video: Path) -> _Answers:
@@ -92,12 +88,11 @@ class ClipJumps:
         if not in_turn or str(in_turn[0]) != family:
             return
         self._playback.play_file(video, self._funscripts.get(video))
-        self._enter_the_family(in_turn, video)
+        self._enter_the_family(in_turn)
 
     def leave_compilation(self) -> None:
         self._compilation = ""
         self._family = None
-        self._loop_began_on = None
 
     def end_compilation(self, playlist: list[PlaylistItem]) -> None:
         if not self.loop:
@@ -121,18 +116,17 @@ class ClipJumps:
         if not in_turn:
             self._messages.say("no full video or clips from it", level=MessageLevel.WARNING)
             return
-        self._enter_the_family(in_turn, self._playback.current_video)
+        self._enter_the_family(in_turn)
 
     def _family_of(self, video: Path) -> list[Path]:
         full = self._nav.full_vid_of(video) or video
         clips = self._nav.clips_of(full)
         return [full, *clips] if clips else []
 
-    def _enter_the_family(self, in_turn: list[Path], began_on: Path) -> None:
+    def _enter_the_family(self, in_turn: list[Path]) -> None:
         self._swap_the_list_in_memory([self._item(video) for video in in_turn])
         self._compilation = ""
         self._family = in_turn[0]
-        self._loop_began_on = began_on
 
     def _enter(self, current: Path) -> bool:
         siblings = self._nav.compilation_playlist(current)
@@ -141,7 +135,6 @@ class ClipJumps:
         self._swap_the_list_in_memory([self._item(video) for video in siblings])
         self._compilation = self._nav.compilation_of(current)
         self._family = None
-        self._loop_began_on = None
         return True
 
     def play_full_vid(self) -> None:
