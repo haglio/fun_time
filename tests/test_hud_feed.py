@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
-import time
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from app_support.osr2_device import Osr2Mode
-from app_support.testing import file_channel_clock_at
+from app_support import broker_state
+from app_support.broker_state import BrokerState
+from app_support.osr2_device import Osr2Mode, Osr2Trouble
+from app_support.state_files import BROKER_STATE
 from funestra.file_channel import publish_whole
 from funestra.hud_button import Button
 from funestra.hud_kinds import HudFacts, HudKind, hud_rows, osr2_button
@@ -91,6 +93,12 @@ def skip_ahead(published: dict) -> dict:
 def ten_second_steps(published: dict) -> list[dict]:
     return [button for row in published["rows"] for button in row
             if button.get("command", "").endswith(("_nudge_prev", "_nudge_next"))]
+
+
+def _the_broker_says(state_dir: Path, mode: Osr2Mode, *, trouble: Osr2Trouble | None = None,
+                     connected: bool = True) -> None:
+    broker_state.publish(state_dir / BROKER_STATE,
+                         BrokerState(pid=os.getpid(), mode=mode, trouble=trouble, connected=connected))
 
 
 def broker_is_up(published: dict) -> bool:
@@ -308,7 +316,7 @@ class TestHudPublishing:
     def test_the_main_hud_says_what_has_the_osr2_and_the_osr2_part_whether_the_broker_is_up(
             self, tmp_path):
         feed, state = make_feed(tmp_path), BridgeState()
-        (tmp_path / "broker_heartbeat.txt").write_text(str(time.time()), encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.OFF)
 
         feed.publish(state)
 
@@ -318,19 +326,17 @@ class TestHudPublishing:
 
     def test_the_main_hud_says_the_osr2_is_off_while_a_video_still_drives_it_gone_quiet(self, tmp_path):
         feed = make_feed(tmp_path)
-        (tmp_path / "osr2_serial_rx.txt").write_text("100.0", encoding="utf-8")
-        (tmp_path / "osr2_serial_tx.txt").write_text("199.0", encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.OFF)
         (tmp_path / "main_player_status.txt").write_text(
             "video=C:/v/m.mp4\nhas_funscript=1\nfunscript_resting=0\n", encoding="utf-8")
 
-        with file_channel_clock_at(200.0):
-            feed.publish(BridgeState(main_mode=MainMode.KINO))
+        feed.publish(BridgeState(main_mode=MainMode.KINO))
 
         assert console(tmp_path)["osr2"] == Osr2State.OFF
 
     def test_the_main_hud_names_an_osr2_the_broker_cannot_find(self, tmp_path):
         feed = make_feed(tmp_path)
-        (tmp_path / "osr2_not_found.txt").write_text(str(time.time()), encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.OFF, trouble=Osr2Trouble.NOT_FOUND, connected=False)
 
         feed.publish(BridgeState())
 
@@ -338,7 +344,7 @@ class TestHudPublishing:
 
     def test_a_broker_waiting_for_an_unplugged_osr2_is_lit_as_running(self, tmp_path):
         feed = make_feed(tmp_path)
-        (tmp_path / "osr2_not_found.txt").write_text(str(time.time()), encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.OFF, trouble=Osr2Trouble.NOT_FOUND, connected=False)
 
         feed.publish(BridgeState())
 
@@ -354,9 +360,7 @@ class TestHudPublishing:
         state = BridgeState()
 
         def published(state_dir: Path) -> tuple[dict, dict]:
-            now = time.time()
-            (state_dir / "broker_heartbeat.txt").write_text(str(now), encoding="utf-8")
-            (state_dir / "osr2_serial_rx.txt").write_text(str(now), encoding="utf-8")
+            _the_broker_says(state_dir, Osr2Mode.CONTROLLED)
             feed.publish(state)
             return console(tmp_path), dashboard(tmp_path)
 
@@ -596,18 +600,17 @@ class TestTheOsr2PartIsOnTheDashboard:
 
     def test_it_says_a_scripted_satellite_funestras_funscript_has_the_osr2(self, tmp_path):
         feed = make_feed(tmp_path)
-        (tmp_path / "osr2_serial_rx.txt").write_text("100.0", encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.CONTROLLED)
         (tmp_path / "portrait_status.txt").write_text(
             "video=C:/v/p.mp4\nhas_funscript=1\nfunscript_resting=0\n", encoding="utf-8")
 
-        with file_channel_clock_at(110.0):
-            feed.publish(BridgeState(osr2_funestra=2))
+        feed.publish(BridgeState(osr2_funestra=2))
 
         assert _dashboard_osr2(tmp_path).osr2 == Osr2State.FUNSCRIPT
 
     def test_it_names_why_a_satellite_funestras_osr2_cannot_be_heard(self, tmp_path):
         feed = make_feed(tmp_path)
-        (tmp_path / "osr2_not_answering.txt").write_text(str(time.time()), encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.OFF, trouble=Osr2Trouble.NOT_ANSWERING)
 
         feed.publish(BridgeState(osr2_funestra=3))
 
@@ -649,12 +652,11 @@ class TestTheOsr2SectionIsOnTheFunestraThatHasTheOsr2:
 
     def test_a_satellite_funestra_whose_video_is_scripted_says_its_funscript_has_the_osr2(self, tmp_path):
         feed = make_feed(tmp_path)
-        (tmp_path / "osr2_serial_rx.txt").write_text("100.0", encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.CONTROLLED)
         (tmp_path / "portrait_status.txt").write_text(
             "video=C:/v/p.mp4\nhas_funscript=1\nfunscript_resting=0\n", encoding="utf-8")
 
-        with file_channel_clock_at(110.0):
-            feed.publish(BridgeState(osr2_funestra=2))
+        feed.publish(BridgeState(osr2_funestra=2))
 
         assert _published(tmp_path, "portrait").osr2 == Osr2State.FUNSCRIPT
 
@@ -681,39 +683,20 @@ class TestTheOsr2SectionIsOnTheFunestraThatHasTheOsr2:
 class TestASatelliteWithTheOsr2:
     def test_names_why_the_osr2_cannot_be_heard(self, tmp_path):
         feed = make_feed(tmp_path)
-        (tmp_path / "osr2_not_answering.txt").write_text(str(time.time()), encoding="utf-8")
+        _the_broker_says(tmp_path, Osr2Mode.OFF, trouble=Osr2Trouble.NOT_ANSWERING)
 
         feed.publish(BridgeState(osr2_funestra=3))
 
         assert _published(tmp_path, "landscape").osr2 == Osr2State.NO_ANSWER
 
 
-class TestOsr2Mode:
-    def test_a_device_never_heard_from_is_off(self, tmp_path):
-        assert make_feed(tmp_path).osr2_mode() is Osr2Mode.OFF
+def test_the_main_hud_shows_the_osr2_in_its_own_auto_mode_when_the_broker_says_so(tmp_path):
+    feed = make_feed(tmp_path)
+    _the_broker_says(tmp_path, Osr2Mode.AUTO)
 
-    def test_a_device_that_has_gone_quiet_is_off_whatever_is_still_sent_to_it(self, tmp_path):
-        feed = make_feed(tmp_path)
-        (tmp_path / "osr2_serial_rx.txt").write_text("100.0", encoding="utf-8")
-        (tmp_path / "osr2_serial_tx.txt").write_text("199.0", encoding="utf-8")
+    feed.publish(BridgeState())
 
-        with file_channel_clock_at(200.0):
-            assert feed.osr2_mode() is Osr2Mode.OFF
-
-    def test_one_taking_commands_is_controlled(self, tmp_path):
-        feed = make_feed(tmp_path)
-        (tmp_path / "osr2_serial_rx.txt").write_text("100.0", encoding="utf-8")
-
-        with file_channel_clock_at(110.0):
-            assert feed.osr2_mode() is Osr2Mode.CONTROLLED
-
-    def test_one_running_its_own_auto_mode_is_auto(self, tmp_path):
-        feed = make_feed(tmp_path)
-        (tmp_path / "osr2_serial_rx.txt").write_text("100.0", encoding="utf-8")
-        (tmp_path / "broker_mode.txt").write_text("1", encoding="utf-8")
-
-        with file_channel_clock_at(110.0):
-            assert feed.osr2_mode() is Osr2Mode.AUTO
+    assert console(tmp_path)["osr2"] == Osr2State.AUTO
 
 
 def test_the_main_huds_crown_goes_dark_once_the_app_gives_it_to_the_portrait_funestra(tmp_path):

@@ -14,8 +14,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from app_support.site_pages import page_address
-from app_support.state_files import OSR2_SERIAL_RX
+from app_support.testing import a_broker_says
 from app_support.threading_utils import wait_until
 from funestra.file_channel import publish_whole
 from funestra.funestra_status import status_fields
@@ -193,7 +194,7 @@ def test_the_loop_holds_genaus_image_out_of_a_park_while_the_osr2_is_quiet(tmp_p
 
     runner.answering.arbiter.sync("genau", paused=False, control=OSR2_PARKED)
     quiet = runner.answering.config.genau.cmd_file.read_text(encoding="utf-8").split("\n")[:-1]
-    (runner.answering.config.broker_state / OSR2_SERIAL_RX).write_text(str(time.time()), encoding="utf-8")
+    a_broker_says(runner.answering.config.broker_state, Osr2Mode.CONTROLLED)
     runner.answering.arbiter.sync("genau", paused=False, control=OSR2_PARKED)
     on = runner.answering.config.genau.cmd_file.read_text(encoding="utf-8").split("\n")[len(quiet):-1]
 
@@ -1815,7 +1816,7 @@ class TestIdempotentVoiceCommands:
 
     def test_broker_start_noop_when_already_running(self, tmp_path):
         runner = make_runner(tmp_path)
-        (tmp_path / "broker_heartbeat.txt").write_text(str(time.time()), encoding="utf-8")
+        a_broker_says(tmp_path, Osr2Mode.OFF)
         with patch(self.START) as mock_start:
             self._say(runner, tmp_path, "broker_start")
         mock_start.assert_not_called()
@@ -1836,7 +1837,7 @@ class TestIdempotentVoiceCommands:
 
     def test_broker_panel_stops_a_broker_waiting_for_an_unplugged_osr2(self, tmp_path):
         runner = make_runner(tmp_path)
-        (tmp_path / "osr2_not_found.txt").write_text(str(time.time()), encoding="utf-8")
+        a_broker_says(tmp_path, Osr2Mode.OFF, trouble=Osr2Trouble.NOT_FOUND, connected=False)
         with patch(self.STOP) as mock_stop, patch(self.START) as mock_start:
             self._say(runner, tmp_path, "broker_panel")
         mock_stop.assert_called_once_with(runner.answering.config.broker_state,
@@ -1845,7 +1846,7 @@ class TestIdempotentVoiceCommands:
 
     def test_broker_stop_stops_when_running(self, tmp_path):
         runner = make_runner(tmp_path)
-        (tmp_path / "broker_heartbeat.txt").write_text(str(time.time()), encoding="utf-8")
+        a_broker_says(tmp_path, Osr2Mode.OFF)
         with patch(self.STOP) as mock_stop:
             self._say(runner, tmp_path, "broker_stop")
         mock_stop.assert_called_once()
@@ -2173,8 +2174,7 @@ class TestKinoModeFunscriptHandoff:
         runner = make_runner(tmp_path)
         runner.answering.state = BridgeState(main_mode=MainMode.GENAU)
         if device_on:
-            (runner.answering.config.broker_state / OSR2_SERIAL_RX).write_text(str(time.time()),
-                                                                     encoding="utf-8")
+            a_broker_says(runner.answering.config.broker_state, Osr2Mode.CONTROLLED)
 
         with patch.object(runner.window_work.windows, "remove_all_topmost"):
             runner.answering.answer("enter_omnipause")

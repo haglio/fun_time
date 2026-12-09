@@ -25,10 +25,11 @@ from unittest import mock
 import pytest
 from app_support import haglio_settings, kino_folder, library_layout, library_plays
 from app_support.flick_folder import flat_flicks_in, flicks_folder_in, vr_flicks_in
+from app_support.osr2_device import Osr2Mode
 from app_support.osr2_slot import Osr2Slot
 from app_support.siblings import primary_checkout_of
-from app_support.state_files import OSR2_SERIAL_RX
 from app_support.subprocess_utils import hidden_subprocess_kwargs
+from app_support.testing import a_broker_says
 from app_support.threading_utils import start_daemon_thread
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
 from funestra.genau_settings import GenauSettings
@@ -565,10 +566,6 @@ def _free_tcp_port() -> int:
     return _free_port(socket.SOCK_STREAM)
 
 
-A_POWERED_OSR2_REPORTS_EVERY_S = 1.0
-THE_RUNS_OSR2_REPORTER = "the-runs-osr2-reports"
-
-
 class TheRunsOsr2:
     def __init__(self) -> None:
         self._heard: queue.Queue[tuple[float, str, str]] = queue.Queue()
@@ -578,26 +575,9 @@ class TheRunsOsr2:
             lambda sender, line: self._heard.put((run_clock.now(), sender, line)))
         self._slot.start()
         self.port = self._slot.address[1]
-        self._closed = threading.Event()
-        self._reporters: list[threading.Thread] = []
 
     def reports_switched_on_to(self, session_state_dir: Path) -> None:
-        self._report_switched_on(session_state_dir)
-        self._reporters.append(start_daemon_thread(
-            target=self._keep_reporting_switched_on, args=(session_state_dir,),
-            name=THE_RUNS_OSR2_REPORTER))
-
-    def _report_switched_on(self, state_dir: Path) -> None:
-        stamp = state_dir / OSR2_SERIAL_RX
-        fresh = stamp.with_suffix(".tmp")
-        fresh.write_text(str(time.time()), encoding="utf-8")
-        os.replace(fresh, stamp)
-
-    def _keep_reporting_switched_on(self, state_dir: Path) -> None:
-        while not self._closed.is_set():
-            time.sleep(A_POWERED_OSR2_REPORTS_EVERY_S)
-            with contextlib.suppress(OSError):
-                self._report_switched_on(state_dir)
+        a_broker_says(session_state_dir, Osr2Mode.CONTROLLED)
 
     def take(self) -> list[tuple[float, str, str]]:
         lines = []
@@ -608,9 +588,6 @@ class TheRunsOsr2:
                 return lines
 
     def close(self) -> None:
-        self._closed.set()
-        for reporter in self._reporters:
-            reporter.join()
         self._slot.close()
 
 

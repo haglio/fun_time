@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import os
 import threading
 from pathlib import Path
 
+from app_support import broker_state
 from app_support.bell import ring
+from app_support.broker_state import BrokerState
+from app_support.osr2_device import Osr2Mode
 from funestra.file_channel import publish_whole
 from funestra.messages import MessageWriter
 from funestra.modes import MessageLevel
@@ -177,5 +181,19 @@ def test_origenerator_says_whether_core_is_ready_without_fun_time_reading_on_a_c
         reads.after(news, lambda: _status(status, "core_ready=1\n"))
         assert ((said_before.has_published, said_waiting.has_published, said_waiting.core_waits),
                 news.origenerator_says().core_waits) == ((False, True, True), False)
+    finally:
+        news.close()
+
+
+def test_what_the_broker_says_is_news_for_the_hud_the_moment_it_says_it(tmp_path):
+    said = tmp_path / "broker_state.txt"
+    reads = Reads()
+    news = _news(tmp_path, broker_state_file=said, on_read=reads.done.set)
+    try:
+        before = news.broker()
+        heard = reads.after(news, lambda: broker_state.publish(
+            said, BrokerState(pid=os.getpid(), mode=Osr2Mode.AUTO, trouble=None)))
+        assert (before, heard, news.broker()) == (
+            None, True, BrokerState(pid=os.getpid(), mode=Osr2Mode.AUTO, trouble=None))
     finally:
         news.close()

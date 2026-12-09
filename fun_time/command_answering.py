@@ -9,9 +9,10 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from app_support import osr2_device
+from app_support import broker_state
 from app_support.bell import ring as ring_the_bell
 from app_support.file_channel import read_flag
+from app_support.osr2_device import Osr2Mode
 from funestra import broker
 from funestra.file_channel import append_command
 from funestra.main_hud import BROKER_PRESS
@@ -93,7 +94,7 @@ class CommandAnswering:
                                   stats_file=watch_stats_path(config.state_dir))
         self.arbiter = DeviceArbiter(
             funestras=config.funestras, scripted_status=config.scripted_status, genau=config.genau,
-            device_on=lambda: osr2_device.switched_on(config.broker_state))
+            device_on=lambda: broker_state.mode(config.broker_state) is not Osr2Mode.OFF)
         self.lock_follower = LockFollower(what_the_main_funestra_holds(config))
         self._opening = opening
         self._clock = clock

@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from app_support.bell import PublishedFile
+from app_support.broker_state import BrokerState, BrokerStateFile
+from app_support.state_files import BROKER_STATE
 from funestra.osr2_visualizer import DriveHud, read_drive
 
 from .fun_time_funestras import FunTimeFunestra
@@ -41,7 +43,7 @@ class _Hearing:
     def __init__(self, on_read: Callable[[], None]) -> None:
         self._ears = [threading.Event()]
         self._on_read = on_read
-        self._files: list[PublishedFile | Rung] = []
+        self._files: list[PublishedFile | Rung | BrokerStateFile] = []
 
     def hear(self, path: Path, read: Callable[[Path], Any], *,
              shown: Callable[[Any], Any] = lambda value: value) -> PublishedFile:
@@ -62,6 +64,16 @@ class _Hearing:
         last_shown[0] = shown(published.latest)
         self._files.append(published)
         return published
+
+    def hear_the_broker(self, path: Path) -> BrokerStateFile:
+        said = BrokerStateFile(path, on_news=self._news)
+        self._files.append(said)
+        return said
+
+    def _news(self) -> None:
+        for ear in self._ears:
+            ear.set()
+        self._on_read()
 
     def rings(self, path: Path) -> Rung:
         rung = Rung(path, self._on_read)
@@ -90,6 +102,7 @@ class FunestraNews:
                  notice_files: Iterable[Path] = (),
                  headset_layout_file: Path | None = None,
                  origenerator_status_file: Path | None = None,
+                 broker_state_file: Path | None = None,
                  on_read: Callable[[], None] = lambda: None) -> None:
         self._hearing = _Hearing(on_read)
         hear = self._hearing.hear
@@ -107,6 +120,8 @@ class FunestraNews:
         self._origenerator = (None if origenerator_status_file is None
                               else hear(origenerator_status_file, origenerator_says,
                                         shown=lambda _said: None))
+        self._broker = (None if broker_state_file is None
+                        else self._hearing.hear_the_broker(broker_state_file))
         self._reports = self._hearing.ear()
         self._notices = {Path(path): self._hearing.rings(Path(path)) for path in notice_files}
 
@@ -124,6 +139,7 @@ class FunestraNews:
                               for funestra in FunTimeFunestra.SATELLITES},
             headset_layout_file=config.state_dir / HEADSET_LAYOUT_FILENAME,
             origenerator_status_file=config.origenerator.status_file,
+            broker_state_file=config.broker_state / BROKER_STATE,
             notice_files=[path for channel in config.funestras.values()
                           for path in channel.notice_files])
 
@@ -158,6 +174,9 @@ class FunestraNews:
 
     def origenerator_says(self) -> OrigeneratorSays:
         return OrigeneratorSays() if self._origenerator is None else self._origenerator.latest
+
+    def broker(self) -> BrokerState | None:
+        return None if self._broker is None else self._broker.latest
 
     def notice_rang(self, path: Path) -> bool:
         return self._notices[Path(path)].taken()

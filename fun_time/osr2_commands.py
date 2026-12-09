@@ -4,7 +4,7 @@ import logging
 from dataclasses import replace
 from functools import partial
 
-from app_support import osr2_device, osr2_hold
+from app_support import broker_state, osr2_hold
 from funestra.funestra_verbs import (
     JUMP_TO_FUNSCRIPT,
     NEXT_FUNSCRIPTED,
@@ -99,7 +99,7 @@ def _the_robot_hand_drives(state: BridgeState, config: BridgeConfig) -> bool:
     holder = funestra_with_the_osr2(state)
     osr2 = holders_osr2(holder, main_mode=state.main_mode,
                         scripted=config.scripted_status(holder),
-                        osr2_mode=osr2_device.mode(config.broker_state))
+                        osr2_mode=broker_state.mode(config.broker_state))
     return osr2 is Osr2State.ROBOT_HAND
 
 

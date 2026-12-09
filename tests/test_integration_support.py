@@ -17,8 +17,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from app_support import haglio_settings, osr2_device
+from app_support import broker_state, haglio_settings
 from app_support.flick_folder import flat_flicks_in
+from app_support.osr2_device import Osr2Mode
 from app_support.threading_utils import wait_until
 from funestra.broker_feed import BrokerFeed, UdpListener, udp_reader
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
@@ -42,7 +43,6 @@ from tests.integration.integration_support import (
     COMMAND_BUDGET_S,
     INTEGRATION_CONFIG_NAME,
     SESSION_MONITORS,
-    THE_RUNS_OSR2_REPORTER,
     FunTimeIntegrationSession,
     ReadProbe,
     TheRunsOsr2,
@@ -589,20 +589,9 @@ def test_the_runs_osr2_reports_itself_switched_on_to_the_session_as_a_powered_os
     try:
         osr2.reports_switched_on_to(tmp_path)
 
-        assert osr2_device.switched_on(tmp_path)
+        assert broker_state.mode(tmp_path) is not Osr2Mode.OFF
     finally:
         osr2.close()
-
-
-def test_a_closed_runs_osr2_writes_nothing_more_into_the_state_folder_its_case_is_about_to_remove(tmp_path):
-    before = set(threading.enumerate())
-    osr2 = TheRunsOsr2()
-    osr2.reports_switched_on_to(tmp_path)
-
-    osr2.close()
-
-    assert [thread for thread in set(threading.enumerate()) - before
-            if thread.name == THE_RUNS_OSR2_REPORTER and thread.is_alive()] == []
 
 
 def test_a_run_serves_its_loopback_surface_somewhere_of_its_own(isolated_ports):
