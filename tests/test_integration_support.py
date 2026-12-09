@@ -22,7 +22,7 @@ from app_support.osr2_device import Osr2Mode
 from app_support.threading_utils import wait_until
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
 from funestra.genau_settings import GenauSettings
-from funestra.osr2_beat import the_beat_file
+from funestra.osr2_beat import beat_ports
 from funestra.playlist import read_playlist
 
 from fun_time import status_values, windows_bridge_orchestrator
@@ -621,7 +621,7 @@ def test_a_run_never_opens_the_microphone(isolated_ports):
 
 
 def test_a_run_tells_and_hears_the_osr2_beat_away_from_the_machines():
-    assert the_beat_file() != Path.home() / ".haglio" / "osr2_beat.json"
+    assert set(beat_ports().values()) == {0}
 
 
 def _every_value(node) -> list:

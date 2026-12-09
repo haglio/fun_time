@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from app_support.testing import StandInWindows, no_session_live
-from funestra.osr2_beat import BEAT_FILE_ENV
+from funestra.osr2_beat import BEAT_PORTS_ENV
 
 import tests.example_content_only  # noqa: F401
 from fun_time import (
@@ -185,9 +185,9 @@ def _never_act_as_if_on_the_hidden_desktop(monkeypatch):
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _every_osr2_beat_is_told_in_the_runs_own_file(tmp_path_factory):
+def _every_osr2_beat_is_heard_on_a_port_of_its_own_and_told_to_no_one():
     with pytest.MonkeyPatch.context() as patch:
-        patch.setenv(BEAT_FILE_ENV, str(tmp_path_factory.getbasetemp() / "osr2_beat.json"))
+        patch.setenv(BEAT_PORTS_ENV, '{"genau": 0, "origenerator": 0}')
         yield
 
 
