@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from app_support.file_channel import append_command
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from app_support.site_pages import page_address
 from app_support.testing import a_broker_says
@@ -312,6 +313,23 @@ class TestDispatchLoopRunner:
         commands = [c[0][0].text for c in mock_dispatch.call_args_list]
         assert "portrait_next" in commands
         assert not cmd_file.exists()
+
+    def test_the_loop_leaves_the_dashboards_command_file_alone_until_a_command_is_sent(self, tmp_path):
+        runner = make_runner(tmp_path)
+        cmd_file = tmp_path / "dashboard_cmd.txt"
+
+        with (patch("fun_time.command_answering.dispatch_command") as mock_dispatch,
+              runner.hearing_the_dashboard()):
+            mock_dispatch.return_value = (runner.answering.state, [])
+            runner.tick()
+            cmd_file.write_text("portrait_next", encoding="utf-8")
+            runner.tick()
+            untold = [c[0][0].text for c in mock_dispatch.call_args_list]
+            append_command(cmd_file, "portrait_prev")
+            runner.tick()
+
+        assert untold == []
+        assert [c[0][0].text for c in mock_dispatch.call_args_list] == ["portrait_next", "portrait_prev"]
 
     def test_bare_active_lock_targets_the_landscape_when_it_is_active(self, tmp_path):
         runner = make_runner(tmp_path)

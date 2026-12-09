@@ -86,10 +86,11 @@ class DispatchLoopRunner:
             typed_into=lambda seen: self.window_work.windows.takes_typing(
                 seen.window, seen.process))
         self._together = WindowsTogether(start.foreground_picks)
+        self._dashboard_commands = DashboardCommands(files.dashboard_cmd)
         self.followers = tuple(followers(LoopParts(
             config=config, files=files, publishing=publishing, opening=self.opening,
             typing=self._typing, latest_arrivals=self.latest_arrivals, hud=self.hud,
-            together=self._together)))
+            dashboard_commands=self._dashboard_commands, together=self._together)))
         self._clock = clock
         self._stop = threading.Event()
         self._dashboard_cmd = files.dashboard_cmd
@@ -138,15 +139,19 @@ class DispatchLoopRunner:
             start_daemon_thread(target=keep_looking, args=(kept_gallery.look, self._stop),
                                 name="kept-gallery")
         bell = self._bell = self._bell or ListeningBell(self._dashboard_cmd)
-        between_ticks = DashboardCommands(self._dashboard_cmd)
+        between_ticks = self._dashboard_commands
         config = self.answering.config
         news = config.news = FunestraNews.of(config)
         try:
-            self._tick_until_stopped(bell, between_ticks)
+            with self.hearing_the_dashboard():
+                self._tick_until_stopped(bell, between_ticks)
         finally:
             config.news = None
             news.close()
             bell.close()
+
+    def hearing_the_dashboard(self):
+        return self._dashboard_commands.heard()
 
     def _tick_until_stopped(self, bell: Bell, between_ticks: DashboardCommands) -> None:
         last_wall = time.time()
