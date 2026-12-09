@@ -61,13 +61,13 @@ def test_genau_says_what_it_shows_without_fun_time_reading_on_a_clock(tmp_path):
 
 def test_genau_saying_again_what_it_shows_is_no_news_for_the_hud(tmp_path):
     status = tmp_path / "genau_status.txt"
-    _status(status, "locked=0\nframes=48\nframes_per_second=24.000\n")
+    _status(status, "locked=0\nflick=C:/flicks/flick one.mp4\n")
     reads = Reads()
     news = _news(tmp_path, on_read=reads.done.set)
     try:
         said_again = reads.after(news, lambda: _status(
-            status, "locked=0\nframes=48\nframes_per_second=24.000\n"))
-        assert (said_again, news.status().frame_count) == (False, 48)
+            status, "locked=0\nflick=C:/flicks/flick one.mp4\n"))
+        assert (said_again, news.status().flick) == (False, "C:/flicks/flick one.mp4")
     finally:
         news.close()
 
