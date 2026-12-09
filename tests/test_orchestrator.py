@@ -59,7 +59,7 @@ def _a_launch_with_the_machine_held_off(**overrides):
         "claim_the_session": MagicMock(return_value=42),
         "ensure_runtime_files": MagicMock(),
         "validate_programs": MagicMock(),
-        "wait_for_pcloud": MagicMock(return_value=True),
+        "bring_up_pcloud": MagicMock(return_value=True),
         "require_the_library_folders": MagicMock(),
         "open_event_log": MagicMock(),
         "start_loading_the_bridges_code": MagicMock(),
@@ -802,7 +802,7 @@ class TestStartupMarker:
 
         assert not startup_marker_path(load_config(cfg_path)).exists()
 
-    def test_the_wait_for_pcloud_comes_after_the_marker_so_the_launcher_does_not_give_up(
+    def test_starting_pcloud_comes_after_the_marker_so_the_launcher_does_not_give_up(
             self, cfg_path: Path):
         marker = startup_marker_path(load_config(cfg_path))
         seen: list[bool] = []
@@ -811,7 +811,7 @@ class TestStartupMarker:
             seen.append(marker.is_file())
             return True
 
-        with _a_launch_with_the_machine_held_off(wait_for_pcloud=MagicMock(side_effect=wait)) as held:
+        with _a_launch_with_the_machine_held_off(bring_up_pcloud=MagicMock(side_effect=wait)) as held:
             main(["--config", str(cfg_path)])
 
         assert seen == [True]
@@ -819,7 +819,7 @@ class TestStartupMarker:
         held.run_windows_bridge.assert_called_once()
 
     def test_a_cancel_while_waiting_for_pcloud_ends_the_start_quietly(self, cfg_path: Path):
-        with _a_launch_with_the_machine_held_off(wait_for_pcloud=MagicMock(return_value=False)) as held:
+        with _a_launch_with_the_machine_held_off(bring_up_pcloud=MagicMock(return_value=False)) as held:
             result = main(["--config", str(cfg_path)])
 
         assert result == 0
@@ -843,7 +843,7 @@ class TestStartupMarker:
             main(["--config", str(cfg_path), "--check"])
 
         held.require_the_library_folders.assert_called_once()
-        held.wait_for_pcloud.assert_not_called()
+        held.bring_up_pcloud.assert_not_called()
 
     def test_check_only_run_leaves_no_marker(self, cfg_path: Path):
         with _a_launch_with_the_machine_held_off():

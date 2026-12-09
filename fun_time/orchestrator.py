@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from app_support.logging_utils import configure_logging, install_exception_logging
+from app_support.pcloud.running import bring_up_pcloud
 from app_support.threading_utils import start_daemon_thread
 from app_support.win32 import stamp_pinned_shortcuts
 
@@ -22,7 +23,7 @@ from .funestra_engine import engine_missing_abort
 from .headset_power import put_the_headset_to_sleep, wake_the_headset
 from .live_priority import put_this_session_ahead_of_background_work
 from .manifest import write_windows_bridge_manifest
-from .pcloud_wait import wait_for_pcloud
+from .overlay_progress import STARTING_PCLOUD
 from .process_identity import prepare_orchestrator_launcher
 from .project_paths import HOTKEY_SCRIPT_NAME, PROJECT_DIR
 from .raising_the_loading_screen import RaisedLoadingScreen, open_the_loading_screen
@@ -93,7 +94,9 @@ def require_the_library_folders(config) -> None:
 def end_unless_the_library_answers(
     config, progress: ProgressReporter, *, log: logging.Logger, uncover: Callable[[], None],
 ) -> int | None:
-    if not wait_for_pcloud(the_library_folders(config), progress, log=log.info):
+    if not bring_up_pcloud(the_library_folders(config), log=log.info,
+                           on_starting=lambda: progress.announce(STARTING_PCLOUD.key),
+                           canceled=lambda: progress.cancelled):
         log.info("Startup cancelled by user while waiting for pCloud")
         uncover()
         return 0

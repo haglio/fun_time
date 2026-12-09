@@ -743,7 +743,7 @@ def test_the_headset_start_waits_for_pcloud_once_the_launcher_has_heard_it_start
         seen.append(marker.is_file())
         return True
 
-    with patch.object(desktop_orchestrator, "wait_for_pcloud", side_effect=wait):
+    with patch.object(desktop_orchestrator, "bring_up_pcloud", side_effect=wait):
         run_bridge = _the_session_main_starts(config, [])
 
     assert seen == [True]
