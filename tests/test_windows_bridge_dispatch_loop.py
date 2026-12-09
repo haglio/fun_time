@@ -2468,6 +2468,26 @@ class TestOrigeneratorCoreIsReadyWhenTheAppSaysSo:
         runner.tick()
         assert runner.answering.state.origenerator_core_ready is True
 
+    def test_once_the_session_listens_core_is_ready_when_the_app_says_so_not_on_a_read(
+            self, tmp_path):
+        config = make_config(tmp_path)
+        runner = make_runner(tmp_path, config=config)
+        status = tmp_path / "origenerator_status.txt"
+        news = config.news = FunestraNews.of(config)
+        try:
+            publish_whole(status, "core_ready=0\n")
+            wait_until(lambda: news.origenerator_says().has_published)
+            status.write_text("core_ready=1\n", encoding="utf-8")
+            runner.tick()
+            unsaid = runner.answering.state.origenerator_core_ready
+            publish_whole(status, "core_ready=1\n")
+            wait_until(lambda: not news.origenerator_says().core_waits)
+            runner.tick()
+            assert (unsaid, runner.answering.state.origenerator_core_ready) == (False, True)
+        finally:
+            config.news = None
+            news.close()
+
     def test_an_app_already_open_when_the_session_began_is_ready_at_once(
             self, tmp_path):
         runner = make_runner(tmp_path, config=make_config(tmp_path),

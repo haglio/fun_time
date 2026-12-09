@@ -164,3 +164,18 @@ def test_a_funestras_notice_is_news_the_moment_it_is_said(tmp_path):
         assert (before, news.notice_rang(notice), news.notice_rang(notice)) == (False, True, False)
     finally:
         news.close()
+
+
+def test_origenerator_says_whether_core_is_ready_without_fun_time_reading_on_a_clock(tmp_path):
+    status = tmp_path / "origenerator_status.txt"
+    reads = Reads()
+    news = _news(tmp_path, origenerator_status_file=status, on_read=reads.done.set)
+    try:
+        said_before = news.origenerator_says()
+        reads.after(news, lambda: _status(status, "core_ready=0\n"))
+        said_waiting = news.origenerator_says()
+        reads.after(news, lambda: _status(status, "core_ready=1\n"))
+        assert ((said_before.has_published, said_waiting.has_published, said_waiting.core_waits),
+                news.origenerator_says().core_waits) == ((False, True, True), False)
+    finally:
+        news.close()

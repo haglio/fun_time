@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from .bridge_records import BridgeConfig
-from .funestra_status import origenerator_core_waits, origenerator_has_published
+from .funestra_status import OrigeneratorSays, origenerator_says
 from .shared_state import BridgeState
 
 logger = logging.getLogger(__name__)
@@ -29,17 +29,23 @@ class OrigeneratorOpening:
     def activates(self) -> bool:
         return self._owed
 
+    def _what_origenerator_says(self) -> OrigeneratorSays:
+        news = self._config.news
+        if news is not None:
+            return news.origenerator_says()
+        return origenerator_says(self._config.origenerator.status_file)
+
     def has_answered(self) -> bool:
         if self._is_up:
             return True
-        self._is_up = origenerator_has_published(self._config.origenerator.status_file)
+        self._is_up = self._what_origenerator_says().has_published
         if self._is_up:
             logger.info("Origenerator is up")
         return self._is_up
 
     def core_is_ready(self) -> bool:
         if not self._core_is_ready and self.has_answered():
-            self._core_is_ready = not origenerator_core_waits(self._config.origenerator.status_file)
+            self._core_is_ready = not self._what_origenerator_says().core_waits
             if self._core_is_ready:
                 logger.info("Origenerator Core is ready")
         return self._core_is_ready
