@@ -50,6 +50,10 @@ class KeptCopies:
         self.took_one_this_run = True
         return kept
 
+    def everything_kept(self) -> list[Path]:
+        return sorted({file.relative_to(copy) for copy in self._oldest_first()
+                       for file in copy.rglob("*") if file.is_file() and file.suffix != PARTIAL_SUFFIX})
+
     def forget_all_but_the_newest(self) -> None:
         oldest_first = self._oldest_first()
         for copy in oldest_first[:max(0, len(oldest_first) - self.kept_at_most)]:
