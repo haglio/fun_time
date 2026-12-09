@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from app_support.video_names import stable_title
@@ -14,14 +14,12 @@ class KinoNavMap:
     column: tuple[Path, ...] = ()
     compilation: str = ""
     full: Path | None = None
-    column_at: int | None = None
 
     def text(self) -> str:
         return json.dumps({"row": [str(video) for video in self.row], "at": self.at,
                            "column": [str(video) for video in self.column],
                            "compilation": self.compilation,
-                           "full": str(self.full) if self.full is not None else "",
-                           "column_at": self.column_at})
+                           "full": str(self.full) if self.full is not None else ""})
 
 
 def _same_clip(one: Path, other: Path) -> bool:
@@ -39,10 +37,3 @@ def kino_nav_map(nav, video: Path, *, full: Path | None) -> KinoNavMap:
     others = tuple(clip for clip in nav.clips_of(full) if not _same_clip(clip, video))
     return KinoNavMap(row=row, at=at, column=(full, *others), compilation=compilation, full=full)
 
-
-def marked_on(shown: KinoNavMap, video: Path) -> KinoNavMap:
-    if video in shown.column:
-        return replace(shown, column_at=shown.column.index(video))
-    if video in shown.row:
-        return replace(shown, at=shown.row.index(video), column_at=None)
-    return shown
