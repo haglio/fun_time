@@ -591,7 +591,6 @@ class DashboardWindow(QMainWindow):
         self._press_channel.stop()
         for timer in self.findChildren(QTimer):
             timer.stop()
-        self._log_widget.shutdown()
         self._osr2.shutdown()
         self._messages.shutdown()
 
