@@ -301,17 +301,29 @@ def test_a_fix_session_is_stopped_with_the_claude_command_line(tmp_path):
     {fix_sessions.FIX_REFUSALS_NAME: {"1a2b3c4d": "could not start: [WinError 267] The directory name is invalid"}},
     {fix_sessions.FIX_RESTARTS_NAME: {"1a2b3c4d": fix_sessions.RESTARTS}}],
     ids=["its restart was refused", "its restarts are used up"])
-def test_a_failed_fix_session_that_cannot_be_started_again_is_fixing_nothing(tmp_path, given_up):
+@pytest.mark.parametrize("stopped_as", ["failed", "blocked"])
+def test_a_stopped_fix_session_that_cannot_be_started_again_is_fixing_nothing(tmp_path, given_up, stopped_as):
     state = tmp_path / "fun_time" / "state"
     state.mkdir(parents=True)
     for name, kept in given_up.items():
         (state / name).write_text(json.dumps(kept), encoding="utf-8")
-    sessions = [{"id": "1a2b3c4d", "state": "failed"}, {"id": "5e55107a", "state": "failed"}]
+    sessions = [{"id": "1a2b3c4d", "state": stopped_as}, {"id": "5e55107a", "state": stopped_as}]
     shell = FakeShell({"agents --json --all": json.dumps(sessions)})
 
     states = main_verifier.MachineBench(primary=tmp_path / "fun_time", shell=shell).fix_session_states()
 
-    assert states == {"1a2b3c4d": "given up", "5e55107a": "failed"}
+    assert states == {"1a2b3c4d": "given up", "5e55107a": stopped_as}
+
+
+def test_a_fix_session_working_again_after_its_last_restart_is_still_fixing(tmp_path):
+    state = tmp_path / "fun_time" / "state"
+    state.mkdir(parents=True)
+    (state / fix_sessions.FIX_RESTARTS_NAME).write_text(json.dumps({"1a2b3c4d": fix_sessions.RESTARTS}), encoding="utf-8")
+    shell = FakeShell({"agents --json --all": json.dumps([{"id": "1a2b3c4d", "state": "working"}])})
+
+    states = main_verifier.MachineBench(primary=tmp_path / "fun_time", shell=shell).fix_session_states()
+
+    assert states == {"1a2b3c4d": "working"}
 
 
 def test_a_run_checks_main_out_where_the_runner_keeps_it_and_names_the_tests_that_failed(tmp_path):

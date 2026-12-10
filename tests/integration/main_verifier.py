@@ -53,7 +53,8 @@ CONFIRMING_RUNS = 3
 NOT_AT_THAT_COMMIT = pytest.ExitCode.NO_TESTS_COLLECTED
 _PASSED = frozenset({"passed", "flaky"})
 GIVEN_UP = "given up"
-_STILL_FIXING = frozenset({"working", "blocked", "failed"})
+_STOPPED = frozenset({"blocked", "failed"})
+_STILL_FIXING = frozenset({"working"}) | _STOPPED
 _FIXED_BY_A_SESSION_OF_ITS_OWN = frozenset({"unreliable check", "broken outside main", "broken run"})
 _log = logging.getLogger("main_verifier")
 _SUMMARY_LINE = re.compile(r"^(?:FAILED|ERROR) (\S+)", re.MULTILINE)
@@ -371,7 +372,7 @@ class MachineBench:
 
     def fix_session_states(self) -> dict[str, str]:
         given_up = given_up_on(self.state)
-        return {session["id"]: GIVEN_UP if session.get("state") == "failed" and session["id"] in given_up
+        return {session["id"]: GIVEN_UP if session.get("state") in _STOPPED and session["id"] in given_up
                 else session.get("state") for session in background_sessions(self.claude, self.shell) if "id" in session}
 
 
