@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ctypes
 import ctypes.wintypes as wt
 import os
 import subprocess
@@ -26,11 +25,8 @@ _kernel32.WaitForSingleObject.argtypes = [wt.HANDLE, wt.DWORD]
 _kernel32.WaitForSingleObject.restype = wt.DWORD
 _kernel32.CloseHandle.argtypes = [wt.HANDLE]
 _kernel32.CloseHandle.restype = wt.BOOL
-_kernel32.GetProcessTimes.argtypes = [wt.HANDLE, *[ctypes.POINTER(wt.FILETIME)] * 4]
-_kernel32.GetProcessTimes.restype = wt.BOOL
 
 _SYNCHRONIZE = 0x00100000
-_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 _WAIT_TIMEOUT = 0x00000102
 
 THE_INTERPRETER_NOT_A_VENVS_LAUNCHER = sys._base_executable
@@ -97,21 +93,21 @@ def _born_after(child: StartedProcess, parent: StartedProcess) -> bool:
 
 
 def running(process: StartedProcess) -> bool:
-    handle = _kernel32.OpenProcess(_SYNCHRONIZE | _PROCESS_QUERY_LIMITED_INFORMATION, False, process.pid)
+    if process.started_at is None:
+        return False
+    if (started_now := process_started(process.pid)) is not None:
+        return started_now == process.started_at
+    return _ending_but_not_yet_ended(process.pid)
+
+
+def _ending_but_not_yet_ended(pid: int) -> bool:
+    handle = _kernel32.OpenProcess(_SYNCHRONIZE, False, pid)
     if not handle:
         return False
     try:
-        return (_creation_time_of(handle) == process.started_at
-                and _kernel32.WaitForSingleObject(handle, 0) == _WAIT_TIMEOUT)
+        return _kernel32.WaitForSingleObject(handle, 0) == _WAIT_TIMEOUT
     finally:
         _kernel32.CloseHandle(handle)
-
-
-def _creation_time_of(handle: int) -> int | None:
-    creation, unread = wt.FILETIME(), wt.FILETIME()
-    if not _kernel32.GetProcessTimes(handle, ctypes.byref(creation), *[ctypes.byref(unread)] * 3):
-        return None
-    return (creation.dwHighDateTime << 32) | creation.dwLowDateTime
 
 
 def all_gone_within(processes: list[StartedProcess], seconds: float) -> bool:
