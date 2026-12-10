@@ -11,6 +11,7 @@ from funestra.satellite_hud import HudModel, hud_text
 from PIL import Image
 
 from fun_time.hud_transport import HudPublisher, hosted_model
+from fun_time.runtime_flow import write_flag_file
 from fun_time.satellite_control import read_satellite_status
 from fun_time.shared_state import SatelliteState
 from fun_time.windows_bridge_startup import reap_orphaned_satellites
@@ -45,7 +46,7 @@ def test_native_satellite_plays_and_obeys_commands():
         satellite.send(f"{SET_SPEED} 2")
         satellite.wait_for(lambda: read_satellite_status(satellite.status).speed == 2.0,
                            desc="the satellite to report double speed")
-        satellite.paused.write_text("1", encoding="utf-8")
+        write_flag_file(satellite.paused, True)
         satellite.wait_for(lambda: read_satellite_status(satellite.status).paused,
                            desc="the satellite to report paused")
         pos_a = paused_position(read_satellite_status, satellite.status)
