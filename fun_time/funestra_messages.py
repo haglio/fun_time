@@ -13,6 +13,7 @@ from .event_log import (
     MESSAGE,
     flash_message,
 )
+from .funestra_news import FunestraNews
 
 logger = logging.getLogger(__name__)
 
@@ -27,13 +28,11 @@ def notice_channels(config: BridgeConfig) -> dict[Path, str]:
 
 class FunestraMessages:
     def __init__(self, config: BridgeConfig) -> None:
-        self._config = config
         self._notices = [(path, MessageReader(path), source)
                          for path, source in notice_channels(config).items()]
         self._read_while_replaced: set[Path] = set()
 
-    def flash_new(self) -> None:
-        news = self._config.news
+    def flash_new(self, news: FunestraNews | None) -> None:
         if news is None:
             return
         for path, reader, source in self._notices:

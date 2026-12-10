@@ -28,6 +28,7 @@ class _Loop:
         self._rang = threading.Event()
         config.news = FunestraNews.of(config, on_read=self._rang.set)
         _LISTENING.append(config.news)
+        self._news = config.news
         self._messages = FunestraMessages(config)
 
     def after(self, say: Callable[[], None]) -> None:
@@ -36,7 +37,7 @@ class _Loop:
         self._rang.wait()
 
     def flash_new(self) -> None:
-        self._messages.flash_new()
+        self._messages.flash_new(self._news)
 
 
 @pytest.fixture(autouse=True)
