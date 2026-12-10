@@ -62,6 +62,7 @@ class BridgeState:
     volume: int = MAX_VOLUME
     muted: bool = False
     max_intensity: int = FULL_INTENSITY
+    funscripts_on: bool = True
     main_speed: float = 1.0
     main_locked: bool = True
     main_snippet_video: str = ""

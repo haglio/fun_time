@@ -352,7 +352,8 @@ class TestWhatARestartBringsBackOfEachFunestra:
         "SET_SPEED": {"main_speed"}, "SPEED_UP": {"main_speed"},
         "SPEED_DOWN": {"main_speed"}, "LOCK_ON": {"main_locked"},
         "LOCK_OFF": {"main_locked"}, "TOGGLE_LOCK": {"main_locked"},
-        "SET_MAX_INTENSITY": {"max_intensity"}, "SET_VOLUME": {"volume", "muted"},
+        "SET_MAX_INTENSITY": {"max_intensity"}, "SET_FUNSCRIPTS_ON": {"funscripts_on"},
+        "SET_VOLUME": {"volume", "muted"},
         "SHOW": {"main_mode"}, "SET_FILL_HEIGHT": {"main_fills_height"}}
     _NO_SETTING = frozenset({
         "NEXT", "PREV", "QUIT", "RELOAD_PLAYLIST", "SEEK_BACK", "SEEK_FWD", "TRASH", "SHOW_FRAME",

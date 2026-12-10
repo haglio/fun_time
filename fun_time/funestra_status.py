@@ -19,17 +19,19 @@ from .status_values import read_status_values
 class ScriptedStatus(FunestraStatus):
     has_funscript: bool = False
     funscript_resting: bool = False
+    funscripts_on: bool = True
     handoff_touch_ms: int | None = None
 
     @property
     def funscript_driving(self) -> bool:
-        return self.has_funscript and not self.funscript_resting
+        return self.has_funscript and self.funscripts_on and not self.funscript_resting
 
 
 def scripted_fields(values: dict[str, str]) -> dict:
     return {
         "has_funscript": _status_bool(values, "has_funscript"),
         "funscript_resting": _status_bool(values, "funscript_resting"),
+        "funscripts_on": _status_bool(values, "funscripts_on", on_at_rest=True),
         "handoff_touch_ms": _status_touch(values),
     }
 

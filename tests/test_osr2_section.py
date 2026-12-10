@@ -9,6 +9,7 @@ from funestra.hud_button import Button
 from funestra.hud_icons import shared_icon
 from funestra.hud_kinds import HudFacts, HudKind, hud_rows, osr2_button
 from funestra.main_hud import (
+    FUNSCRIPTS_ON_OFF,
     OSR2_CONTROL_BUTTONS,
     OSR2_DRIVING,
     OSR2_PARKED,
@@ -36,6 +37,7 @@ class PartSetup:
     shape: str = "sine"
     broker: bool = True
     robot_hand_off: bool = False
+    funscripts_on: bool = True
 
 
 def _part(holder: FunTimeFunestra = FunTimeFunestra.MAIN, setup: PartSetup | None = None):
@@ -43,7 +45,7 @@ def _part(holder: FunTimeFunestra = FunTimeFunestra.MAIN, setup: PartSetup | Non
     return osr2_part(holder, Osr2PartFacts(
         main_mode=setup.main_mode, osr2=Osr2State.ROBOT_HAND, control=setup.control, paused=False,
         learned=setup.learned, shape=setup.shape, broker=setup.broker, max_intensity=100,
-        robot_hand_off=setup.robot_hand_off,
+        robot_hand_off=setup.robot_hand_off, funscripts_on=setup.funscripts_on,
     ))
 
 
@@ -73,6 +75,10 @@ class TestTheOsr2Switch:
 
 
 class TestTheRowThatAimsTheDevice:
+    def test_the_funscript_button_lights_while_funscripts_are_on(self):
+        assert _button(_part(), FUNSCRIPTS_ON_OFF).lit
+        assert not _button(_part(setup=PartSetup(funscripts_on=False)), FUNSCRIPTS_ON_OFF).lit
+
     def test_the_robot_hand_off_button_lights_while_genau_says_the_hand_is_off(self):
         off = _button(_part(setup=PartSetup(robot_hand_off=True)), "robot_hand_off")
 

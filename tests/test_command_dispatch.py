@@ -1119,6 +1119,27 @@ def test_the_max_intensity_slider_reaches_every_funestra_that_can_drive_the_devi
     assert ops == [WindowOp(op="message", key="Max intensity 35%", source="main")]
 
 
+def test_the_funscript_button_turns_funscripts_off_and_on_in_every_funestra_that_plays_them(
+        tmp_path: Path):
+    config = _make_config(tmp_path)
+    funestras = (config.main_funestra.cmd_file, config.portrait.cmd_file,
+                 config.landscape.cmd_file)
+
+    off, ops = dispatch_command("funscripts_on_off", _make_state(), config)
+
+    assert off.funscripts_on is False
+    for command_file in funestras:
+        assert command_file.read_text(encoding="utf-8").splitlines()[-1] == "SET_FUNSCRIPTS_ON 0"
+    assert ops == [WindowOp(op="message", key="FunScripts off", source="main")]
+
+    on, ops = dispatch_command("funscripts_on_off", off, config)
+
+    assert on.funscripts_on is True
+    for command_file in funestras:
+        assert command_file.read_text(encoding="utf-8").splitlines()[-1] == "SET_FUNSCRIPTS_ON 1"
+    assert ops == [WindowOp(op="message", key="FunScripts on", source="main")]
+
+
 def test_the_max_intensity_clamps_and_ignores_nonsense(tmp_path: Path):
     config = _make_config(tmp_path)
 
