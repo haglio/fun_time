@@ -297,6 +297,23 @@ def test_a_fix_session_is_stopped_with_the_claude_command_line(tmp_path):
     assert shell.commands == [(["claude.exe", "stop", "1a2b3c4d"], None)]
 
 
+@pytest.mark.parametrize("given_up", [
+    {fix_sessions.FIX_REFUSALS_NAME: {"1a2b3c4d": "could not start: [WinError 267] The directory name is invalid"}},
+    {fix_sessions.FIX_RESTARTS_NAME: {"1a2b3c4d": fix_sessions.RESTARTS}}],
+    ids=["its restart was refused", "its restarts are used up"])
+def test_a_failed_fix_session_that_cannot_be_started_again_is_fixing_nothing(tmp_path, given_up):
+    state = tmp_path / "fun_time" / "state"
+    state.mkdir(parents=True)
+    for name, kept in given_up.items():
+        (state / name).write_text(json.dumps(kept), encoding="utf-8")
+    sessions = [{"id": "1a2b3c4d", "state": "failed"}, {"id": "5e55107a", "state": "failed"}]
+    shell = FakeShell({"agents --json --all": json.dumps(sessions)})
+
+    states = main_verifier.MachineBench(primary=tmp_path / "fun_time", shell=shell).fix_session_states()
+
+    assert states == {"1a2b3c4d": "given up", "5e55107a": "failed"}
+
+
 def test_a_run_checks_main_out_where_the_runner_keeps_it_and_names_the_tests_that_failed(tmp_path):
     shell = FakeShell({"c3:tests/integration/test_x.py": "def test_y():\n    pass\n"})
     suites = []

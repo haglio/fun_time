@@ -37,7 +37,7 @@ from fun_time.process_tree import kill_process_tree
 from fun_time.project_paths import SIBLING_CHECKOUTS_OVERRIDE_NAME, STATE_DIRNAME
 
 from .coverage_map import CoverageMap, source_files, the_machine_s_map
-from .fix_sessions import look_after_fix_sessions
+from .fix_sessions import given_up_on, look_after_fix_sessions
 from .session_lock import FOR_PRODUCTION_ENV, SingleInstanceLock
 
 REPO = "haglio/fun_time"
@@ -52,6 +52,7 @@ COVERAGE_MAP_LASTS = timedelta(days=1)
 CONFIRMING_RUNS = 3
 NOT_AT_THAT_COMMIT = pytest.ExitCode.NO_TESTS_COLLECTED
 _PASSED = frozenset({"passed", "flaky"})
+GIVEN_UP = "given up"
 _STILL_FIXING = frozenset({"working", "blocked", "failed"})
 _FIXED_BY_A_SESSION_OF_ITS_OWN = frozenset({"unreliable check", "broken outside main", "broken run"})
 _log = logging.getLogger("main_verifier")
@@ -369,8 +370,9 @@ class MachineBench:
         return read_incidents(self.state)
 
     def fix_session_states(self) -> dict[str, str]:
-        return {session["id"]: session.get("state") for session in background_sessions(self.claude, self.shell)
-                if "id" in session}
+        given_up = given_up_on(self.state)
+        return {session["id"]: GIVEN_UP if session.get("state") == "failed" and session["id"] in given_up
+                else session.get("state") for session in background_sessions(self.claude, self.shell) if "id" in session}
 
 
 def _what_failed(tests: list[str]) -> list[str]:
