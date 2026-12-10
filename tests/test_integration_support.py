@@ -1599,6 +1599,31 @@ def test_no_check_links_a_file_or_dates_any_but_a_video_it_made():
         f"{reaches}")
 
 
+_WHAT_A_FUNESTRA_IS_TOLD_THROUGH = ("paused", "playlist", "hud", "radio")
+
+
+def _writes_a_funestra_reads_without_ringing(tree: ast.AST) -> list[int]:
+    return sorted(
+        node.lineno for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and node.func.attr in ("write_text", "write_bytes")
+        and any(told in ast.unparse(node.func.value).lower()
+                for told in _WHAT_A_FUNESTRA_IS_TOLD_THROUGH))
+
+
+@pytest.mark.repo_check
+def test_a_check_tells_a_funestra_through_the_writers_that_ring_its_bell():
+    integration = Path(integration_support.__file__).parent
+    unrung = {path.name: lines for path in sorted(integration.glob("*.py"))
+              if (lines := _writes_a_funestra_reads_without_ringing(
+                  ast.parse(path.read_text(encoding="utf-8"))))}
+
+    assert unrung == {}, (
+        "a Funestra reads its paused flag, list, HUD and Radio only when their bells ring, "
+        "so a file written with write_text is never read; write it as the apps do "
+        f"(write_flag_file, write_playlist_file, replace_despite_readers): {unrung}")
+
+
 def test_a_worktree_without_the_machines_config_borrows_the_primary_checkouts(tmp_path, monkeypatch):
     monkeypatch.setattr(integration_support, "DEFAULT_CONFIG_PATH",
                         tmp_path / "worktree" / "fun_time_config.json")

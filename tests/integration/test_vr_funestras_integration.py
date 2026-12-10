@@ -18,7 +18,8 @@ import fun_time_vr.funestras as vrp
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_status import read_main_funestra_status
 from fun_time.manifest import LaunchManifest, write_manifest_data
-from fun_time.runtime_flow import apply_mode_switch
+from fun_time.modes import write_playlist_file
+from fun_time.runtime_flow import apply_mode_switch, write_flag_file
 from fun_time.satellite_control import read_satellite_status
 from fun_time_vr.gl_contexts import SharedContexts, hidden_gl_window
 from fun_time_vr.layout import (
@@ -110,21 +111,21 @@ def _write_the_playlists(config, manifest, vr) -> None:
     # where opening a cold file blocks inside the drive's own driver.  No timeout
     # can end a thread stuck there, and Windows cannot finish closing a process
     # that has one, so every run that read them left an unkillable python process.
-    Path(commands.main_funestra_playlist_file).write_text(
-        "".join(f"{video}\n" for video in _main_videos_next_can_step_between(config, manifest, vr)),
-        encoding="utf-8",
+    write_playlist_file(
+        Path(commands.main_funestra_playlist_file),
+        _main_videos_next_can_step_between(config, manifest, vr),
     )
-    manifest.portrait.playlist_file.write_text(
-        "".join(f"{video}\n" for video in _sample_library_videos(config.paths.portrait_dirs, 2)),
-        encoding="utf-8",
+    write_playlist_file(
+        manifest.portrait.playlist_file,
+        _sample_library_videos(config.paths.portrait_dirs, 2),
     )
-    manifest.landscape.playlist_file.write_text(
-        "".join(f"{video}\n" for video in _sample_library_videos(config.paths.landscape_dirs, 2)),
-        encoding="utf-8",
+    write_playlist_file(
+        manifest.landscape.playlist_file,
+        _sample_library_videos(config.paths.landscape_dirs, 2),
     )
-    Path(commands.main_funestra_paused_file).write_text("0", encoding="utf-8")
+    write_flag_file(Path(commands.main_funestra_paused_file), False)
     for funestra in FunTimeFunestra.SATELLITES:
-        manifest.satellite(funestra).paused_file.write_text("0", encoding="utf-8")
+        write_flag_file(manifest.satellite(funestra).paused_file, False)
 
 
 def _has_an_image(unit) -> bool:
@@ -276,7 +277,7 @@ def _assert_video_changes_keep_pace(pipeline: _Pipeline) -> None:
 def _assert_a_paused_satellite_holds_still(pipeline: _Pipeline) -> None:
     portrait = pipeline.manifest.portrait
     status = portrait.status_file
-    portrait.paused_file.write_text("1", encoding="utf-8")
+    write_flag_file(portrait.paused_file, True)
     wait_for(lambda: read_satellite_status(status).paused,
              desc="the portrait satellite to report paused")
     position_before = paused_position(read_satellite_status, status)
@@ -372,7 +373,7 @@ def test_vr_pipeline_holds_frame_budget_and_obeys_the_channels():
 
 
 def _paused_as_a_headset_session_opens(commands) -> None:
-    Path(commands.main_funestra_paused_file).write_text("1", encoding="utf-8")
+    write_flag_file(Path(commands.main_funestra_paused_file), True)
 
 
 def test_the_main_funestra_plays_once_kino_mode_unpauses_it():
@@ -385,9 +386,9 @@ def test_the_main_funestra_plays_once_kino_mode_unpauses_it():
     manifest = LaunchManifest.read(manifest_path)
     vr = vrp.VrSettings.read(manifest_path)
     commands = manifest.commands
-    Path(commands.main_funestra_playlist_file).write_text(
-        "".join(f"{video}\n" for video in _main_videos_next_can_step_between(config, manifest, vr)),
-        encoding="utf-8",
+    write_playlist_file(
+        Path(commands.main_funestra_playlist_file),
+        _main_videos_next_can_step_between(config, manifest, vr),
     )
     _paused_as_a_headset_session_opens(commands)
 
@@ -447,11 +448,11 @@ def test_the_main_funestra_marks_and_runs_an_ab_loop_in_the_headset():
     manifest = LaunchManifest.read(manifest_path)
     vr = vrp.VrSettings.read(manifest_path)
     commands = manifest.commands
-    Path(commands.main_funestra_playlist_file).write_text(
-        "".join(f"{video}\n" for video in _main_videos_next_can_step_between(config, manifest, vr)),
-        encoding="utf-8",
+    write_playlist_file(
+        Path(commands.main_funestra_playlist_file),
+        _main_videos_next_can_step_between(config, manifest, vr),
     )
-    Path(commands.main_funestra_paused_file).write_text("0", encoding="utf-8")
+    write_flag_file(Path(commands.main_funestra_paused_file), False)
     status_file = Path(commands.main_funestra_status_file)
     cmd_file = Path(commands.main_funestra_cmd_file)
 
@@ -480,7 +481,7 @@ def test_the_main_funestra_marks_and_runs_an_ab_loop_in_the_headset():
         return lambda: (run_frames(9) or answer())
 
     def held_still() -> int:
-        Path(commands.main_funestra_paused_file).write_text("1", encoding="utf-8")
+        write_flag_file(Path(commands.main_funestra_paused_file), True)
         return wait_for(after_frames(lambda: published().paused and published().position_ms),
                         desc="the video to hold where it had got to")
 

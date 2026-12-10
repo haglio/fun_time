@@ -9,6 +9,8 @@ import time
 
 import pytest
 
+from fun_time.polled_files import replace_despite_readers
+
 from .integration_support import await_window
 from .lone_satellite import a_lone_satellite, library_videos_of
 
@@ -41,7 +43,7 @@ def test_a_click_in_a_corner_its_hud_is_not_in_asks_for_the_hud_there():
     sat = a_lone_satellite()
     with sat.launched(library_videos_of("portrait", 2), width=WIDTH, height=HEIGHT, hud=True):
         sat.wait_until_playing()
-        sat.hud.write_text(json.dumps({"funestra": "portrait"}), encoding="utf-8")
+        replace_despite_readers(sat.hud, json.dumps({"funestra": "portrait"}))
         hwnd = await_window("Portrait AI Funestra", 30.0)
 
         def asked_after_a_click() -> bool:
