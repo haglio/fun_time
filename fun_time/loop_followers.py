@@ -166,7 +166,7 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
     satellite_speeds = SatelliteSpeeds(
         main_funestra_status=config.main_funestra_status, satellites=config.satellites.values())
     return (
-        EachTick(lambda now, answering: messages.flash_new()),
+        EachTick(lambda now, answering: messages.flash_new(answering.config.news)),
         WhatTheSessionRemembers(parts.opening),
         EachTick(lambda now, answering: answering.arbiter.follow(answering.state)),
         DashboardCommands(parts.files.dashboard_cmd),
