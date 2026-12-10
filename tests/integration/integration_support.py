@@ -832,21 +832,35 @@ def _a_genau_laid_out_as_before_holding_samples_of(machines: PathsConfig, root: 
             (machines.flat_flicks_dirs, flat_flicks_in(flicks), FLAT_FLICKS_A_RUN_SAMPLES, "2D"),
             (machines.vr_flicks_dirs, vr_flicks_in(flicks), VR_FLICKS_A_RUN_SAMPLES, "VR")):
         home.mkdir(parents=True, exist_ok=True)
-        kept = _kept_flicks_of_this_machine(kind, count)
-        all_of_them = Path(os.path.commonpath(played_from)) if played_from else Path()
-        candidates = [(flick, all_of_them) for flick in library_plays.played(
-            library_videos(played_from, kept=kept, kept_relative_to=all_of_them))]
-        for flick, _all_of_them in _draw_kept_first(candidates, min(count, len(candidates)), kept,
-                                                    desc=f"{kind} flicks"):
-            linked = home / next(flick.relative_to(folder) for folder in played_from
-                                 if flick.is_relative_to(folder))
-            linked.parent.mkdir(parents=True, exist_ok=True)
-            _safe_link(_kept_copy_of(kept, flick, flick.relative_to(all_of_them)), linked)
+        linked = _link_a_draw_through_kept_copies(
+            played_from, _kept_flicks_of_this_machine(kind, count), count, desc=f"{kind} flicks",
+            keep_only=library_plays.played, link_to=functools.partial(_filed_under, home, played_from))
+        for flick, _linked in linked:
             sound = library_layout.sound_of(flick)
             if sound is not None and sound.exists():
                 _safe_link(sound, genau_audio_beside(genau) / sound.name)
-        kept.forget_all_but_the_newest()
     return genau
+
+
+def _filed_under(home: Path, played_from, flick: Path) -> Path:
+    return home / next(flick.relative_to(folder) for folder in played_from if flick.is_relative_to(folder))
+
+
+def _link_a_draw_through_kept_copies(played_from, kept: KeptCopies, count: int, *, desc: str,
+                                     link_to: Callable[[Path], Path],
+                                     keep_only: Callable[[list[Path]], list[Path]] = list,
+                                     ) -> list[tuple[Path, Path]]:
+    all_of_them = Path(os.path.commonpath(played_from)) if played_from else Path()
+    candidates = [(video, all_of_them) for video in keep_only(
+        library_videos(played_from, kept=kept, kept_relative_to=all_of_them))]
+    linked = []
+    for video, _all_of_them in _draw_kept_first(candidates, min(count, len(candidates)), kept, desc=desc):
+        dest = link_to(video)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        _safe_link(_kept_copy_of(kept, video, video.relative_to(all_of_them)), dest)
+        linked.append((video, dest))
+    kept.forget_all_but_the_newest()
+    return linked
 
 
 def where_failed_runs_are_kept(checkout: Path) -> Path:
@@ -1118,14 +1132,8 @@ def _is_filed_for_the_headset(video: Path) -> bool:
 
 def _link_sample_files(source_dirs: tuple[Path, ...], dest_dir: Path, *, count: int,
                        kept: KeptCopies) -> list[Path]:
-    all_of_them = Path(os.path.commonpath(source_dirs)) if source_dirs else Path()
-    candidates = [(candidate, all_of_them)
-                  for candidate in library_videos(source_dirs, kept=kept, kept_relative_to=all_of_them)]
-    chosen = _draw_kept_first(candidates, min(count, len(candidates)), kept, desc="sample media files")
-    for candidate, _all_of_them in chosen:
-        _safe_link(_kept_copy_of(kept, candidate, candidate.relative_to(all_of_them)), dest_dir / candidate.name)
-    kept.forget_all_but_the_newest()
-    return [dest_dir / candidate.name for candidate, _all_of_them in chosen]
+    return [dest for _video, dest in _link_a_draw_through_kept_copies(
+        source_dirs, kept, count, desc="sample media files", link_to=lambda video: dest_dir / video.name)]
 
 
 def _safe_link(src: Path, dest: Path, *, copy=shutil.copy2, budget_s: float = LIBRARY_BUDGET_S,
