@@ -302,10 +302,23 @@ def faked_collaborators():
         yield fakes
 
 
+_OPEN_MAIN_UNITS: list = []
+
+
+@pytest.fixture(autouse=True)
+def _every_main_units_funestra_closes():
+    yield
+    while _OPEN_MAIN_UNITS:
+        funestra = _OPEN_MAIN_UNITS.pop().funestra
+        if isinstance(funestra, Funestra):
+            Funestra.close(funestra)
+
+
 def _a_main_unit(tmp_path, *, remembered=None, vr=_A_SESSION, manifest=None) -> _MainUnit:
     launch = RoomLaunch(manifest or _manifest_for_a_vr_session(tmp_path), vr, _NO_GL_CONTEXTS)
-    return _MainUnit(launch,
-                     remembered=remembered or Layout(), stop=threading.Event())
+    unit = _MainUnit(launch, remembered=remembered or Layout(), stop=threading.Event())
+    _OPEN_MAIN_UNITS.append(unit)
+    return unit
 
 
 def test_the_slot_the_video_and_genaus_flick_share_opens_where_it_was_left(

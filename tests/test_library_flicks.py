@@ -8,6 +8,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
+import pytest
+from app_support.file_channel import append_command
 from app_support.flick_folder import trash_folder_in
 from funestra.flick_folder import no_other_flicks
 from funestra.genau import Genau, GenauOutputs
@@ -31,6 +33,15 @@ from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_ori
 from main_funestra.library_flicks import LibraryFlicks
 from tests.disk_looks import DiskLooks
 from tests.made_up_gallery import a_row
+
+_OPEN: list = []
+
+
+@pytest.fixture(autouse=True)
+def _every_world_closes():
+    yield
+    while _OPEN:
+        _OPEN.pop().genau.close()
 
 
 class FakeMessages:
@@ -124,9 +135,10 @@ class World:
                 log=logging.getLogger("test.library_flicks"),
             ),
         )
+        _OPEN.append(self)
 
     def send(self, line: str) -> None:
-        self.channels.command.write_text(line + "\n", encoding="utf-8")
+        append_command(self.channels.command, line)
         self.genau.tick()
         self.genau.tick()
 
