@@ -13,6 +13,7 @@ from fun_time.funestra_status import (
     read_genau_status,
     read_key_values,
     read_main_funestra_status,
+    scripted_fields,
 )
 
 
@@ -272,6 +273,16 @@ def test_funscript_driving_is_scripted_and_not_resting():
     assert MainFunestraStatus(has_funscript=True, funscript_resting=False).funscript_driving is True
     assert MainFunestraStatus(has_funscript=True, funscript_resting=True).funscript_driving is False
     assert MainFunestraStatus(has_funscript=False).funscript_driving is False
+
+
+def test_a_funscript_with_funscripts_off_leaves_the_osr2_to_the_robot_hand():
+    assert MainFunestraStatus(has_funscript=True, funscripts_on=False).funscript_driving is False
+
+
+def test_a_funestra_says_whether_its_funscripts_are_on_and_one_that_says_nothing_has_them_on():
+    assert scripted_fields({"funscripts_on": "0"})["funscripts_on"] is False
+    assert scripted_fields({"funscripts_on": "1"})["funscripts_on"] is True
+    assert scripted_fields({})["funscripts_on"] is True
 
 
 class TestTheStatusFilesShape:

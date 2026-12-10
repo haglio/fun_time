@@ -30,6 +30,7 @@ POSTED_OFF_ONE_SURFACE_ALONE = {
         "robot_hand_speed_up",
     ),
     "the OSR2 controls": (
+        "funscripts_on_off",
         "robot_hand_off",
     ),
     "the Dashboard, as typing starts in its reference's Find": (

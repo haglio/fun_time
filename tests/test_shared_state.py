@@ -297,7 +297,7 @@ _EXPECTED_STATE_KEYS = {
     "genau_favorites_filter": "0",
     "genau_enhanced_filter": "0",
     "active_funestra": "1", "core_named_last": "0",
-    "volume": "100", "muted": "0", "max_intensity": "100",
+    "volume": "100", "muted": "0", "max_intensity": "100", "funscripts_on": "1",
     "osr2_control": "driving",
     "crowned": "main", "main_fills_height": "0", "majority": "portrait",
     "osr2_funestra": "1",

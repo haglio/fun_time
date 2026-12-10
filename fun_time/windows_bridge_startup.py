@@ -37,6 +37,7 @@ from .ending_with_fun_time import tie_to_fun_time
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_settings import reports_published_in
 from .funestra_status import read_main_funestra_status
+from .funscripts_switch import publish_funscripts_on
 from .gallery import the_librarys_origenerator
 from .hosted_contract import the_args_it_declares
 from .kinos_library import kinos_library_args
@@ -211,6 +212,11 @@ def seed_startup_states(manifest: LaunchManifest, carried: BridgeState) -> None:
         volume=carried.volume,
         muted=carried.muted,
     )
+    if not carried.funscripts_on:
+        publish_funscripts_on(
+            (main_funestra_cmd_file,
+             *(manifest.satellite(funestra).cmd_file for funestra in FunTimeFunestra.SATELLITES)),
+            on=False)
     if carried.max_intensity < FULL_INTENSITY:
         publish_max_intensity(
             (genau_cmd_file, main_funestra_cmd_file,

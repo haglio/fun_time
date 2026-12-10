@@ -113,9 +113,10 @@ def _console_verbs_in_every_state() -> frozenset[str]:
     )
     brokers = (button.command for broker in (False, True) for button in osr2_controls(broker_running=broker))
     aims = (button.command
-            for learned, off, control in itertools.product(
-                (False, True), (False, True), (OSR2_DRIVING, OSR2_PARKED))
-            for button in aim_row(learned=learned, shape="sine", control=control, off=off))
+            for learned, off, control, funscripts in itertools.product(
+                (False, True), (False, True), (OSR2_DRIVING, OSR2_PARKED), (False, True))
+            for button in aim_row(learned=learned, shape="sine", control=control, off=off,
+                                  funscripts=funscripts))
     return frozenset(command for command in (*declared, *brokers, *aims) if command)
 
 

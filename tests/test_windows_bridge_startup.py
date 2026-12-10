@@ -335,6 +335,17 @@ def test_seed_startup_states_holds_every_funestra_that_can_drive_the_osr2_to_its
         assert "SET_MAX_INTENSITY 30" in command_file.read_text(encoding="utf-8").splitlines()
 
 
+def test_seed_startup_states_reopens_every_funestra_with_funscripts_off_when_they_were_left_off(
+        tmp_path: Path):
+    satellites = (tmp_path / "portrait_cmd.txt", tmp_path / "landscape_cmd.txt")
+
+    _seed_startup_states(tmp_path, funscripts_on=False)
+
+    assert "SET_FUNSCRIPTS_ON 0" in _main_funestra_verbs(tmp_path)
+    for command_file in satellites:
+        assert "SET_FUNSCRIPTS_ON 0" in command_file.read_text(encoding="utf-8").splitlines()
+
+
 def test_seed_startup_states_seeds_a_mute_as_silence_and_as_a_mute(tmp_path: Path):
     volume_file = tmp_path / "audio_volume.txt"
 

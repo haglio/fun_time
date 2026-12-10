@@ -7,6 +7,7 @@ from dataclasses import replace
 from . import (
     audio_commands,
     crown,
+    funscripts_switch,
     genau_commands,
     hud_moves,
     main_funestra_commands,
@@ -149,7 +150,7 @@ def _bound_once(domains: Iterable[object]) -> dict[tuple[Scope, str], Route]:
 
 _DOMAINS = (satellite_commands, main_funestra_commands, main_list_commands, special_collections,
             audio_commands, omnipause, mode_switches, osr2_commands, genau_commands, crown,
-            hud_moves, max_intensity)
+            hud_moves, max_intensity, funscripts_switch)
 
 ROUTES: dict[tuple[Scope, str], Route] = _bound_once(_DOMAINS)
 
