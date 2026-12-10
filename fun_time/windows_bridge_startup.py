@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Protocol
 
-from app_support import osr2_hold
+from app_support import broker_state, osr2_hold
 from app_support.siblings import primary_checkout_of
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
@@ -170,7 +170,7 @@ def ensure_broker(
 ) -> None:
     if _restarted_a_broker_that_predates_its_newest_verbs(broker_tray_launcher):
         return
-    if broker_state_dir is not None and broker.is_running(Path(broker_state_dir)):
+    if broker_state_dir is not None and broker_state.running(Path(broker_state_dir)):
         return
     _start_beside_one_that_may_only_look_gone(broker_tray_launcher)
 

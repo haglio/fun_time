@@ -317,12 +317,12 @@ def _press_the_broker(answering: CommandAnswering, _spoken_at: float | None) -> 
 
 
 def _start_the_broker(answering: CommandAnswering, _spoken_at: float | None) -> None:
-    if not broker.is_running(answering.config.broker_state):
+    if not broker_state.running(answering.config.broker_state):
         broker.start(answering.config.broker_tray_launcher)
 
 
 def _stop_the_broker(answering: CommandAnswering, _spoken_at: float | None) -> None:
-    if broker.is_running(answering.config.broker_state):
+    if broker_state.running(answering.config.broker_state):
         broker.stop(answering.config.broker_state, answering.config.broker_tray_launcher)
 
 
