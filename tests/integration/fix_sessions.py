@@ -52,6 +52,10 @@ def _fix_sessions(incidents: Sequence[dict], sessions: Sequence[dict]) -> Iterat
             yield incident, session
 
 
+def _restarts_used_up(restarts: Mapping[str, int], session_id: str) -> bool:
+    return restarts.get(session_id, 0) >= RESTARTS
+
+
 def fix_session_steps(incidents: Sequence[dict], sessions: Sequence[dict], told: Mapping[str, str],
                       restarts: Mapping[str, int], died: Callable[[dict], bool]) -> FixSessionSteps:
     start_again, messages = [], []
@@ -66,7 +70,7 @@ def fix_session_steps(incidents: Sequence[dict], sessions: Sequence[dict], told:
             title = f"{name} is waiting for you"
             body = (f"It needs your {_WAITS_FOR.get(session.get('waitingFor'), 'answer')}. "
                     "Click to open it in Claude Desktop.")
-        elif session_id not in told and restarts.get(session_id, 0) < RESTARTS:
+        elif session_id not in told and not _restarts_used_up(restarts, session_id):
             start_again.append(session)
             continue
         else:
@@ -110,6 +114,11 @@ def _kept(path: Path) -> dict:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+
+
+def given_up_on(state: Path) -> set[str]:
+    restarts = _kept(state / FIX_RESTARTS_NAME)
+    return set(_kept(state / FIX_REFUSALS_NAME)) | {session for session in restarts if _restarts_used_up(restarts, session)}
 
 
 def _start_again(refusals_path: Path, sessions: Sequence[dict], claude: str, shell) -> list[str]:
