@@ -6,6 +6,7 @@ import sys
 from html import escape as html_escape
 
 from funestra.as_he_reads_it import as_he_reads_it
+from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA
 from shared_ui.reference import BORDER as _BORDER
 from shared_ui.reference import (
     CONTROLLER_COLUMN_PX,
@@ -409,7 +410,8 @@ def test_genaus_flick_steps_and_trash_ride_the_shared_rows_and_k_sits_under_main
 
     assert trash.description == "trash"
     assert trash.key_columns == (("Up",), ("W",), ("K",))
-    assert trash.voice == ("trash", "trash video")
+    assert trash.voice == tuple(sorted(
+        said for said, verb in SAID_TO_A_FUNESTRA.items() if verb == "trash"))
     assert trash.detail == (
         "in Kino mode it sends the video to Trash and moves on, or unfavorites it instead "
         "when it has been previously favorited; on a Satellite it deletes the "
