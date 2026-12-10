@@ -5,7 +5,7 @@ import re
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from app_support.bell import ring as ring_the_command_bell
@@ -30,7 +30,7 @@ from fun_time.event_log import (
     flash_message,
     list_message,
 )
-from fun_time.filter_vocab import filter_voice_commands
+from fun_time.filter_vocab import filter_voice_commands, filters_written
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.hosted_contract import (
     NO_HOSTED_VOCABULARY,
@@ -41,7 +41,11 @@ from fun_time.hosted_contract import (
     with_when_said,
 )
 from fun_time.unlogged_messages import flash_unlogged
-from fun_time.voice_commands import build_voice_commands, format_spoken_command
+from fun_time.voice_commands import (
+    build_voice_commands,
+    format_spoken_command,
+    hosted_said,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -139,9 +143,13 @@ class VoiceController:
         self.cmd_file = Path(cmd_file)
         self._ring = ring
         hosted_vocabulary = hosted.vocabulary
+        actions_heard_as = dict(hosted_vocabulary.actions_heard_as)
         self.commands = build_voice_commands(
             origenerator_phrases=hosted_vocabulary.phrases,
-            filter_commands=filter_voice_commands(dict(hosted_vocabulary.actions_heard_as)))
+            filter_commands=filter_voice_commands(actions_heard_as))
+        self._written = {said.phrase: said.written for said in (
+            *hosted_said(hosted_vocabulary.phrases, dict(hosted_vocabulary.written_as)),
+            *filters_written(actions_heard_as)) if self.commands.get(said.phrase) == said.command}
         self.hosted = hosted_vocabulary
         self._hosted_cmd_file = hosted.cmd_file
         self._hosted_when_said = hosted.when_said
@@ -272,10 +280,13 @@ class VoiceController:
         if hold is not None and command not in hold.heard:
             return False
         written = append_command(self.cmd_file, format_spoken_command(
-            command, spoken_at=spoken_at, said=as_he_reads_it(phrase)))
+            command, spoken_at=spoken_at, said=self._shown(phrase)))
         if written:
             self._ring(self.cmd_file)
         return written
+
+    def _shown(self, phrase: str) -> str:
+        return self._written.get(phrase) or as_he_reads_it(phrase)
 
     def handle_heard(self, heard: Heard) -> None:
         with answering_what_he_said():
@@ -299,6 +310,8 @@ class VoiceController:
         if miss.doubted and self._listened_to_when(heard.spoken_at):
             with self._not_sure_of_lock:
                 self._not_sure_of = _NotSureOf(miss.doubted, heard.spoken_at)
+        if miss.doubted:
+            miss = replace(miss, words=self._shown(miss.doubted))
         self._report_words(miss, spoken_at=heard.spoken_at)
 
     def accept_what_it_was_not_sure_of(self) -> bool:
@@ -313,7 +326,7 @@ class VoiceController:
         written = self._write_spoken(phrase, spoken_at=spoken_at)
         hold = self._holds.when(spoken_at)
         if not written and hold is not None and not self._muted.is_set():
-            flash_message(logger, hold.ignored(as_he_reads_it(phrase)),
+            flash_message(logger, hold.ignored(self._shown(phrase)),
                    source=parse_command(self.commands[phrase]).message_source(
                        self.active_funestra()),
                    level=logging.WARNING)

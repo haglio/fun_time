@@ -216,6 +216,18 @@ def test_every_action_a_video_can_have_is_heard_in_the_forms_the_app_names(tmp_p
     assert heard.actions_heard_as == (("alpha", ("alpha",)), ("beta gamma", ("beta gamma", "bait a")))
 
 
+def test_a_phrase_is_written_as_the_app_writes_it_and_as_heard_when_the_app_says_nothing(tmp_path):
+    checkout = _a_checkout_declaring(tmp_path, spoken_phrases_module="fabricated.voice")
+    told = {"phrases": [], "openers": [], "speech_hint": ""}
+
+    def heard(answer: dict) -> HostedVocabulary:
+        return what_it_answers_by_voice(checkout, python_exe="fabricated-python.exe",
+                                        launch_kwargs={}, run=_answering(json.dumps(answer), []))
+
+    assert heard({**told, "written_as": {"al fa": "Alpha"}}).written_as == (("al fa", "Alpha"),)
+    assert heard(told).written_as == ()
+
+
 def test_the_action_names_a_session_was_told_are_read_back_from_its_state_folder(tmp_path):
     publish_actions_heard_as(tmp_path, HostedVocabulary(actions_heard_as=(("alpha", ("alpha", "al fa")),)))
 
