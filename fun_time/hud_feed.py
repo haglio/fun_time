@@ -62,10 +62,8 @@ class HudFeed:
         if self.publisher is None:
             return
         genau = self.config.genau_status()
-        said = self._what_the_broker_said()
-        broker_running = said is not None and said.running
-        osr2_mode = Osr2Mode.OFF if said is None else said.mode
-        osr2_trouble = None if said is None else said.trouble
+        said = self._what_the_broker_said() or broker_state.NO_BROKER
+        broker_running, osr2_mode, osr2_trouble = said.running, said.mode, said.trouble
         with_the_osr2 = funestra_with_the_osr2(state)
         main_funestra = self.config.main_funestra_status()
         osr2 = self._holders_osr2(with_the_osr2, state.main_mode, main_funestra,
