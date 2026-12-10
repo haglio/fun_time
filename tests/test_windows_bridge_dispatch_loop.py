@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import pytest
 from app_support.file_channel import append_command
-from app_support.osr2_device import Osr2Mode, Osr2Trouble
+from app_support.osr2_device import Osr2Mode
 from app_support.site_pages import page_address
 from app_support.testing import a_broker_says
 from app_support.threading_utils import wait_until
@@ -1846,21 +1846,12 @@ class TestIdempotentVoiceCommands:
         mock_start.assert_called_once()
         mock_stop.assert_not_called()
 
-    def test_broker_panel_starts_a_broker_that_reads_as_dead_without_stopping_it(self, tmp_path):
+    def test_broker_panel_presses_the_broker_with_its_state_and_its_tray_launcher(self, tmp_path):
         runner = make_runner(tmp_path)
-        with patch(self.STOP) as mock_stop, patch(self.START) as mock_start:
+        with patch("fun_time.command_answering.broker.press") as mock_press:
             self._say(runner, tmp_path, "broker_panel")
-        mock_start.assert_called_once_with(runner.answering.config.broker_tray_launcher)
-        mock_stop.assert_not_called()
-
-    def test_broker_panel_stops_a_broker_waiting_for_an_unplugged_osr2(self, tmp_path):
-        runner = make_runner(tmp_path)
-        a_broker_says(tmp_path, Osr2Mode.OFF, trouble=Osr2Trouble.NOT_FOUND, connected=False)
-        with patch(self.STOP) as mock_stop, patch(self.START) as mock_start:
-            self._say(runner, tmp_path, "broker_panel")
-        mock_stop.assert_called_once_with(runner.answering.config.broker_state,
-                                          runner.answering.config.broker_tray_launcher)
-        mock_start.assert_not_called()
+        mock_press.assert_called_once_with(runner.answering.config.broker_state,
+                                           runner.answering.config.broker_tray_launcher)
 
     def test_broker_stop_stops_when_running(self, tmp_path):
         runner = make_runner(tmp_path)
