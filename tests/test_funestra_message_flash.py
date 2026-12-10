@@ -209,10 +209,10 @@ class TestFlashOrigeneratorsMessagesOnItsSatellite:
         try:
             writer = MessageWriter(tmp_path / "origenerator_portrait_notice.txt",
                                    clock=iter([9.0, 10.0]).__next__)
-            writer.say("working out no hat", level=MessageLevel.NORMAL, mark=HEARD_MARK,
-                       stays=True)
+            loop.after(lambda: writer.say("working out no hat", level=MessageLevel.NORMAL,
+                                          mark=HEARD_MARK, stays=True))
             loop.flash_new()
-            writer.stop_staying()
+            loop.after(writer.stop_staying)
             loop.flash_new()
         finally:
             logger.removeHandler(handler)
