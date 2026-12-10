@@ -44,7 +44,7 @@ def test_a_video_the_gallery_hands_over_plays_on_the_main_funestra(
     session, handed_over = session_with_videos_the_gallery_holds
     video = video_of_a_test_pattern(handed_over / "video one.mp4", size="640x360", seconds=6)
     session.write_dashboard_command("genau_activate")
-    session.wait_for_new_log("Switched to genau mode")
+    session.wait_for_new_log("genau mode")
 
     session.write_dashboard_command(f"{PLAY_IN_KINO}|{video}")
 

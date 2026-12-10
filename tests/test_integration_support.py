@@ -1292,6 +1292,28 @@ def test_a_satellites_draw_never_waits_on_a_video_it_lists(tmp_path, monkeypatch
     assert sorted(path.name for path in linked) == ["one.mp4", "two.mp4"]
 
 
+def test_a_satellites_draw_copies_one_new_video_a_run_and_plays_the_copies_kept(tmp_path):
+    library = tmp_path / "drawn"
+    library.mkdir()
+    for name in ("one", "two", "three", "four"):
+        (library / f"{name}.mp4").write_bytes(b"")
+    copied = []
+
+    def a_run(room_name):
+        room = tmp_path / room_name
+        room.mkdir()
+        return integration_support._link_sample_files(
+            (library,), room, count=2, kept=KeptCopies(tmp_path / "kept", copy=_counting_copies(copied)))
+
+    a_run("first room")
+    copied_by_the_first_run = len(copied)
+    drawn = a_run("next room")
+
+    assert copied_by_the_first_run == 2
+    assert len(copied) == 3
+    assert all(path.exists() for path in drawn)
+
+
 def test_the_vr_test_draws_nothing_from_the_vr_library():
     vr_test = Path(integration_support.__file__).with_name("test_vr_funestras_integration.py")
 
