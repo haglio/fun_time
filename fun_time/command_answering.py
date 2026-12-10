@@ -344,6 +344,8 @@ def _accept_what_voice_was_not_sure_of(answering: CommandAnswering,
 
 def _pass_on_request_news(satellite: str, opened: bool, answering: CommandAnswering,
                           _spoken_at: float | None) -> None:
+    logger.info("Origenerator says the %s Satellite's Request is %s", satellite,
+                "open" if opened else "closed")
     answering.voice.request_news(satellite, opened)
 
 
