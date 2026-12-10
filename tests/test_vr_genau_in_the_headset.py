@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from app_support.file_channel import append_command
 from app_support.flick_folder import trash_folder_in
 from funestra.flick_folder import no_other_flicks
 from funestra.genau import GenauOutputs
@@ -47,6 +48,16 @@ class WorldSetup:
     latest: bool = False
     start_thread: Callable = every_thread_now_but_the_ones_that_run_for_good
     gallery_favorites: tuple = ()
+
+
+_OPEN: list = []
+
+
+@pytest.fixture(autouse=True)
+def _every_world_closes():
+    yield
+    while _OPEN:
+        _OPEN.pop().genau.close()
 
 
 class World:
@@ -97,10 +108,11 @@ class World:
                 log=logging.getLogger("test.genau_in_the_headset"),
             ),
         )
+        _OPEN.append(self)
         self.genau.tick()
 
     def send(self, line: str) -> None:
-        self.channels.command.write_text(line + "\n", encoding="utf-8")
+        append_command(self.channels.command, line)
         self.genau.tick()
         self.genau.tick()
 

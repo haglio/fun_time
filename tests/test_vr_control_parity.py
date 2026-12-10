@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from app_support.file_channel import append_command
 from funestra import funestra_controls
 from funestra.flick_folder import flat_flicks_in, vr_flicks_in
 from funestra.funestra import Channels, Funestra
@@ -101,6 +102,16 @@ def _sent_to(landed, channel: str) -> dict[str, str]:
 WINDOW = (640, 480)
 
 
+_OPEN: list = []
+
+
+@pytest.fixture(autouse=True)
+def _every_window_closes():
+    yield
+    while _OPEN:
+        _OPEN.pop().funestra.close()
+
+
 class _TheHeadsetsMainFunestra:
     def __init__(self, tmp_path: Path) -> None:
         videos = tmp_path / "videos"
@@ -132,12 +143,13 @@ class _TheHeadsetsMainFunestra:
         ))
         self.verbs = HeadsetVerbs(self.funestra.playback, metadata_root=tmp_path / "metadata",
                                   vr_dirs=())
+        _OPEN.append(self)
 
     def _apply_the_headsets_verb(self, command: str) -> bool:
         return self.verbs.apply(command)
 
     def answers(self, line: str) -> bool:
-        self._command_file.write_text(line + "\n", encoding="utf-8")
+        append_command(self._command_file, line)
         with _the_funestras_refusals() as refused:
             self.funestra.tick(viewport=WINDOW)
         return not refused
