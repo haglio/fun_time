@@ -741,8 +741,10 @@ def build_integration_config(tmp_path: Path) -> Path:
         path.mkdir(parents=True, exist_ok=True)
 
     _link_primary_samples(real, primary_dir, metadata_root=metadata_root, kept=_kept_copies_of_this_machine())
-    portrait_paths = _link_sample_files(real.paths.portrait_dirs, portrait_dir, count=2)
-    landscape_paths = _link_sample_files(real.paths.landscape_dirs, landscape_dir, count=2)
+    portrait_paths = _link_sample_files(real.paths.portrait_dirs, portrait_dir, count=2,
+                                        kept=_kept_samples_of_this_machine("portrait"))
+    landscape_paths = _link_sample_files(real.paths.landscape_dirs, landscape_dir, count=2,
+                                         kept=_kept_samples_of_this_machine("landscape"))
 
     _every_satellite_sample_starts_as_a_favorite([*portrait_paths, *landscape_paths], metadata_root)
 
@@ -1038,6 +1040,10 @@ def _kept_copies_of_this_machine() -> KeptCopies:
     return _kept_copies_in(the_machines_config_path().parent / STATE_DIRNAME / "integration_kept_videos")
 
 
+def _kept_samples_of_this_machine(side: str) -> KeptCopies:
+    return _kept_copies_in(the_machines_config_path().parent / STATE_DIRNAME / "integration_kept_samples" / side)
+
+
 def _kept_flicks_of_this_machine(kind: str, a_runs_draw: int) -> KeptCopies:
     return _kept_copies_in(the_machines_config_path().parent / STATE_DIRNAME / "integration_kept_flicks" / kind,
                            kept_at_most=max(KEPT_AT_MOST, a_runs_draw))
@@ -1110,11 +1116,16 @@ def _is_filed_for_the_headset(video: Path) -> bool:
     return filed is not None and filed.presentation == library_layout.VR
 
 
-def _link_sample_files(source_dirs: tuple[Path, ...], dest_dir: Path, *, count: int) -> list[Path]:
-    chosen = sample_library_videos(library_videos(source_dirs), count, desc="sample media files")
-    for candidate in chosen:
-        _safe_link(candidate, dest_dir / candidate.name)
-    return [dest_dir / candidate.name for candidate in chosen]
+def _link_sample_files(source_dirs: tuple[Path, ...], dest_dir: Path, *, count: int,
+                       kept: KeptCopies) -> list[Path]:
+    all_of_them = Path(os.path.commonpath(source_dirs)) if source_dirs else Path()
+    candidates = [(candidate, all_of_them)
+                  for candidate in library_videos(source_dirs, kept=kept, kept_relative_to=all_of_them)]
+    chosen = _draw_kept_first(candidates, min(count, len(candidates)), kept, desc="sample media files")
+    for candidate, _all_of_them in chosen:
+        _safe_link(_kept_copy_of(kept, candidate, candidate.relative_to(all_of_them)), dest_dir / candidate.name)
+    kept.forget_all_but_the_newest()
+    return [dest_dir / candidate.name for candidate, _all_of_them in chosen]
 
 
 def _safe_link(src: Path, dest: Path, *, copy=shutil.copy2, budget_s: float = LIBRARY_BUDGET_S,

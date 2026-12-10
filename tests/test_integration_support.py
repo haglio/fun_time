@@ -1204,6 +1204,27 @@ def test_the_main_funestras_draw_plays_the_copies_kept_when_the_library_stops_an
     assert sorted(path.name for path in again) == ["video one.mp4", "video two.mp4"]
 
 
+def test_the_satellites_draw_plays_the_copies_kept_when_the_library_stops_answering(tmp_path):
+    landscape = tmp_path / "library" / "landscape"
+    landscape.mkdir(parents=True)
+    for name in ("video one", "video two"):
+        (landscape / f"{name}.mp4").write_bytes(name.encode())
+    for run in ("run one", "run two"):
+        (tmp_path / run).mkdir()
+    integration_support.LISTED_THIS_RUN.clear()
+    integration_support._link_sample_files(
+        (landscape,), tmp_path / "run one", count=2, kept=KeptCopies(tmp_path / "kept"))
+    integration_support.LISTED_THIS_RUN.clear()
+    for video in landscape.iterdir():
+        video.unlink()
+
+    again = integration_support._link_sample_files(
+        (landscape,), tmp_path / "run two", count=2, kept=KeptCopies(tmp_path / "kept"))
+
+    assert sorted(path.name for path in again) == ["video one.mp4", "video two.mp4"]
+    assert all(path.read_bytes() == path.stem.encode() for path in again)
+
+
 def test_the_main_funestras_draw_copies_each_video_out_of_the_library_once(tmp_path):
     names = [f"video {number}" for number in range(3)]
     machines = _a_funscripted_library(tmp_path, names)
@@ -1266,7 +1287,7 @@ def test_a_satellites_draw_never_waits_on_a_video_it_lists(tmp_path, monkeypatch
     room = tmp_path / "room"
     room.mkdir()
 
-    linked = integration_support._link_sample_files((library,), room, count=2)
+    linked = integration_support._link_sample_files((library,), room, count=2, kept=KeptCopies(tmp_path / "kept"))
 
     assert sorted(path.name for path in linked) == ["one.mp4", "two.mp4"]
 
