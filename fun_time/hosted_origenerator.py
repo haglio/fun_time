@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import time
 from pathlib import Path
 from typing import NamedTuple
 
@@ -39,7 +38,6 @@ _NO_GRAB_WHERE_THE_WINDOW_ITSELF_SHOWS = (None, None)
 
 ANSWER_BUDGET_S = 20.0
 BOOTING_ANSWER_BUDGET_S = 90.0
-_PUBLISH_POLL_S = 0.25
 
 
 class HostedApp(NamedTuple):
@@ -62,15 +60,6 @@ def _adopt_a_kept_origenerator(m: LaunchManifest) -> HostedApp | None:
 
 def _budget_for(open_app: OpenOrigenerator) -> float:
     return BOOTING_ANSWER_BUDGET_S if open_app.starting else ANSWER_BUDGET_S
-
-
-def _it_proved_alive_by_reading_the_takeover(open_app: OpenOrigenerator) -> bool:
-    give_up_at = time.monotonic() + _budget_for(open_app)
-    while handoff.a_takeover_waits_in(open_app.place):
-        if time.monotonic() >= give_up_at:
-            return False
-        time.sleep(_PUBLISH_POLL_S)
-    return True
 
 
 def _the_funestras_it_is_handed(m: LaunchManifest) -> dict[str, HandedFunestra]:
@@ -165,13 +154,13 @@ def bring_up_the_hosted_app(
     _clear_last_sessions_huds(session)
     open_app = the_open_origenerator(origenerator_dir)
     if open_app is not None:
-        handoff.hand_over(open_app.place, pid=open_app.pid,
-                          args=the_args_it_declares(open_app.checkout,
-                                                    origenerator_session_args(session)))
-        logger.info("Took over the Origenerator %s from %s (pid %d)",
+        logger.info("Taking over the Origenerator %s from %s (pid %d)",
                     "still starting" if open_app.starting else "already open",
                     open_app.checkout, open_app.pid)
-        if _it_proved_alive_by_reading_the_takeover(open_app):
+        if handoff.hand_over_and_see_it_taken(
+                open_app.place, pid=open_app.pid,
+                args=the_args_it_declares(open_app.checkout, origenerator_session_args(session)),
+                within_s=_budget_for(open_app)):
             return HostedApp(open_app.pid, already_open=not open_app.starting, taken_over=True)
         logger.warning("The Origenerator we took over (pid %d) never read the takeover "
                        "in %.0fs; launching ours instead", open_app.pid,
