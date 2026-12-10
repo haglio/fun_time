@@ -12,6 +12,8 @@ from unittest.mock import patch
 
 import pytest
 from app_support import osr2_hold
+from app_support.osr2_device import Osr2Mode
+from app_support.testing import a_broker_says
 from funestra.channel_manifest import channel_flag
 from funestra.inclusion_pair import BOTH
 from funestra.modes import MainMode
@@ -71,13 +73,12 @@ from tests.dispatch_sweep import desktop_manifest
 from tests.made_up_machine import running
 
 
-def test_ensure_broker_does_not_kill_on_a_merely_stale_heartbeat(tmp_path: Path):
+def test_ensure_broker_starts_one_beside_a_broker_that_says_nothing_without_stopping_any(tmp_path: Path):
     launcher = tmp_path / "osr2_broker" / "launch_broker_tray.vbs"
     launcher.parent.mkdir()
     launcher.touch()
 
-    with patch("fun_time.windows_bridge_startup.broker.is_running", return_value=False), \
-         patch("fun_time.windows_bridge_startup.stop_broker_processes") as stop, \
+    with patch("fun_time.windows_bridge_startup.stop_broker_processes") as stop, \
          patch("fun_time.windows_bridge_startup.broker.start") as start:
         ensure_broker(tmp_path, launcher)
 
@@ -90,9 +91,9 @@ def test_ensure_broker_restarts_a_broker_older_than_its_own_code(tmp_path: Path)
     launcher.parent.mkdir()
     launcher.touch()
 
+    a_broker_says(tmp_path, Osr2Mode.OFF)
     with patch("fun_time.windows_bridge_startup.broker_source_mtime", return_value=2000.0), \
          patch("fun_time.windows_bridge_startup.broker_process_started_at", return_value=1000.0), \
-         patch("fun_time.windows_bridge_startup.broker.is_running", return_value=True), \
          patch("fun_time.windows_bridge_startup.stop_broker_processes") as stop, \
          patch("fun_time.windows_bridge_startup.broker.start") as launch:
         ensure_broker(tmp_path, launcher)
@@ -106,9 +107,9 @@ def test_ensure_broker_does_not_kill_a_broker_newer_than_its_code(tmp_path: Path
     launcher.parent.mkdir()
     launcher.touch()
 
+    a_broker_says(tmp_path, Osr2Mode.OFF)
     with patch("fun_time.windows_bridge_startup.broker_source_mtime", return_value=1000.0), \
          patch("fun_time.windows_bridge_startup.broker_process_started_at", return_value=2000.0), \
-         patch("fun_time.windows_bridge_startup.broker.is_running", return_value=True), \
          patch("fun_time.windows_bridge_startup.stop_broker_processes") as stop:
         ensure_broker(tmp_path, launcher)
 
@@ -118,8 +119,8 @@ def test_ensure_broker_does_not_kill_a_broker_newer_than_its_code(tmp_path: Path
 def test_ensure_broker_does_not_ask_about_the_process_when_it_cannot_read_the_code(
     tmp_path: Path,
 ):
+    a_broker_says(tmp_path, Osr2Mode.OFF)
     with patch("fun_time.windows_bridge_startup.broker_process_started_at") as started, \
-         patch("fun_time.windows_bridge_startup.broker.is_running", return_value=True), \
          patch("fun_time.windows_bridge_startup.stop_broker_processes") as stop:
         ensure_broker(tmp_path, tmp_path / "nowhere" / "launch.vbs")
 
@@ -128,11 +129,10 @@ def test_ensure_broker_does_not_ask_about_the_process_when_it_cannot_read_the_co
 
 
 def test_ensure_broker_leaves_a_live_broker_alone(tmp_path: Path):
-    with patch("fun_time.windows_bridge_startup.broker.is_running", return_value=True) as running, \
-         patch("fun_time.windows_bridge_startup.broker.start") as launch:
+    a_broker_says(tmp_path, Osr2Mode.OFF)
+    with patch("fun_time.windows_bridge_startup.broker.start") as launch:
         ensure_broker(tmp_path, tmp_path / "launch_broker_tray.vbs")
 
-    running.assert_called_once_with(tmp_path)
     launch.assert_not_called()
 
 
