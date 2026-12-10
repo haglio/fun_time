@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QTransform
 from PySide6.QtWidgets import (
     QApplication,
@@ -25,6 +25,7 @@ from shared_ui.colors import (
     WHITE,
     hovered,
 )
+from shared_ui.copied import show_the_check_mark
 from shared_ui.fonts import FONT_UI, SIZE_SMALL, SIZE_TINY, make_font
 from shared_ui.icons import icon_pixmap
 from shared_ui.spacing import (
@@ -69,15 +70,10 @@ def level_color(level: int) -> QColor:
 _COPY_BUTTON_SIZE = 18
 _COPY_BUTTON_MARGIN = GAP_SMALL
 _COPY_ICON_SIZE = 12
-_TICK_THAT_ANSWERS_THE_CLICK_MS = 900
 
 
 def _copy_icon(size: int, color: QColor) -> QIcon:
     return QIcon(icon_pixmap("copy", size, color))
-
-
-def _copied_icon(size: int, color: QColor) -> QIcon:
-    return QIcon(icon_pixmap("check", size, color))
 
 
 _DIAL_ARROW = 10
@@ -196,7 +192,6 @@ class LogPanelWidget(QWidget):
     def _build_the_floating_copy_button(self) -> None:
         viewport = self._list.viewport()
         self._copy_icon = _copy_icon(_COPY_ICON_SIZE, TEXT_PRIMARY)
-        self._copied_icon = _copied_icon(_COPY_ICON_SIZE, TEXT_PRIMARY)
 
         self._copy_button = QToolButton(viewport)
         self._copy_button.setIcon(self._copy_icon)
@@ -212,10 +207,6 @@ class LogPanelWidget(QWidget):
         )
         self._copy_button.clicked.connect(self._copy_hovered_row)
         self._copy_button.hide()
-
-        self._flash_timer = QTimer(self)
-        self._flash_timer.setSingleShot(True)
-        self._flash_timer.timeout.connect(self._restore_copy_icon)
 
         viewport.setMouseTracking(True)
         viewport.installEventFilter(self)
@@ -258,11 +249,7 @@ class LogPanelWidget(QWidget):
         if item is None:
             return
         QApplication.clipboard().setText(item.text())
-        self._copy_button.setIcon(self._copied_icon)
-        self._flash_timer.start(_TICK_THAT_ANSWERS_THE_CLICK_MS)
-
-    def _restore_copy_icon(self) -> None:
-        self._copy_button.setIcon(self._copy_icon)
+        show_the_check_mark(self._copy_button, color=TEXT_PRIMARY)
 
 
     def _on_verbosity_changed(self) -> None:
@@ -331,7 +318,3 @@ class LogPanelWidget(QWidget):
         for record in visible_records(self._records, self._filter):
             self._add_row(record)
         self._after_the_rows_changed(at_lower)
-
-
-    def shutdown(self) -> None:
-        self._flash_timer.stop()

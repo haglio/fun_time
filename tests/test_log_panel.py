@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QEvent, QPointF, QSize, Qt
+from PySide6.QtCore import QEvent, QPointF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFontMetrics, QMouseEvent
 from PySide6.QtWidgets import QApplication, QToolButton
 from shared_ui import colors
@@ -192,7 +192,6 @@ def panel_factory(tmp_path: Path):
 
     for panel in built:
         if shiboken6.isValid(panel):
-            panel.shutdown()
             panel.close()
     QApplication.clipboard().setText(what_a_developer_watching_on_a_real_display_had_copied)
 
@@ -309,7 +308,7 @@ class TestHoverCopyButton:
         panel = panel_factory(["Clip state"])
         _hover_row(panel, 0)
         _copy_button(panel).click()
-        timer = panel._flash_timer
+        timer, = _copy_button(panel).findChildren(QTimer)
         assert timer.isActive()
 
         shiboken6.delete(panel)
