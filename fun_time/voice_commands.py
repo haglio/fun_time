@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -10,7 +10,7 @@ from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA, aimed_at
 from funestra.said_to_either_app import GENAU_SAID, SAID_TO_EITHER_APP, said_to_genau
 from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
 
-from fun_time.filter_vocab import named_first_or_last
+from fun_time.filter_vocab import Said, aimed_each_way, named_first_or_last
 
 from .command_value import main_funestras_own, say_command
 from .content import Noun, genau_flick_noun, load_content
@@ -169,13 +169,19 @@ def build_voice_commands(
                        "command and filters nothing: %s", sorted(_shadowed))
     commands.update({phrase: command for phrase, command in filter_commands.items()
                      if phrase not in _shadowed})
-    for _phrase in origenerator_phrases:
-        _aimed = {} if _phrase in GENAU_SAID else {_phrase: say_command("active", _phrase)}
-        for _satellite in _SATELLITE_WORDS:
-            _aimed.update(named_first_or_last(_satellite, _phrase, say_command(_satellite, _phrase)))
-        for _spoken, _said in _aimed.items():
-            commands.setdefault(_spoken, _said)
+    for said in hosted_said(origenerator_phrases):
+        commands.setdefault(said.phrase, said.command)
     return MappingProxyType(commands)
+
+
+def hosted_said(phrases: Collection[str],
+                written_as: Mapping[str, str] = MappingProxyType({})) -> Iterator[Said]:
+    for phrase in phrases:
+        written = written_as.get(phrase, phrase)
+        if phrase not in GENAU_SAID:
+            yield Said(phrase, written, say_command("active", phrase))
+        yield from aimed_each_way(phrase, written, _SATELLITE_WORDS,
+                                  lambda satellite, phrase=phrase: say_command(satellite, phrase))
 
 
 VOICE_COMMANDS: Mapping[str, str] = build_voice_commands()

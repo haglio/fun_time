@@ -781,6 +781,37 @@ def test_a_phrase_of_the_hosted_apps_is_heard_and_handed_on_as_said_to_its_satel
         "landscape_say_fabricated_order @1.000\tlandscape fabricated order\n")
 
 
+def _said_in_the_line_written_for(tmp_path, vocabulary: HostedVocabulary, phrase: str) -> str:
+    vc = VoiceController(
+        cmd_file=tmp_path / "cmd.txt",
+        settings=VoiceControlConfig(enabled=True, model_path="unused"),
+        hosted=HostedVoice(vocabulary=vocabulary),
+    )
+
+    vc.handle_heard(_as_voice_core_heard(Recognition(phrase=phrase)))
+
+    [line] = (tmp_path / "cmd.txt").read_text(encoding="utf-8").splitlines()
+    return parse_command_line(line).said
+
+
+@pytest.mark.parametrize(("heard", "shown"), [("al fa", "Alpha"), ("portrait al fa", "portrait Alpha"),
+                                              ("al fa landscape", "Alpha landscape")])
+def test_an_action_heard_by_another_spelling_is_shown_by_the_name_the_hosted_app_gives_it(
+        tmp_path, heard, shown):
+    vocabulary = HostedVocabulary(actions_heard_as=(("Alpha", ("Alpha", "al fa")),))
+
+    assert _said_in_the_line_written_for(tmp_path, vocabulary, heard) == shown
+
+
+@pytest.mark.parametrize(("heard", "shown"), [("animate as al fa", "animate as Alpha"),
+                                              ("portrait animate as al fa", "portrait animate as Alpha")])
+def test_a_phrase_of_the_hosted_apps_is_shown_as_the_hosted_app_writes_it(tmp_path, heard, shown):
+    vocabulary = HostedVocabulary(frozenset({"animate as al fa"}),
+                                  written_as=(("animate as al fa", "animate as Alpha"),))
+
+    assert _said_in_the_line_written_for(tmp_path, vocabulary, heard) == shown
+
+
 _THE_HOSTED_APP = HostedVocabulary(frozenset({"request", "gamma shelf"}), frozenset({"request"}),
                                    "Fabricated hint.")
 

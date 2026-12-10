@@ -32,6 +32,7 @@ class HostedVocabulary:
     speech_hint: str = ""
     lock_phrases: frozenset[str] = frozenset()
     actions_heard_as: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    written_as: tuple[tuple[str, str], ...] = ()
 
 
 NO_HOSTED_VOCABULARY = HostedVocabulary()
@@ -66,7 +67,8 @@ def what_it_answers_by_voice(checkout: str | Path, *, python_exe: str | Path,
         return HostedVocabulary(frozenset(answer["phrases"]), frozenset(answer["openers"]),
                                 answer["speech_hint"], frozenset(answer.get("lock_phrases", ())),
                                 tuple((name, tuple(forms)) for name, forms
-                                      in answer.get("labels_heard_as", {}).items()))
+                                      in answer.get("labels_heard_as", {}).items()),
+                                tuple(answer.get("written_as", {}).items()))
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         logger.warning("The Origenerator at %s could not say what it answers by voice (%s), "
                        "so no phrase of its is heard said to a satellite", checkout, error)
