@@ -14,7 +14,7 @@ from .bridge_records import BridgeConfig
 from .command_answering import CommandAnswering
 from .crown import Seating
 from .dashboard_actions import ENTER_OMNIPAUSE
-from .dispatch_loop_setup import Publishing, SessionFiles
+from .dispatch_loop_setup import Publishing
 from .funestra_messages import FunestraMessages
 from .funestra_news import FunestraNews
 from .funestra_settings import with_what_the_funestras_report
@@ -161,7 +161,6 @@ class GenauWhenTheFlickIsWhole:
 @dataclass(frozen=True)
 class LoopParts:
     config: BridgeConfig
-    files: SessionFiles
     publishing: Publishing
     opening: OrigeneratorOpening
     typing: TypingWatch

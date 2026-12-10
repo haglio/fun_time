@@ -88,7 +88,7 @@ class DispatchLoopRunner:
         self._together = WindowsTogether(start.foreground_picks)
         self._dashboard_commands = DashboardCommands(files.dashboard_cmd)
         self.followers = tuple(followers(LoopParts(
-            config=config, files=files, publishing=publishing, opening=self.opening,
+            config=config, publishing=publishing, opening=self.opening,
             typing=self._typing, latest_arrivals=self.latest_arrivals, hud=self.hud,
             dashboard_commands=self._dashboard_commands, together=self._together)))
         self._clock = clock
