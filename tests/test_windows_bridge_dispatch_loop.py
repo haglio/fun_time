@@ -930,6 +930,22 @@ class TestDispatchLoopRunner:
 
         assert heard == [("opened", "landscape"), ("closed", "landscape")]
 
+    def test_what_the_hosted_app_says_of_a_request_is_logged(self, tmp_path, caplog):
+        runner = make_runner(tmp_path)
+        runner.answering.voice.controller = SimpleNamespace(
+            request_opened=lambda satellite: None, request_closed=lambda satellite: None,
+            is_muted=False, unsuspend=lambda: None, suspend=lambda hold: None)
+        (tmp_path / "dashboard_cmd.txt").write_text(
+            "portrait_request_open\nportrait_request_closed\n", encoding="utf-8")
+        caplog.set_level(logging.INFO, logger="fun_time.command_answering")
+
+        runner.tick()
+
+        assert [record.getMessage() for record in caplog.records
+                if "Request" in record.getMessage()] == [
+            "Origenerator says the portrait Satellite's Request is open",
+            "Origenerator says the portrait Satellite's Request is closed"]
+
     def test_a_lock_the_hosted_app_tells_of_is_held_as_a_kino_lock_is_and_never_sent_back(
             self, tmp_path):
         metadata_root = tmp_path / "videos" / "metadata"
