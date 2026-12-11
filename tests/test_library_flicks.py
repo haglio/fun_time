@@ -487,3 +487,23 @@ class TestKeepingAShape:
 
         assert [flick.name for flick in flicks.listed(recent=False, shuffled=False)] == [
             "beta two_180.mp4"]
+
+
+class TestWhatTheLibraryPlays:
+    def test_it_opens_on_what_the_family_plays_never_an_unsent_ai_original_or_one_beside_its_enhanced_copy(
+            self, tmp_path):
+        items = tmp_path / "items"
+        made_by_a_model = "made_up_kind/2D/portrait/AI/origenerator/A_Workflow"
+        made_elsewhere = "made_up_kind/2D/portrait/non_AI/external_site/A_Maker"
+        enhanced_copy = items / "enhanced" / made_by_a_model / "sent one.mp4"
+        its_original = items / "originals" / made_by_a_model / "sent one.mp4"
+        never_sent = items / "originals" / made_by_a_model / "never sent.mp4"
+        as_made = items / "originals" / made_elsewhere / "as made.mp4"
+        for video in (enhanced_copy, its_original, never_sent, as_made):
+            video.parent.mkdir(parents=True, exist_ok=True)
+            video.write_bytes(b"made up")
+        library = LibraryFlicks((items / "enhanced/made_up_kind/2D", items / "originals/made_up_kind/2D"))
+
+        opening = library.opening(recent=False, shuffled=False)
+
+        assert sorted(opening.flicks) == sorted([enhanced_copy, as_made])

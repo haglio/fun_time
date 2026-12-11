@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app_support import library_layout, library_trash
+from app_support import library_layout, library_plays, library_trash
 from funestra.flick_folder import move_to_trash, scan_flicks, trash_folder_for
 from funestra.genau import NarrowSaying, Opening
 from funestra.inclusion_pair import BOTH, Included
@@ -150,7 +150,8 @@ class LibraryFlicks:
                     else landscape)]
 
     def _browsed(self, recent: bool, shuffled: bool) -> list[Path]:
-        return self._shaped(scan_flicks(self._folders, shuffle_on_load=shuffled, recent=recent))
+        return self._shaped(library_plays.played(
+            scan_flicks(self._folders, shuffle_on_load=shuffled, recent=recent)))
 
     def _shaped(self, flicks: list[Path]) -> list[Path]:
         plays_flat, plays_vr = self._shapes
