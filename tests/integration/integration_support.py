@@ -718,10 +718,6 @@ def environment_with_this_checkouts_siblings() -> dict[str, str]:
     return {**os.environ, "PYTHONPATH": this_checkouts_siblings()}
 
 
-def point_the_main_funestra_at(config: dict, videos_dir: Path) -> None:
-    config.setdefault("main_player", {})["videos_dir"] = str(videos_dir)
-
-
 def state_dir_of(root: Path) -> Path:
     return root.resolve() / "integration_runtime" / "state"
 
@@ -754,8 +750,6 @@ def build_integration_config(tmp_path: Path) -> Path:
     config["paths"].pop("genau_dir", None)
     run_from_this_installation(config)
     apply_this_checkouts_siblings(config)
-
-    point_the_main_funestra_at(config, primary_dir)
     config.setdefault("regen", {})["metadata_root"] = str(metadata_root)
     strip_what_the_desktop_does_not_isolate(config)
     host_the_stand_in(config, write_stand_in_checkout(

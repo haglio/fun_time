@@ -57,7 +57,6 @@ from tests.integration.integration_support import (
     load_integration_config,
     one_video_per_video,
     paused_position,
-    point_the_main_funestra_at,
     published_status,
     readable_at_speed,
     run_within,
@@ -467,15 +466,6 @@ def test_the_integration_config_never_reaches_the_machines_osr2(isolated_ports):
     assert integration_support.the_runs_osr2(config["osr2_slot_port"]).port == config["osr2_slot_port"]
 
 
-def test_a_runs_main_funestra_browses_the_runs_copy_of_the_library_not_the_machines():
-    config = _the_users_config()
-    run_videos = Path("C:\\Temp\\fun_time_integration_run\\integration_runtime\\videos\\videos\\primary")
-
-    point_the_main_funestra_at(config, run_videos)
-
-    assert config["main_player"]["videos_dir"] == str(run_videos)
-
-
 def _a_machines_config_over_a_made_up_library(root: Path, monkeypatch) -> Path:
     library = root / "videos"
     films = library / "videos" / "films"
@@ -494,7 +484,6 @@ def _a_machines_config_over_a_made_up_library(root: Path, monkeypatch) -> Path:
     config["paths"].update(
         main_player_library_dirs=[str(films)],
         state_dir=str(root / "state"))
-    config["main_player"]["videos_dir"] = str(films)
     config["regen"]["metadata_root"] = str(library / "metadata")
     config_path = root / "fun_time_config.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")

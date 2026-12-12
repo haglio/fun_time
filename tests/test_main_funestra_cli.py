@@ -54,7 +54,7 @@ class TestResolvePlaylist:
         playlist.write_text(f"{original}\n{upscale}\n", encoding="utf-8")
         args = build_parser({}).parse_args([
             channel_flag("playlist"), str(playlist),
-            "--videos-dir", str(vids),
+            "--kino-folders", str(vids),
         ])
         source = library_source(args)
 
@@ -73,7 +73,7 @@ class TestLibrarySource:
         vid = vids / "a-1080p.mp4"
         vid.write_text("x")
         args = build_parser({}).parse_args([
-            "--videos-dir", str(vids),
+            "--kino-folders", str(vids),
         ])
         assert library_source(args) is not None
 
@@ -86,7 +86,7 @@ class TestLibrarySource:
         playlist.write_text(f"{vid}\n", encoding="utf-8")
         args = build_parser({}).parse_args([
             channel_flag("playlist"), str(playlist),
-            "--videos-dir", str(vids),
+            "--kino-folders", str(vids),
         ])
         assert library_source(args) is not None
 
@@ -96,13 +96,26 @@ class TestLibrarySource:
         vid = vids / "a-1080p.mp4"
         vid.write_text("x")
         args = build_parser({}).parse_args([
-            "--videos-dir", str(vids),
+            "--kino-folders", str(vids),
         ])
         seen = []
 
         library_source(args, on_progress=seen.append)
 
         assert PHASE_DISCOVER in seen
+
+    def test_it_knows_the_videos_of_every_folder_kino_plays_from(self, tmp_path):
+        enhanced, originals = tmp_path / "enhanced" / "videos", tmp_path / "originals" / "videos"
+        for folder in (enhanced, originals):
+            folder.mkdir(parents=True)
+        scene, full = enhanced / "scene one.mp4", originals / "full one.mp4"
+        for video in (scene, full):
+            video.write_text("x")
+        args = build_parser({}).parse_args(["--kino-folders", f"{enhanced}|{originals}"])
+
+        source = library_source(args)
+
+        assert {entry.video for entry in source.entries} == {scene, full}
 
     def test_kino_knows_nothing_from_genaus_folder(self, tmp_path):
         vids, flicks = tmp_path / "videos", tmp_path / "flicks"
@@ -113,7 +126,7 @@ class TestLibrarySource:
         for video in (scene, genau_flick):
             video.write_text("x")
         args = build_parser({}).parse_args([
-            "--videos-dir", str(vids), "--genau-folders", str(flicks / "2D"),
+            "--kino-folders", str(vids), "--genau-folders", str(flicks / "2D"),
         ])
         source = library_source(args)
 
@@ -146,6 +159,7 @@ FUN_TIME_ARGV_WRITTEN_OUT_BY_HAND = [
     channel_flag("dashboard_cmd"), "C:/example/state/dashboard_cmd.txt",
     channel_flag("notice"), "C:/example/state/main_player_notice.txt",
     "--state-dir", "C:/example/state",
+    "--kino-folders", "C:/example/library/videos|C:/example/vr",
     "--x", "1920",
     "--y", "0",
     "--hidden",
@@ -178,6 +192,7 @@ LANDS_AS = {
     "dashboard_cmd": Path("C:/example/state/dashboard_cmd.txt"),
     "notice": Path("C:/example/state/main_player_notice.txt"),
     "state_dir": Path("C:/example/state"),
+    "kino_folders": (Path("C:/example/library/videos"), Path("C:/example/vr")),
     "metadata_dir": Path("C:/example/library/metadata"),
     "vr_folder": [Path("C:/example/vr"), Path("C:/example/more vr")],
     "x": 1920,
@@ -233,14 +248,14 @@ class TestTheRestOfTheFlags:
 
     def test_the_library_directories_and_the_silent_run(self, tmp_path):
         args = build_parser({}).parse_args([
-            "--videos-dir", str(tmp_path / "videos"),
+            "--kino-folders", str(tmp_path / "videos"),
             "--genau-folders", f"{tmp_path / 'flicks'}|{tmp_path / 'more flicks'}",
             "--state-dir", str(tmp_path / "state"),
             channel_flag("notice"), str(tmp_path / "notice.txt"),
             "--no-audio",
         ])
 
-        assert args.videos_dir == tmp_path / "videos"
+        assert args.kino_folders == (tmp_path / "videos",)
         assert args.genau_folders == (tmp_path / "flicks", tmp_path / "more flicks")
         assert args.state_dir == tmp_path / "state"
         assert args.notice == tmp_path / "notice.txt"
@@ -249,7 +264,7 @@ class TestTheRestOfTheFlags:
 
 EVERY_FLAG_ARGV = [
     "--config", "C:/example/fun_time_config.json",
-    "--videos-dir", "C:/example/library/videos",
+    "--kino-folders", "C:/example/library/videos",
     "--genau-folders", "C:/example/library/flicks",
     "--genau-vr-folders", "C:/example/library/flicks/VR",
     "--state-dir", "C:/example/state",
@@ -288,7 +303,7 @@ EVERY_FLAG_ARGV = [
 
 EVERY_FLAG_LANDS_AS = {
     "config": Path("C:/example/fun_time_config.json"),
-    "videos_dir": Path("C:/example/library/videos"),
+    "kino_folders": (Path("C:/example/library/videos"),),
     "genau_folders": (Path("C:/example/library/flicks"),),
     "genau_vr_folders": (Path("C:/example/library/flicks/VR"),),
     "state_dir": Path("C:/example/state"),
@@ -328,7 +343,7 @@ EVERY_FLAG_LANDS_AS = {
 
 NO_FLAGS_LANDS_AS = {
     "config": None,
-    "videos_dir": None,
+    "kino_folders": (),
     "genau_folders": (),
     "genau_vr_folders": (),
     "state_dir": None,
@@ -383,24 +398,25 @@ class TestTheWholeSurfaceFunTimeLaunchesThrough:
 class TestTheConfigsOwnDefaults:
     CONFIG: ClassVar[dict] = {
         "main_player": {
-            "videos_dir": "C:/example/library/videos",
             "metadata_dir": "C:/example/library/metadata",
         },
     }
 
-    @pytest.mark.parametrize(("name", "expected"), [
-        ("videos_dir", Path("C:/example/library/videos")),
-        ("metadata_dir", Path("C:/example/library/metadata")),
-    ])
-    def test_a_configured_value_is_what_the_flag_would_have_said(self, name, expected):
+    def test_a_configured_value_is_what_the_flag_would_have_said(self):
         args = build_parser(self.CONFIG).parse_args([])
 
-        assert getattr(args, name) == expected
+        assert args.metadata_dir == Path("C:/example/library/metadata")
 
     def test_a_flag_beats_the_configured_value(self):
-        args = build_parser(self.CONFIG).parse_args(["--videos-dir", "C:/example/elsewhere"])
+        args = build_parser(self.CONFIG).parse_args(["--metadata-dir", "C:/example/elsewhere"])
 
-        assert args.videos_dir == Path("C:/example/elsewhere")
+        assert args.metadata_dir == Path("C:/example/elsewhere")
+
+    def test_kinos_folders_come_only_from_the_launch_never_from_a_key_of_the_main_funestras_own(self):
+        args = build_parser({"main_player": {"videos_dir": "C:/example/gone/videos"}}).parse_args([])
+
+        assert args.kino_folders == ()
+        assert library_source(args) is None
 
     def test_genaus_folders_and_the_state_folder_come_only_from_the_launch(self):
         args = build_parser({"genau_folders": "C:/example/a", "state_dir": "C:/example/b",

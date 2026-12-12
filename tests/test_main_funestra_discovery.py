@@ -26,7 +26,7 @@ class TestDiscoverEntries:
         video = _write(videos / "clip.mp4", "fake-body")
         script = _write(scripts / "clip.funscript", "{}")
 
-        result = discover_entries(videos, metadata_root=metadata)
+        result = discover_entries([videos], metadata_root=metadata)
 
         assert result == [LibraryEntry(video=video, funscript=script, size=len("fake-body"))]
 
@@ -34,7 +34,7 @@ class TestDiscoverEntries:
         videos, _scripts, metadata = _library(tmp_path)
         video = _write(videos / "clip.mp4")
 
-        result = discover_entries(videos, metadata_root=metadata)
+        result = discover_entries([videos], metadata_root=metadata)
 
         assert [(entry.video, entry.funscript) for entry in result] == [(video, None)]
 
@@ -43,7 +43,7 @@ class TestDiscoverEntries:
         _write(videos / "sub" / "deep.mkv")
         script = _write(scripts / "sub" / "deep.funscript", "{}")
 
-        result = discover_entries(videos, metadata_root=metadata)
+        result = discover_entries([videos], metadata_root=metadata)
 
         assert [entry.funscript for entry in result] == [script]
 
@@ -51,15 +51,15 @@ class TestDiscoverEntries:
         videos, _scripts, metadata = _library(tmp_path)
         videos.mkdir(parents=True)
 
-        assert discover_entries(videos, metadata_root=metadata) == []
+        assert discover_entries([videos], metadata_root=metadata) == []
 
     def test_result_is_stable_order(self, tmp_path):
         videos, _scripts, metadata = _library(tmp_path)
         for name in ("a.mp4", "b.mp4", "c.mp4"):
             _write(videos / name)
 
-        first = [entry.video for entry in discover_entries(videos, metadata_root=metadata)]
-        second = [entry.video for entry in discover_entries(videos, metadata_root=metadata)]
+        first = [entry.video for entry in discover_entries([videos], metadata_root=metadata)]
+        second = [entry.video for entry in discover_entries([videos], metadata_root=metadata)]
 
         assert first == second
 
@@ -68,7 +68,7 @@ class TestDiscoverEntries:
         _write(videos / "clip.mp4")
         script = _write(scripts / "clip.funscript", "{}")
 
-        result = discover_entries(videos, metadata_root=None)
+        result = discover_entries([videos], metadata_root=None)
 
         assert [entry.funscript for entry in result] == [script]
 
@@ -79,7 +79,7 @@ class TestDiscoverEntries:
             _write(walked / "full" / f"{name}.mp4")
         _write(scripts / "2D" / "non_AI" / "full" / "scene one.funscript", "{}")
 
-        result = discover_entries(walked, metadata_root=metadata)
+        result = discover_entries([walked], metadata_root=metadata)
 
         assert [entry.funscript for entry in result] == [
             scripted_item(str(entry.video), metadata).funscript for entry in result]
@@ -93,7 +93,7 @@ class TestDiscoverEntries:
         _write(scripts / "room" / "video 2.funscript", "{}")
         looks = DiskLooks(monkeypatch, under=tmp_path / "videos")
 
-        result = discover_entries(videos, metadata_root=metadata)
+        result = discover_entries([videos], metadata_root=metadata)
 
         assert ([entry.funscript is not None for entry in result], {entry.size for entry in result},
                 looks.total) == ([False, False, True, False, False], {len("fake-body")}, 4)

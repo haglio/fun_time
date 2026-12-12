@@ -35,6 +35,10 @@ def load_config(config_path: Path) -> dict:
     return {}
 
 
+def _folders(spec: str) -> tuple[Path, ...]:
+    return tuple(source_roots(spec))
+
+
 def build_parser(config: dict) -> argparse.ArgumentParser:
     main_funestra = config.get("main_player", {})
     audio_companion = config.get("audio_companion", {})
@@ -42,10 +46,11 @@ def build_parser(config: dict) -> argparse.ArgumentParser:
     p.add_argument("--config", type=Path, default=None,
                    help="Fun Time's config file, whose main_player section supplies "
                         "the defaults below and whose genau section tunes Genau's engine")
-    p.add_argument("--videos-dir", type=Path, default=main_funestra.get("videos_dir"))
-    p.add_argument("--genau-folders", type=lambda spec: tuple(source_roots(spec)), default=(),
+    p.add_argument("--kino-folders", type=_folders, default=(),
+                   help="The folders Kino plays from, with | between them")
+    p.add_argument("--genau-folders", type=_folders, default=(),
                    help="The folders Genau mode plays from, with | between them")
-    p.add_argument("--genau-vr-folders", type=lambda spec: tuple(source_roots(spec)), default=(),
+    p.add_argument("--genau-vr-folders", type=_folders, default=(),
                    help="The folders of VR flicks Genau mode plays from too, with | between them")
     p.add_argument("--state-dir", type=Path,
                    help="Where the compilation it is in and the point it left each "
@@ -133,10 +138,10 @@ def library_source(
     *,
     on_progress: Callable[[str], None] | None = None,
 ) -> LibrarySource | None:
-    if args.videos_dir is None:
+    if not args.kino_folders:
         return None
     return build_library_source(
-        Path(args.videos_dir),
+        args.kino_folders,
         metadata_root=Path(args.metadata_dir) if args.metadata_dir else None,
         on_progress=on_progress,
     )

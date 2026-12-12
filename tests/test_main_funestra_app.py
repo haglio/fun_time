@@ -196,17 +196,17 @@ class TestWhichConfigTheFlagsAreReadAgainst:
 
     def test_a_named_config_supplies_the_defaults(self, tmp_path, monkeypatch):
         config = tmp_path / "fun_time_config.json"
-        config.write_text('{"main_player": {"videos_dir": "C:/example/videos"}}', encoding="utf-8")
+        config.write_text('{"main_player": {"metadata_dir": "C:/example/metadata"}}', encoding="utf-8")
 
         args = self._main(monkeypatch, ["--config", str(config)])
 
-        assert args.videos_dir == Path("C:/example/videos")
+        assert args.metadata_dir == Path("C:/example/metadata")
 
     def test_a_flag_still_beats_the_config_it_named(self, tmp_path, monkeypatch):
         config = tmp_path / "fun_time_config.json"
-        config.write_text('{"main_player": {"videos_dir": "C:/example/videos"}}', encoding="utf-8")
+        config.write_text('{"main_player": {"metadata_dir": "C:/example/metadata"}}', encoding="utf-8")
 
         args = self._main(
-            monkeypatch, ["--config", str(config), "--videos-dir", "C:/example/elsewhere"])
+            monkeypatch, ["--config", str(config), "--metadata-dir", "C:/example/elsewhere"])
 
-        assert args.videos_dir == Path("C:/example/elsewhere")
+        assert args.metadata_dir == Path("C:/example/elsewhere")

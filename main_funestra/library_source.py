@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -39,12 +39,12 @@ class LibrarySource:
 
 
 def build_library_source(
-    videos_dir: Path,
+    folders: Sequence[Path],
     *,
     metadata_root: Path | None = None,
     on_progress: Callable[[str], None] | None = None,
 ) -> LibrarySource:
     if on_progress is not None:
         on_progress(PHASE_DISCOVER)
-    return LibrarySource(entries=discover_entries(videos_dir, metadata_root=metadata_root),
+    return LibrarySource(entries=discover_entries(folders, metadata_root=metadata_root),
                          metadata_root=metadata_root)

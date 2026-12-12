@@ -801,6 +801,7 @@ _MANIFEST_FIELDS_OF_A_MAIN_FUNESTRA = {
     "origenerator_dir": ("runtime", "origenerator_dir"),
     "origenerator_cmd_file": ("commands", "origenerator_cmd_file"),
     "vr_library_dirs": ("media", "vr_library_dirs"),
+    "kino_folders": ("media", "main_funestra_library_sources"),
 }
 _GENAU_STARTS = {"genau_start_flick": "start_flick", "genau_latest": "latest",
                  "genau_favorites": "favorites", "genau_enhanced": "enhanced",
@@ -814,7 +815,7 @@ def _a_main_funestra_launch(tmp_path: Path, **overrides) -> dict:
         status_file="status", console_file="console.json",
         dashboard_cmd_file="dash_cmd.txt", notice_file="", osr2_port="", genau_folders="", genau_vr_folders="",
         metadata_dir="", sibling_checkouts="", state_dir="a-state-dir",
-        origenerator_dir="", origenerator_cmd_file="", vr_library_dirs="",
+        origenerator_dir="", origenerator_cmd_file="", vr_library_dirs="", kino_folders="",
         main_funestra_x=0, main_funestra_y=0, main_funestra_width=100, main_funestra_height=100,
         log_file=tmp_path / "main_funestra.log", **GENAUS_FILES)
     launch.update(overrides)
@@ -859,6 +860,16 @@ def test_the_main_funestra_is_told_the_vr_folders_whose_videos_it_never_zooms(tm
     args = main_funestra_parser({}).parse_args(command[command.index("-m") + 2:])
 
     assert args.vr_folder == [Path("C:/example/vr"), Path("C:/example/more vr")]
+
+
+def test_the_main_funestra_is_told_every_folder_kino_plays_from(tmp_path: Path):
+    command = _launched_main_funestra(
+        tmp_path, kino_folders="C:/example/items/enhanced/videos|C:/example/items/originals/videos")
+
+    args = main_funestra_parser({}).parse_args(command[command.index("-m") + 2:])
+
+    assert args.kino_folders == (Path("C:/example/items/enhanced/videos"),
+                                 Path("C:/example/items/originals/videos"))
 
 
 def test_genaus_files_are_named_by_the_session_never_found_by_genau(tmp_path: Path):
