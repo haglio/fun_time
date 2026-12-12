@@ -110,6 +110,7 @@ from fun_time.window_layout import (
 from tests.fun_time_window_fakes import HandDrivenClock
 from tests.held_files import held_by_another_program, let_go_soon, the_words_in
 from tests.integration.integration_support import (
+    SESSION_MONITORS,
     environment_with_this_checkouts_siblings,
 )
 from tests.made_up_osr2_parts import a_part, center_of, published
@@ -170,13 +171,16 @@ def _lay_out(widget: QWidget) -> None:
         _lay_out(child)
 
 
-def _placed_where_a_session_places_it(app_config):
-    plan = compute_window_layout(
-        primary_monitor=Rect(0, 0, 2560, 1392), secondary_monitor=Rect(2560, 0, 1440, 3440),
-        layout_config=app_config.layout)
-    window = build_dashboard_window(app_config, launch_geometry=plan.dashboard)
+HIS_MONITORS = (Rect(0, 0, 2560, 1392), Rect(2560, 0, 1440, 3440))
+
+
+def _placed_where_a_session_places_it(app_config, monitors=HIS_MONITORS):
+    primary, secondary = monitors
+    place = compute_window_layout(primary_monitor=primary, secondary_monitor=secondary,
+                                  layout_config=app_config.layout).dashboard
+    window = build_dashboard_window(app_config, launch_geometry=place)
     _lay_out(window)
-    return window
+    return window, place
 
 
 def _at(window, widget) -> QPoint:
@@ -185,7 +189,7 @@ def _at(window, widget) -> QPoint:
 
 @pytest.fixture
 def placed_window(dashboard_app_config):
-    window = _placed_where_a_session_places_it(dashboard_app_config)
+    window, _place = _placed_where_a_session_places_it(dashboard_app_config)
     try:
         yield window
     finally:
@@ -1869,7 +1873,7 @@ def test_the_dashboards_config_names_the_one_directory_its_files_live_in(tmp_pat
 
 def test_the_bar_and_the_log_stand_in_one_column_left_of_the_osr2_part_down_to_the_windows_foot(
         dashboard_app_config):
-    window = _placed_where_a_session_places_it(dashboard_app_config)
+    window, _place = _placed_where_a_session_places_it(dashboard_app_config)
     try:
         bar, log, osr2 = window._widget, window._log_widget, window._osr2
 
@@ -1899,6 +1903,15 @@ def test_the_osr2_part_stands_at_the_windows_right_end_from_its_top(placed_windo
     osr2 = placed_window._osr2
 
     assert _at(placed_window, osr2) == QPoint(placed_window.width() - osr2.width(), 0)
+
+
+@pytest.mark.parametrize("monitors", [HIS_MONITORS, SESSION_MONITORS], ids=["his", "an integration run's"])
+def test_the_dashboard_fits_beside_the_landscape_funestra(dashboard_app_config, monitors):
+    window, place = _placed_where_a_session_places_it(dashboard_app_config, monitors)
+    try:
+        assert window.minimumSizeHint().width() <= place.width
+    finally:
+        window.close()
 
 
 def test_a_dashboard_that_cannot_leave_its_note_about_the_checkout_still_runs(tmp_path):

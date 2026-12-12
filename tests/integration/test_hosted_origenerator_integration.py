@@ -263,20 +263,17 @@ def test_a_real_session_opening_in_the_hosted_app_leaves_its_slideshows_on_top()
             assert worn.rows[0][0].command == f"{funestra.label}_minimize"
 
         funestras = {title: await_window(title, 10, exact=True) for title in _FUNESTRA_TITLES}
-        each_other = set(funestras.values())
-        burial = seen_within(lambda: _first_burial(funestras, each_other),
+        burial = seen_within(lambda: _first_burial(funestras),
                              seconds=_A_BURIAL_ARRIVES_SECONDS_LATE_S, every_s=0.5)
         assert not burial, burial
     finally:
         session.stop()
 
 
-def _first_burial(
-        funestras: dict[str, int], overlapping_on_the_small_faked_monitors: set[int]) -> str:
+def _first_burial(funestras: dict[str, int]) -> str:
     stack = iter_zorder()
     for title, hwnd in funestras.items():
-        if covering := [w for w in windows_obscuring(hwnd, stack)
-                        if w.hwnd not in overlapping_on_the_small_faked_monitors]:
+        if covering := windows_obscuring(hwnd, stack):
             return f"{title} (hwnd={hwnd}) was covered after the switch by: {describe_windows(covering)}"
     return ""
 

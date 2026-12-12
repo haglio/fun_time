@@ -204,7 +204,7 @@ CHILDREN_GONE_TIMEOUT_S = 20.0
 COMMAND_BUDGET_S = 120.0
 
 # Windows leaves a monitor that is asleep out of the ones it lists.
-SESSION_MONITORS = (MonitorRect(0, 0, 1280, 720), MonitorRect(1280, 0, 720, 1440))
+SESSION_MONITORS = (MonitorRect(0, 0, 2280, 720), MonitorRect(2280, 0, 720, 1440))
 
 
 def seen_within(look, *, seconds: float, every_s: float = 0.2):
