@@ -46,6 +46,7 @@ from fun_time.funestra_deaths import (
     LaunchedFunestra,
     part_closed_message,
 )
+from fun_time.funestra_status import OrigeneratorSays
 from fun_time.hosted_contract import (
     NO_HOSTED_VOCABULARY,
     NOT_TOLD_WHEN,
@@ -61,7 +62,7 @@ from fun_time.manifest import (
     LaunchManifest,
     write_windows_bridge_manifest,
 )
-from fun_time.origenerator_opening import OrigeneratorNeverCameUp
+from fun_time.origenerator_opening import OrigeneratorNeverCameUp, OrigeneratorOpening
 from fun_time.osr2_section import DASHBOARD_OSR2_PART, osr2_part_path
 from fun_time.overlay_progress import (
     CANCEL_FILENAME,
@@ -3352,13 +3353,10 @@ class TestARoomLeftInOrigeneratorMode:
             "Fun Time went on waiting for an Origenerator whose process had already gone")
 
     def test_an_app_that_says_its_start_failed_ends_the_start_with_its_words(self, tmp_path):
-        status = tmp_path / "origenerator_status.txt"
-        status.write_text("ready=1\ncore_ready=1\nstart_failed=TypeError: example\n",
-                          encoding="utf-8")
+        heard = OrigeneratorSays(has_published=True, start_failed="TypeError: example")
+        config = SimpleNamespace(news=SimpleNamespace(origenerator_says=lambda: heard))
         runner = SimpleNamespace(
-            opening=SimpleNamespace(activates=True),
-            answering=SimpleNamespace(state=BridgeState(), config=SimpleNamespace(
-                origenerator=SimpleNamespace(status_file=status))),
+            opening=OrigeneratorOpening(config, already_open=False),
             window_work=SimpleNamespace(windows=SimpleNamespace(pids=SimpleNamespace(
                 origenerator=0))),
             activate_origenerator=lambda *, wait_for_the_app: wait_for_the_app(lambda: False))

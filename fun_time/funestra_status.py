@@ -129,6 +129,7 @@ START_FAILED = "start_failed"
 class OrigeneratorSays:
     has_published: bool = False
     core_waits: bool = False
+    start_failed: str = ""
 
 
 def origenerator_says(path: Path) -> OrigeneratorSays:
@@ -137,11 +138,5 @@ def origenerator_says(path: Path) -> OrigeneratorSays:
     except (OSError, ValueError):
         return OrigeneratorSays()
     return OrigeneratorSays(has_published=True,
-                            core_waits=values.get(CORE_READY, "").strip() == "0")
-
-
-def origenerator_start_failure(path: Path) -> str:
-    try:
-        return read_status_values(path).get(START_FAILED, "").strip()
-    except (OSError, ValueError):
-        return ""
+                            core_waits=values.get(CORE_READY, "").strip() == "0",
+                            start_failed=values.get(START_FAILED, "").strip())

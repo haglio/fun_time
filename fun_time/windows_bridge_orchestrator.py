@@ -64,7 +64,6 @@ from .funestra_deaths import (
     part_closed_message,
 )
 from .funestra_status import (
-    origenerator_start_failure,
     read_genau_status,
     read_main_funestra_status,
 )
@@ -804,11 +803,10 @@ def activate_origenerator_under_the_loading_screen(
         return runner.core_holds_its_place()
     started = time.monotonic()
     pid = runner.window_work.windows.pids.origenerator
-    status_file = runner.answering.config.origenerator.status_file
 
     def wait_for_the_app(has_answered: Callable[[], bool]) -> bool:
         while not has_answered():
-            said = origenerator_start_failure(status_file)
+            said = runner.opening.start_failure()
             if said:
                 logger.error("Origenerator said its start failed: %s", said)
                 raise OrigeneratorNeverCameUp(said)
