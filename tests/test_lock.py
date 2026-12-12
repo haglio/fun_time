@@ -44,7 +44,7 @@ def _asked_of_the_hosted_app(config) -> list[str]:
     return asked.read_text(encoding="utf-8").splitlines() if asked.exists() else []
 
 
-def test_a_lock_the_hosted_app_tells_of_on_a_file_with_no_record_makes_none_and_shows_it_in_core(
+def test_a_lock_the_hosted_app_tells_of_on_a_file_with_no_record_makes_none_counts_the_lock_and_shows_it_in_core(
         tmp_path):
     config = _hosting(tmp_path)
     video = str(tmp_path / "videos" / "made here" / "scene one.mp4")
@@ -54,7 +54,7 @@ def test_a_lock_the_hosted_app_tells_of_on_a_file_with_no_record_makes_none_and_
 
     assert _asked_of_the_hosted_app(config) == [go_to_line(video)]
     assert not config.regen_metadata_root.exists()
-    assert not watch_stats_path(config.state_dir).exists()
+    assert [counts["locks"] for counts in load_watch_stats(watch_stats_path(config.state_dir)).values()] == [1]
 
 
 def test_a_hosted_lock_on_a_recorded_video_no_site_made_is_made_a_favorite_and_shown_in_core_once(
