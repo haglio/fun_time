@@ -39,6 +39,7 @@ from main_funestra.cli import build_parser
 from main_funestra.library import LibraryEntry, group_versions, version_index_from_groups
 from tests.held_files import held_by_another_program, let_go_soon, the_words_in
 from tests.integration import integration_support, run_clock
+from tests.integration.hidden_desktop import HIDDEN_DESKTOP_NAME
 from tests.integration.integration_support import (
     COMMAND_BUDGET_S,
     INTEGRATION_CONFIG_NAME,
@@ -433,6 +434,21 @@ def test_the_reap_never_waits_out_the_hotkey_script_his_own_fun_time_runs(sessio
 
     with patch("subprocess.Popen", side_effect=AssertionError("started a program")):
         FunTimeIntegrationSession._reap_leftover_runtime_processes(session)
+
+
+def test_the_reap_ends_a_runs_orchestrator_before_it_can_put_up_a_window_about_the_apps_it_lost():
+    its_satellite = 222
+
+    with patch.object(integration_support, "current_desktop_name", return_value=HIDDEN_DESKTOP_NAME), \
+         patch.object(integration_support, "pids_with_window_on_current_desktop",
+                      return_value={its_satellite}), \
+         patch.object(integration_support, "get_process_image_name", return_value=r"C:\blah\pythonw.exe"), \
+         patch.object(integration_support, "command_line_of", return_value=None), \
+         running("tests.integration.integration_support",
+                 [LIVE_ORCHESTRATOR, A_RUNS_ORCHESTRATOR]) as killed:
+        integration_support._kill_every_app_left_on_the_desktop_all_runs_share()
+
+    assert killed == [A_RUNS_ORCHESTRATOR[0], its_satellite]
 
 
 def test_the_orchestrator_wait_only_ever_waits_on_integration_orchestrators(session):

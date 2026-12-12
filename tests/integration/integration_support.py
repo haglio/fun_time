@@ -60,7 +60,7 @@ from fun_time.modes import (
 )
 from fun_time.monitors import MonitorRect
 from fun_time.process_identity import NAMER
-from fun_time.process_sweep import processes_matching
+from fun_time.process_sweep import Running, processes_matching
 from fun_time.win32 import find_window_by_title
 from fun_time.win32_process import (
     command_line_of,
@@ -155,8 +155,7 @@ _MACHINES_OWN_PORTS = frozenset({50555, 50556, 50558, LOOPBACK_PORT})
 # be made), and the AHK hotkey shell.  python.exe is deliberately absent — pytest
 # and the orchestrator both run as python.exe, and a reap that kills a pytest
 # takes down a whole integration run (this one, or one queued after it) with no
-# output at all.  The orchestrator needs no killing here: it exits once its AHK
-# is gone.  The set is an allow-list on purpose: an image a run never launches is
+# output at all.  The set is an allow-list on purpose: an image a run never launches is
 # never swept, so a third-party app of the user's is never at risk — and the
 # ``FunTime-`` prefix widens it only to images this repo creates by name, which
 # is a narrower promise than "pythonw" already was.
@@ -174,11 +173,18 @@ def _is_leftover_app(pid: int) -> bool:
 def _kill_every_app_left_on_the_desktop_all_runs_share() -> None:
     if current_desktop_name() != HIDDEN_DESKTOP_NAME:
         return
+    for orchestrator in _orchestrators_of_integration_runs():
+        kill_process_tree(orchestrator.pid)
     window_pids = pids_with_window_on_current_desktop()
     for pid in window_pids:
         if _is_leftover_app(pid):
             kill_process_tree(pid)
     _kill_leftover_hosted_apps(window_pids)
+
+
+def _orchestrators_of_integration_runs() -> list[Running]:
+    return processes_matching(
+        r"^pythonw?\.exe$", rf"fun_time\.orchestrator .*{re.escape(INTEGRATION_CONFIG_NAME)}")
 
 
 def _kill_leftover_hosted_apps(window_pids) -> None:
@@ -541,10 +547,9 @@ class FunTimeIntegrationSession:
         self._wait_for_orchestrators_to_exit()
 
     def _wait_for_orchestrators_to_exit(self, timeout: float = 15.0) -> None:
-        an_integration_orchestrator = rf"fun_time\.orchestrator .*{re.escape(INTEGRATION_CONFIG_NAME)}"
         budget = Budget(timeout)
         while not budget.expired():
-            if not processes_matching(r"^pythonw?\.exe$", an_integration_orchestrator):
+            if not _orchestrators_of_integration_runs():
                 return
             time.sleep(0.5)
 
