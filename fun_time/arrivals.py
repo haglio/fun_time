@@ -11,18 +11,44 @@ from funestra.video_groups import normalize_path_key
 
 logger = logging.getLogger(__name__)
 
-LOOK_EVERY_S = 2.0
+LOOKS_APART_S = 2.0
 
 
-def keep_looking(look: Callable[[], None], stop: threading.Event, *,
-                 every_s: float = LOOK_EVERY_S) -> None:
-    while True:
+class Listening(Protocol):
+    def close(self) -> None: ...
+
+
+class LooksWhenTold:
+    def __init__(self, look: Callable[[], None], listen: Callable[[Callable[[], None]], Listening], *,
+                 apart_s: float = LOOKS_APART_S) -> None:
+        self._look, self._listen, self._apart_s = look, listen, apart_s
+        self._told, self._stopping = threading.Event(), threading.Event()
+
+    def tell(self) -> None:
+        self._told.set()
+
+    def stop(self) -> None:
+        self._stopping.set()
+        self._told.set()
+
+    def keep_looking(self) -> None:
+        listening = self._listen(self.tell)
         try:
-            look()
+            while not self._stopping.is_set():
+                self._told.clear()
+                self._look_once()
+                if self._stopping.wait(self._apart_s):
+                    return
+                self._told.wait()
+        finally:
+            listening.close()
+
+    def _look_once(self) -> None:
+        try:
+            self._look()
         except Exception:
             logger.exception("Could not look for what has arrived in the library")
-        if stop.wait(every_s):
-            return
+            self.tell()
 
 
 class Lineup(Protocol):

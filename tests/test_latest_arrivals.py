@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from dataclasses import replace
 from pathlib import Path
 
@@ -106,6 +107,50 @@ class TestTheMainFunestraPlayingItsLatestList:
         arrivals.deliver(replace(MAIN_LATEST, main_plays_landscape=False))
 
         assert _queued(config.main_funestra.cmd_file) == [_next(portrait)]
+
+
+class TestHearingTheLibrary:
+    def test_a_video_added_to_the_library_is_put_up_next_without_a_look_on_a_clock(self, tmp_path):
+        library = tmp_path / "videos"
+        _video(library, "already there.mp4")
+        looked = threading.Semaphore(0)
+
+        def listed() -> list[str]:
+            found = [str(path) for path in library.iterdir()]
+            looked.release()
+            return found
+
+        config = make_config(tmp_path, main_sources=str(library))
+        arrivals = LatestArrivals(config, list_library=listed, looks_apart_s=0)
+        looking = threading.Thread(target=arrivals.looks.keep_looking, daemon=True)
+        looking.start()
+        try:
+            looked.acquire()
+            newcomer = _video(library, "feature two.mp4")
+            looked.acquire()
+        finally:
+            arrivals.looks.stop()
+            looking.join()
+        arrivals.deliver(MAIN_LATEST)
+
+        assert _queued(config.main_funestra.cmd_file) == [_next(newcomer)]
+
+    def test_turning_latest_on_looks_at_the_library_at_once(self, tmp_path):
+        library = tmp_path / "videos"
+        _video(library, "already there.mp4")
+        looked = threading.Semaphore(0)
+        arrivals = LatestArrivals(make_config(tmp_path, main_sources=str(library)),
+                                  list_library=lambda: looked.release() or [], looks_apart_s=0)
+        arrivals.deliver(BridgeState())
+        looking = threading.Thread(target=arrivals.looks.keep_looking, daemon=True)
+        looking.start()
+        try:
+            arrivals.deliver(MAIN_LATEST)
+
+            looked.acquire()
+        finally:
+            arrivals.looks.stop()
+            looking.join()
 
 
 class TestWithLatestOff:

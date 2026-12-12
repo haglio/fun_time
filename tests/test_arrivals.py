@@ -6,7 +6,7 @@ from pathlib import Path
 
 from funestra.drive_testing import files_that_never_answer
 
-from fun_time.arrivals import Arrivals, keep_looking
+from fun_time.arrivals import Arrivals, LooksWhenTold
 from fun_time.modes import collect_video_files
 
 
@@ -115,29 +115,62 @@ class TestWhatArrives:
         assert arrivals.waiting() == [older, newer]
 
 
-class TestKeepingLooking:
-    def test_looks_at_once_and_then_every_so_often_until_it_is_stopped(self):
-        stop, looks = threading.Event(), []
+class _News:
+    def __init__(self):
+        self.tell = None
+        self.closed = False
+
+    def listen(self, tell):
+        self.tell = tell
+        return self
+
+    def close(self):
+        self.closed = True
+
+
+class TestLookingWhenTold:
+    def test_looks_at_once_and_then_once_for_each_time_it_is_told_until_it_is_stopped(self):
+        news, looks = _News(), []
 
         def look() -> None:
             looks.append(1)
             if len(looks) == 3:
-                stop.set()
+                looking.stop()
+            else:
+                news.tell()
 
-        keep_looking(look, stop, every_s=0)
+        looking = LooksWhenTold(look, news.listen, apart_s=0)
+
+        looking.keep_looking()
 
         assert len(looks) == 3
+        assert news.closed
 
-    def test_a_look_that_fails_is_logged_and_the_next_one_still_comes(self, caplog):
-        stop, looks = threading.Event(), []
+    def test_with_nothing_told_it_never_looks_again(self):
+        news, looked = _News(), threading.Event()
+        looks = []
+        looking = LooksWhenTold(lambda: (looks.append(1), looked.set()), news.listen, apart_s=0)
+        thread = threading.Thread(target=looking.keep_looking, daemon=True)
+
+        thread.start()
+        looked.wait()
+        looking.stop()
+        thread.join()
+
+        assert looks == [1]
+
+    def test_a_look_that_fails_is_logged_and_made_again_without_being_told(self, caplog):
+        looks = []
 
         def look() -> None:
             looks.append(1)
             if len(looks) == 1:
                 raise RuntimeError("a listing that broke")
-            stop.set()
+            looking.stop()
 
-        keep_looking(look, stop, every_s=0)
+        looking = LooksWhenTold(look, _News().listen, apart_s=0)
+
+        looking.keep_looking()
 
         assert len(looks) == 2
         assert "a listing that broke" in caplog.text

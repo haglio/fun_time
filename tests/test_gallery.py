@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
 
 import pytest
-from app_support import haglio_settings
+from app_support import bell, haglio_settings
 
 from fun_time.gallery import (
     CONTRACT_FILE,
@@ -50,7 +51,6 @@ def test_a_gallery_kept_off_the_loop_answers_from_its_last_look_and_rereads_only
         tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1))
     reads, stamp = [], [1.0]
     kept = GalleryKeptOffTheLoop(database, read=lambda path: reads.append(path) or Gallery.read(path),
-                                 changed_at=lambda _path: stamp[0],
                                  what_it_reads=lambda _path: stamp[0])
 
     kept.look()
@@ -64,13 +64,10 @@ def test_a_gallery_kept_off_the_loop_answers_from_its_last_look_and_rereads_only
 
 def test_a_write_that_leaves_what_fun_time_reads_alone_is_not_read_again(tmp_path):
     database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4"))
-    reads, stamp = [], [1.0]
-    kept = GalleryKeptOffTheLoop(database, read=lambda path: reads.append(path) or Gallery.read(path),
-                                 changed_at=lambda _path: stamp[0])
-    kept.look()
+    reads = []
+    kept = GalleryKeptOffTheLoop(database, read=lambda path: reads.append(path) or Gallery.read(path))
 
-    for written_at in (2.0, 3.0, 4.0):
-        stamp[0] = written_at
+    for _told in range(4):
         kept.look()
 
     assert reads == [database]
@@ -96,9 +93,21 @@ def test_a_change_to_what_fun_time_reads_is_seen_without_reading_every_row(tmp_p
 
 def test_a_gallery_kept_off_the_loop_reads_it_at_once_when_asked_before_its_first_look(tmp_path):
     database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=1))
-    kept = GalleryKeptOffTheLoop(database, changed_at=lambda _path: 1.0)
+    kept = GalleryKeptOffTheLoop(database)
 
     assert kept.latest().is_favorite(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
+
+
+def test_a_write_to_the_gallery_is_heard_the_moment_origenerator_rings_for_it(tmp_path):
+    database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4"))
+    told = threading.Event()
+    listening = GalleryKeptOffTheLoop(database).listen(told.set)
+    try:
+        bell.ring(database)
+
+        told.wait()
+    finally:
+        listening.close()
 
 
 def test_a_video_no_row_made_is_no_favorite_with_no_prompt(tmp_path):

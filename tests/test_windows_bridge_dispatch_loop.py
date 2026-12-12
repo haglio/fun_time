@@ -34,7 +34,6 @@ from voice_core.commands import Recognition
 from voice_core.listening import Heard
 
 from fun_time import command_answering, load_config
-from fun_time.arrivals import keep_looking
 from fun_time.bridge_records import BridgeConfig, Op, WindowOp
 from fun_time.calls_in_turn import AtOnce, CallsInTurn
 from fun_time.command_value import parse_command
@@ -1398,30 +1397,36 @@ class TestGenausNews:
 
 
 class TestWhatArrivesInTheLibrary:
-    def test_the_libraries_are_looked_at_from_a_thread_of_their_own_for_as_long_as_the_loop_runs(
-            self, tmp_path):
+    def test_the_library_is_looked_at_from_a_thread_of_its_own(self, tmp_path):
         runner = make_runner(tmp_path)
         runner.stop()
 
         with patch("fun_time.windows_bridge_dispatch_loop.start_daemon_thread") as start:
             runner.run()
 
-        looking = start.call_args.kwargs
-        assert looking["target"] is keep_looking
-        look, stopping = looking["args"]
-        assert look == runner.latest_arrivals.look
-        assert stopping.is_set()
+        assert start.call_args.kwargs["target"] == runner.latest_arrivals.looks.keep_looking
 
     def test_the_gallery_a_lock_reads_is_kept_from_a_thread_of_its_own_so_a_lock_never_waits_on_it(
             self, tmp_path):
-        kept = GalleryKeptOffTheLoop(None)
-        runner = make_runner(tmp_path, config=make_config(tmp_path, kept_gallery=kept))
+        runner = make_runner(tmp_path, config=make_config(
+            tmp_path, kept_gallery=GalleryKeptOffTheLoop(None)))
         runner.stop()
 
         with patch("fun_time.windows_bridge_dispatch_loop.start_daemon_thread") as start:
             runner.run()
 
-        assert start.call_args.kwargs["args"] == (kept.look, runner._stop)
+        assert [thread.kwargs["name"] for thread in start.call_args_list] == [
+            "latest-arrivals", "kept-gallery"]
+
+    def test_the_threads_that_look_end_when_the_loop_is_stopped(self, tmp_path):
+        runner = make_runner(tmp_path, config=make_config(
+            tmp_path, kept_gallery=GalleryKeptOffTheLoop(None)))
+        with patch("fun_time.windows_bridge_dispatch_loop.start_daemon_thread") as start:
+            runner.stop()
+            runner.run()
+
+        for thread in start.call_args_list:
+            thread.kwargs["target"]()
 
     def test_each_tick_hands_what_arrived_to_the_funestras_as_they_stand(self, tmp_path):
         runner = make_runner(tmp_path)
