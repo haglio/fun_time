@@ -335,12 +335,15 @@ def _the_dashboard_hidden_under_the_loading_screen(dashboard_pid: int) -> int:
     return wait_for_window_by_title(
         preview_marker.app_title(preview_marker.shown_as()),
         timeout_s=WINDOW_RESOLVE_CEILING_UNDER_LOAD_S, exact=True, include_hidden=True,
+        opened_by=dashboard_pid,
     )
 
 
-def _position_windows_now(plan: WindowLayoutPlan, *, env: SessionEnvironment) -> dict[str, int]:
+def _position_windows_now(
+    plan: WindowLayoutPlan, *, core: _CoreSession, env: SessionEnvironment,
+) -> dict[str, int]:
     activate = not env.integration
-    portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds()
+    portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds(core.portrait_pid, core.landscape_pid)
     _move_window_to(portrait_hwnd, plan.portrait, "portrait satellite", activate=activate)
     _move_window_to(landscape_hwnd, plan.landscape, "landscape satellite", activate=activate)
     logger.info("Core windows positioned")
@@ -348,7 +351,7 @@ def _position_windows_now(plan: WindowLayoutPlan, *, env: SessionEnvironment) ->
     hwnds_by_window = apply_startup_window_state(StartupWindows(
         portrait_hwnd=portrait_hwnd,
         landscape_hwnd=landscape_hwnd,
-        main_funestra_hwnd=_the_main_funestras_window(),
+        main_funestra_hwnd=_the_main_funestras_window(core.main_funestra_pid),
     ))
     show_once_ready(hwnds_by_window.get("main_funestra", 0))
     logger.info("Startup window state applied")
@@ -396,6 +399,7 @@ def _place_the_windows_under_the_loading_screen(
     plan: WindowLayoutPlan,
     portrait_hwnd: int,
     landscape_hwnd: int,
+    main_funestra_pid: int,
     dashboard_pid: int,
 ) -> dict[str, int]:
     _place_unseen(portrait_hwnd, plan.portrait, "portrait satellite")
@@ -405,7 +409,7 @@ def _place_the_windows_under_the_loading_screen(
     hwnds_by_window = StartupWindows(
         portrait_hwnd=portrait_hwnd,
         landscape_hwnd=landscape_hwnd,
-        main_funestra_hwnd=_the_main_funestras_window(),
+        main_funestra_hwnd=_the_main_funestras_window(main_funestra_pid),
         dashboard_hwnd=_the_dashboard_hidden_under_the_loading_screen(dashboard_pid),
     ).by_name()
     logger.info("Startup windows resolved (bands deferred past the overlay)")
@@ -421,7 +425,8 @@ def _settle_the_app_under_the_loading_screen(
 ) -> dict[str, int]:
     progress.advance("funestras")
     with progress.loading_screen_kept_up():
-        portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds()
+        portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds(
+            core.portrait_pid, core.landscape_pid)
         _wait_for_the_main_funestra_to_be_drawing(
             main_funestra_status_file=core.main_funestra_status_file, progress=progress,
             funestras=launched.funestras)
@@ -431,6 +436,7 @@ def _settle_the_app_under_the_loading_screen(
             plan=plan,
             portrait_hwnd=portrait_hwnd,
             landscape_hwnd=landscape_hwnd,
+            main_funestra_pid=core.main_funestra_pid,
             dashboard_pid=launched.dashboard_pid,
         )
 
@@ -455,7 +461,7 @@ def _run_startup_phases(
     hwnds_by_window: dict[str, int] = {}
     if not hide_windows:
         with timed_step(logger, "placing the windows"):
-            hwnds_by_window = _position_windows_now(plan, env=env)
+            hwnds_by_window = _position_windows_now(plan, core=core, env=env)
 
     progress.advance("companions")
     with timed_step(logger, "launching the dashboard and the sound companion"):
@@ -513,18 +519,18 @@ def show_once_ready(hwnd: int) -> None:
     restore_window(hwnd, activate=False)
 
 
-def _a_window_not_yet_shown(title: str) -> int:
+def _a_window_not_yet_shown(title: str, *, opened_by: int) -> int:
     return wait_for_window_by_title(title, timeout_s=WINDOW_RESOLVE_CEILING_UNDER_LOAD_S, exact=True,
-                                    include_hidden=True)
+                                    include_hidden=True, opened_by=opened_by)
 
 
-def _the_main_funestras_window() -> int:
-    return _a_window_not_yet_shown("Main Funestra")
+def _the_main_funestras_window(pid: int) -> int:
+    return _a_window_not_yet_shown("Main Funestra", opened_by=pid)
 
 
-def _resolve_satellite_hwnds() -> tuple[int, int]:
-    return (_a_window_not_yet_shown(SATELLITE_PORTRAIT_TITLE),
-            _a_window_not_yet_shown(SATELLITE_LANDSCAPE_TITLE))
+def _resolve_satellite_hwnds(portrait_pid: int, landscape_pid: int) -> tuple[int, int]:
+    return (_a_window_not_yet_shown(SATELLITE_PORTRAIT_TITLE, opened_by=portrait_pid),
+            _a_window_not_yet_shown(SATELLITE_LANDSCAPE_TITLE, opened_by=landscape_pid))
 
 
 SATELLITE_PLAY_TIMEOUT_S = 25.0

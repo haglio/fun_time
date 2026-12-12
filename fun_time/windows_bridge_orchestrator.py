@@ -506,7 +506,8 @@ def _log_window_obstruction(name: str, hwnd: int, *, covers_it_by_design: int = 
 
 def _a_funestra_not_yet_shown(pid: int, title: str) -> int:
     return find_window_by_pid(pid, include_hidden=True) or wait_for_window_by_title(
-        title, timeout_s=POST_LOADING_RESOLVE_TIMEOUT_S, exact=True, include_hidden=True)
+        title, timeout_s=POST_LOADING_RESOLVE_TIMEOUT_S, exact=True, include_hidden=True,
+        opened_by=pid)
 
 
 def _show_them_at_once(hwnds: Sequence[int]) -> None:
@@ -529,7 +530,8 @@ def _fix_post_loading_windows(result: StartupResult, *, overlay_hwnd: int = 0,
         if not dash_hwnd:
             dash_hwnd = wait_for_window_by_title(
                 preview_marker.app_title(preview_marker.shown_as()),
-                timeout_s=POST_LOADING_RESOLVE_TIMEOUT_S, exact=True)
+                timeout_s=POST_LOADING_RESOLVE_TIMEOUT_S, exact=True,
+                opened_by=result.dashboard_pid)
 
     main_funestra_hwnd = _a_funestra_not_yet_shown(result.main_funestra_pid, "Main Funestra")
     portrait_hwnd = _a_funestra_not_yet_shown(result.portrait_pid, SATELLITE_PORTRAIT_TITLE)

@@ -191,6 +191,22 @@ class TestFixPostLoadingWindows:
         assert apply.call_args.args[0].portrait_hwnd == 111
         assert apply.call_args.args[0].landscape_hwnd == 222
 
+    def test_a_window_found_by_title_is_one_its_own_program_opened(self):
+        result = _fake_startup_result()
+
+        with patch(
+            "fun_time.windows_bridge_orchestrator.apply_startup_window_state"
+        ), patch(
+            "fun_time.windows_bridge_orchestrator.find_window_by_pid", return_value=0
+        ), patch(
+            "fun_time.windows_bridge_orchestrator.wait_for_window_by_title", return_value=0
+        ) as by_title, patch("fun_time.windows_bridge_orchestrator._log_window_obstruction"):
+            _fix_post_loading_windows(result)
+
+        assert {call.args[0]: call.kwargs["opened_by"] for call in by_title.call_args_list} == {
+            "Main Funestra": result.main_funestra_pid, "Portrait AI Funestra": result.portrait_pid,
+            "Landscape AI Funestra": result.landscape_pid, "Fun Time": result.dashboard_pid}
+
     def test_each_funestra_leaves_alt_tab_before_it_is_first_shown(self, monkeypatch):
         result = _fake_startup_result()
         titles = {"Portrait AI Funestra": 111, "Landscape AI Funestra": 222,

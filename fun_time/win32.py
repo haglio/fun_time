@@ -175,10 +175,12 @@ def find_window_for_process(
 
 
 def wait_for_window_by_title(
-    title: str, timeout_s: float = 5.0, *, exact: bool = False, include_hidden: bool = False
+    title: str, timeout_s: float = 5.0, *, exact: bool = False, include_hidden: bool = False,
+    opened_by: int = 0,
 ) -> int:
     return wait_for_window(
-        lambda: find_window_by_title(title, exact=exact, include_hidden=include_hidden),
+        lambda: find_window_by_title(
+            title, exact=exact, include_hidden=include_hidden, opened_by=opened_by),
         timeout_s,
     )
 
@@ -385,14 +387,18 @@ _user32.GetWindowThreadProcessId.restype = ctypes.wintypes.DWORD
 _ONE_SHARED_TITLE_BUFFER_CHARS = 256
 
 
-def find_window_by_title(title: str, *, exact: bool = False, include_hidden: bool = False) -> int:
+def find_window_by_title(
+    title: str, *, exact: bool = False, include_hidden: bool = False, opened_by: int = 0
+) -> int:
     title_text = ctypes.create_unicode_buffer(_ONE_SHARED_TITLE_BUFFER_CHARS)
 
     def matches(hwnd: int) -> bool:
         if not include_hidden and not _user32.IsWindowVisible(hwnd):
             return False
         _user32.GetWindowTextW(hwnd, title_text, _ONE_SHARED_TITLE_BUFFER_CHARS)
-        return title_text.value == title if exact else title in title_text.value
+        titled = title_text.value == title if exact else title in title_text.value
+        return titled and (
+            not opened_by or window_process(hwnd) in _one_launcher_deep(opened_by))
 
     return _first_window(matches)
 

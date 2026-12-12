@@ -266,6 +266,11 @@ def test_fun_time_mode_switch_keeps_the_one_main_funestra_window_up_and_topmost(
         assert find_window_by_title("Genau") == 0, "a second window took the main slot"
 
 
+def _satellite_windows(session: FunTimeIntegrationSession) -> tuple[int, int]:
+    pids = session.read_child_pids()
+    return _resolve_satellite_hwnds(pids["portrait_pid"], pids["landscape_pid"])
+
+
 def test_fun_time_the_funestras_leave_alt_tab(
         shared_integration_session: FunTimeIntegrationSession):
     s = shared_integration_session
@@ -273,7 +278,7 @@ def test_fun_time_the_funestras_leave_alt_tab(
     s.wait_until(lambda: find_window_by_title("Main Funestra", exact=True) != 0,
                  description="the Main Funestra window to exist")
     main_funestra_hwnd = find_window_by_title("Main Funestra", exact=True)
-    portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds()
+    portrait_hwnd, landscape_hwnd = _satellite_windows(s)
     for hwnd, name in ((main_funestra_hwnd, "the Main Funestra"), (portrait_hwnd, "the Portrait Satellite"),
                        (landscape_hwnd, "the Landscape Satellite")):
         s.wait_until(lambda hwnd=hwnd: windows.kept_out_of_alt_tab(hwnd),
@@ -340,7 +345,7 @@ def test_fun_time_omnipause_drops_satellites_from_topmost(shared_integration_ses
     s = shared_integration_session
     _in_kino_mode_and_out_of_omnipause(s)
 
-    portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds()
+    portrait_hwnd, landscape_hwnd = _satellite_windows(s)
     assert portrait_hwnd, "Portrait satellite window must be resolvable"
     assert landscape_hwnd, "Landscape satellite window must be resolvable"
 
