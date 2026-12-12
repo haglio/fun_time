@@ -43,6 +43,7 @@ class WindowsTogether:
         picked = self._picks.take_all()
         for foreground in picked:
             windows.bring_forward_with(foreground, core_shows=core_shows)
+            windows.note_in_front(foreground, core_shows=core_shows)
         if picked:
             return
         raised = windows.raised_above(self._picks.now_in_front(), core_shows=core_shows)

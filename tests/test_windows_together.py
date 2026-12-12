@@ -229,6 +229,27 @@ def test_a_window_fun_time_itself_is_moving_past_the_one_he_used_is_no_pick():
     assert windows.stacking() == []
 
 
+class _AltTabListStillBeingKept(AtOnce):
+    def make(self, key, call, *, what):
+        self.busy = key if what == "keep_out_of_alt_tab" else getattr(self, "busy", None)
+        return super().make(key, call, what=what)
+
+    def waiting(self, key) -> int:
+        return int(key == getattr(self, "busy", None))
+
+
+def test_a_window_alt_tab_raises_while_the_others_are_being_kept_out_of_alt_tab_still_counts():
+    windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE])
+    answering = _Answering(FunTimeWindows(
+        pids=ChildPids(), hwnds_seen_while_visible=SEEN, calls=_AltTabListStillBeingKept(),
+        windows=windows))
+    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together.tick(0.0, answering)
+    windows.stacked = [DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
+    together.tick(KEEP_OUT_OF_ALT_TAB_EVERY_S, answering)
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
+
+
 def test_alt_tab_keeping_the_keyboard_on_its_own_window_still_counts_as_a_pick():
     switcher = 77
     windows = StandInWindows(on_top={switcher}, stacked=[switcher, STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE])
@@ -239,6 +260,24 @@ def test_alt_tab_keeping_the_keyboard_on_its_own_window_still_counts_as_a_pick()
     picks.in_front = switcher
     windows.stacked = [switcher, DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
     together.tick(0.05, answering)
+    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
+
+
+def test_alt_tab_back_counts_when_the_switcher_took_the_keyboard_back_from_the_other_window_at_once():
+    switcher = 77
+    windows = StandInWindows(on_top={switcher}, stacked=[switcher, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, STRANGER])
+    answering = _Answering(_fun_times_windows(windows))
+    picks = _Picks(in_front=DASHBOARD)
+    together = WindowsTogether(picks)
+    together.tick(0.0, answering)
+    picks.picked, picks.in_front = [STRANGER, switcher], switcher
+    windows.stacked = [switcher, STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE]
+    together.tick(0.05, answering)
+    together.tick(0.1, answering)
+    windows.stacked = [switcher, DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
+    picks.picked = [switcher]
+    together.tick(0.15, answering)
+    together.tick(0.2, answering)
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
 
 
