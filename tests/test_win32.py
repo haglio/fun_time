@@ -763,6 +763,22 @@ class TestFindWindowByTitle:
             self._enumerating(mock, [(11, "Genau")])
             assert win32.find_window_by_title("Origenerator") == 0
 
+    def test_the_running_programs_are_not_listed_until_a_title_matches(self, monkeypatch):
+        listed = []
+        monkeypatch.setattr(win32, "list_child_pids", lambda pid: listed.append(pid) or [])
+        with _user32_mocked() as mock:
+            self._enumerating(mock, [(11, "Genau")])
+            assert win32.find_window_by_title("Main Funestra", exact=True, opened_by=500) == 0
+        assert listed == []
+
+    def test_another_programs_window_under_the_same_title_is_passed_over(self, monkeypatch):
+        strangers, ours = 11, 12
+        monkeypatch.setattr(win32, "window_process", {strangers: 900, ours: 501}.get)
+        monkeypatch.setattr(win32, "list_child_pids", {500: [501]}.get)
+        with _user32_mocked() as mock:
+            self._enumerating(mock, [(strangers, "Main Funestra"), (ours, "Main Funestra")])
+            assert win32.find_window_by_title("Main Funestra", exact=True, opened_by=500) == ours
+
 
 class TestWaitForWindowByTitle:
     def test_the_first_hit_returns_without_spending_the_rest(self, monkeypatch):
@@ -786,16 +802,16 @@ class TestWaitForWindowByTitle:
         with sleeps_in(win32):
             assert win32.wait_for_window_by_title("Main Funestra", timeout_s=5.0) == 42
 
-    def test_both_switches_reach_the_lookup(self, monkeypatch):
+    def test_every_switch_reaches_the_lookup(self, monkeypatch):
         asked: list[tuple] = []
         monkeypatch.setattr(
             win32, "find_window_by_title",
             lambda title, **kwargs: (asked.append((title, kwargs)), 9)[1])
 
         with sleeps_in(win32):
-            win32.wait_for_window_by_title("Fun Time", exact=True, include_hidden=True)
+            win32.wait_for_window_by_title("Fun Time", exact=True, include_hidden=True, opened_by=500)
 
-        assert asked == [("Fun Time", {"exact": True, "include_hidden": True})]
+        assert asked == [("Fun Time", {"exact": True, "include_hidden": True, "opened_by": 500})]
 
 
 class TestFindWindowForProcess:

@@ -90,7 +90,7 @@ class TestResolveRole:
 
         title_calls: list[tuple[str, bool]] = []
 
-        def title_lookup(title, exact=False):
+        def title_lookup(title, exact=False, **_kw):
             title_calls.append((title, exact))
             return 2002 if (title == "Main Funestra" and exact) else 0
 
@@ -101,10 +101,21 @@ class TestResolveRole:
         assert ("Main Funestra", True) in title_calls, "must try the exact-title fallback"
         assert hwnd == 2002
 
+    def test_a_window_found_by_title_is_one_its_own_program_opened(self):
+        pids = {"main_funestra": 200, "portrait": 300, "landscape": 400, "dashboard": 500}
+        windows = make_windows(pids=pids)
+
+        with patch("fun_time.fun_time_windows.find_window_by_pid", return_value=0), \
+             patch("fun_time.fun_time_windows.find_window_by_title", return_value=0) as by_title:
+            for window_name in pids:
+                windows.hwnd(window_name)
+
+        assert [call.kwargs["opened_by"] for call in by_title.call_args_list] == list(pids.values())
+
     def test_dashboard_falls_back_to_title_when_pid_fails(self):
         windows = make_windows()
 
-        def title_lookup(title, exact=False):
+        def title_lookup(title, exact=False, **_kw):
             return 9999 if title == "Fun Time" else 0
 
         with patch("fun_time.fun_time_windows.find_window_by_pid", return_value=0), \
@@ -115,7 +126,7 @@ class TestResolveRole:
         assert SATELLITE_PORTRAIT_TITLE.split()[1:] == SATELLITE_LANDSCAPE_TITLE.split()[1:]
         windows = make_windows()
 
-        def title_lookup(title, exact=False):
+        def title_lookup(title, exact=False, **_kw):
             if not exact:
                 return 0
             return {SATELLITE_PORTRAIT_TITLE: PORTRAIT_HWND,

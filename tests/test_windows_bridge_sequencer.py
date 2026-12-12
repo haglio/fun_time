@@ -795,6 +795,23 @@ class TestLoadingScreenStartup:
             "dashboard": 5050,
         }, "the hosted app is still booting; the dispatch loop finds its windows when asked"
 
+    @pytest.mark.parametrize("hide_windows", [True, False])
+    def test_each_window_is_looked_for_only_among_those_its_own_program_opened(
+            self, cfg_factory, tmp_path, hide_windows):
+        _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
+
+        with _sequencer_stubs() as stubs:
+            run_startup_sequence(
+                manifest_path=manifest_path, state_dir=tmp_path, hide_windows=hide_windows)
+
+        opened_by = {call.args[0]: call.kwargs["opened_by"]
+                     for call in stubs.wait_for_window_by_title.call_args_list}
+        expected = {"Main Funestra": MAIN_FUNESTRA_PID, "Portrait AI Funestra": CORE_PIDS["portrait_pid"],
+                    "Landscape AI Funestra": CORE_PIDS["landscape_pid"]}
+        if hide_windows:
+            expected["Fun Time"] = UI_PIDS["dashboard_pid"]
+        assert opened_by == expected
+
     def test_the_dashboard_is_found_hidden_under_the_loading_screen(self, cfg_factory, tmp_path):
         _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
 
@@ -1055,7 +1072,7 @@ class TestResolveSatelliteHwnds:
             "fun_time.windows_bridge_sequencer.wait_for_window_by_title",
             side_effect=lambda title, **kw: title_to_hwnd.get(title, 0),
         ) as by_title:
-            portrait, landscape = _resolve_satellite_hwnds()
+            portrait, landscape = _resolve_satellite_hwnds(**CORE_PIDS)
 
         assert (portrait, landscape) == (1111, 2222), (
             "a title the two share crosses them: each is placed as the other")

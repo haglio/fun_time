@@ -68,7 +68,8 @@ def find_origenerators_window(pid: int) -> int:
 
 
 def _by_pid_else_by_its_whole_caption(pid: int, caption: str) -> int:
-    return find_window_by_pid(pid) or find_window_by_title(caption, exact=True)
+    return find_window_by_pid(pid) or find_window_by_title(
+        caption, exact=True, opened_by=pid)
 
 
 def _minimize_to_its_taskbar_button(hwnd: int) -> None:
@@ -90,8 +91,8 @@ class ChildPids:
 
 WINDOW_WORK_THREAD = "fun-time-window-work"
 _THE_WINDOW_WORK = "the window work"
-
 _WHAT_ALT_TAB_LISTS = "what alt-tab lists"
+
 
 class FunTimeWindows:
     def __init__(
@@ -152,7 +153,8 @@ class FunTimeWindows:
         hwnd = find_window_by_pid(self.pids.dashboard) if self.pids.dashboard else 0
         if not hwnd:
             hwnd = find_window_by_title(
-                preview_marker.app_title(preview_marker.shown_as()), exact=True)
+                preview_marker.app_title(preview_marker.shown_as()), exact=True,
+                opened_by=self.pids.dashboard)
             if hwnd:
                 logger.info(
                     "Dashboard found by title (hwnd=%d) but NOT by pid %d",
@@ -221,8 +223,6 @@ class FunTimeWindows:
         return [hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
                 if windows.is_shown(hwnd) and not windows.is_minimized(hwnd)
                 and not windows.is_on_top(hwnd)]
-        if (in_front and in_front not in ours and not windows.is_on_top(in_front)
-                and in_front != self._last_used_elsewhere):
 
     def note_in_front(self, in_front: int, *, core_shows: bool) -> None:
         self._remember_if_elsewhere(in_front, self._ours_in_the_stack(core_shows=core_shows))
@@ -230,14 +230,16 @@ class FunTimeWindows:
     def _remember_if_elsewhere(self, in_front: int, ours: list[int]) -> None:
         windows = self._the_windows()
         in_front = windows.root_of(in_front) if in_front else 0
+        if (in_front and in_front not in ours and not windows.is_on_top(in_front)
+                and in_front != self._last_used_elsewhere):
             self._last_used_elsewhere, self._it_was_above_ours = in_front, False
-        used = self._last_used_elsewhere
-        if used and (not windows.is_shown(used) or windows.is_minimized(used)):
 
     def raised_above(self, in_front: int, *, core_shows: bool) -> int:
         windows = self._the_windows()
         ours = self._ours_in_the_stack(core_shows=core_shows)
         self._remember_if_elsewhere(in_front, ours)
+        used = self._last_used_elsewhere
+        if used and (not windows.is_shown(used) or windows.is_minimized(used)):
             used = self._last_used_elsewhere = 0
         if not used or not ours or self.moving():
             self._it_was_above_ours = False
