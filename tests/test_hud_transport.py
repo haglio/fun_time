@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from funestra.hud_button import Button
 from funestra.hud_kinds import HudFacts, HudKind, hud_rows
+from funestra.hud_place import HudPlace
 from funestra.modes import Osr2State
 from funestra.satellite_hud import HudModel
 
@@ -29,7 +30,7 @@ def test_a_hosted_hud_leads_with_the_funestras_own_minimize_button_and_crown():
 
 
 def test_a_satellite_the_app_has_not_filled_wears_only_its_own_window_buttons():
-    model = hosted_model("landscape", None, SatelliteState(hud_minimized=True), in_vr=False,
+    model = hosted_model("landscape", None, SatelliteState(hud=HudPlace(minimized=True)), in_vr=False,
                          crowned=False, active=True, osr2=None)
 
     assert (model.title, model.hud_minimized, model.active) == ("", True, True)

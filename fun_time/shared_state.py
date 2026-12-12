@@ -8,7 +8,7 @@ from enum import Enum
 from pathlib import Path
 
 from funestra.flick_advance import FlickAdvanceState
-from funestra.hud_placement import HudCorner, HudEdge
+from funestra.hud_place import HudPlace
 from funestra.main_hud import OSR2_DRIVING
 from funestra.modes import LengthMode, MainMode, read_mode
 from funestra.robot_hand import FULL_INTENSITY, RobotHandState
@@ -24,9 +24,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class SatelliteState:
-    hud_corner: HudCorner = HudCorner.UPPER_LEFT
-    hud_edge: HudEdge = HudEdge.LOWER
-    hud_minimized: bool = False
+    hud: HudPlace = field(default_factory=HudPlace)
     volume: int = MAX_VOLUME
     muted: bool = True
 
@@ -42,9 +40,7 @@ class BridgeState:
     main_mode: MainMode = STARTUP_MAIN_MODE
     origenerator_core_ready: bool = False
     main_favorites_filter: bool = False
-    main_hud_corner: HudCorner = HudCorner.UPPER_LEFT
-    main_hud_edge: HudEdge = HudEdge.LOWER
-    main_hud_minimized: bool = False
+    main_hud: HudPlace = field(default_factory=HudPlace)
     omni_paused: bool = False
     main_latest: bool = False
     main_shuffle_seed: int = 0
@@ -105,11 +101,18 @@ def shared_state_path(state_dir: Path) -> Path:
 
 
 def _written_satellites(state: BridgeState) -> dict[str, str]:
-    return {
-        _the_files_spelling(f.name, funestra): _written(getattr(state.satellite(funestra), f.name))
-        for funestra in FunTimeFunestra.SATELLITES
-        for f in fields(SatelliteState)
-    }
+    written: dict[str, str] = {}
+    for funestra in FunTimeFunestra.SATELLITES:
+        for f in fields(SatelliteState):
+            written |= _written_under(_the_files_spelling(f.name, funestra),
+                                      getattr(state.satellite(funestra), f.name))
+    return written
+
+
+def _written_under(name: str, value: HudPlace | bool | int | float | str) -> dict[str, str]:
+    if isinstance(value, HudPlace):
+        return {key: _written(kept) for key, kept in value.saved(f"{name}_").items()}
+    return {name: _written(value)}
 
 
 def _written(value: bool | int | float | str) -> str:
@@ -136,9 +139,9 @@ def write_shared_state(state_file: Path, state: BridgeState) -> None:
     parser = configparser.ConfigParser()
     parser.optionxform = str
     parser["state"] = {
-        **{f.name: _written(getattr(state, f.name)) for f in _session_fields()},
-        **_written_satellites(state),
-    }
+        key: text for f in _session_fields()
+        for key, text in _written_under(f.name, getattr(state, f.name)).items()
+    } | _written_satellites(state)
     _publish(state_file, parser)
 
 
@@ -160,9 +163,15 @@ def _publish(state_file: Path, parser: configparser.ConfigParser) -> None:
 
 def _read_satellite(section, funestra: FunTimeFunestra) -> SatelliteState:
     return SatelliteState(**{
-        f.name: _read_back(section.get(_the_files_spelling(f.name, funestra)), f.default)
+        f.name: _read_under(_the_files_spelling(f.name, funestra), f, section)
         for f in fields(SatelliteState)
     })
+
+
+def _read_under(name: str, f, section):
+    if f.default_factory is HudPlace:
+        return HudPlace.restored(section, f"{name}_")
+    return _read_back(section.get(name), f.default)
 
 
 def _read_back(written: str | None, default: bool | int | float | str) -> bool | int | float | str:
@@ -230,5 +239,5 @@ def read_shared_state(state_file: Path) -> BridgeState | None:
     return BridgeState(
         portrait=_read_satellite(s, FunTimeFunestra.PORTRAIT),
         landscape=_read_satellite(s, FunTimeFunestra.LANDSCAPE),
-        **{f.name: _read_back(s.get(f.name), f.default) for f in _session_fields()},
+        **{f.name: _read_under(f.name, f, s) for f in _session_fields()},
     )

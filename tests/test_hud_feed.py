@@ -15,6 +15,7 @@ from app_support.state_files import BROKER_STATE
 from funestra.file_channel import publish_whole
 from funestra.hud_button import Button
 from funestra.hud_kinds import HudFacts, HudKind, hud_rows, osr2_button
+from funestra.hud_place import HudPlace
 from funestra.hud_placement import HudCorner
 from funestra.main_hud import OSR2_PARKED, MainHudModel, read_main_hud
 from funestra.modes import MainMode, Osr2State
@@ -734,8 +735,8 @@ class TestWhatTheHudSaysAboutWhereItSits:
         feed = make_feed(tmp_path)
         state = replace(
             BridgeState(),
-            portrait=SatelliteState(hud_corner=HudCorner.LOWER_RIGHT, hud_minimized=True),
-            main_hud_corner=HudCorner.UPPER_RIGHT, main_hud_minimized=True)
+            portrait=SatelliteState(hud=HudPlace(corner=HudCorner.LOWER_RIGHT, minimized=True)),
+            main_hud=HudPlace(corner=HudCorner.UPPER_RIGHT, minimized=True))
 
         feed.publish(state)
 
@@ -753,7 +754,7 @@ class TestWhatTheHudSaysAboutWhereItSits:
         (tmp_path / "origenerator_portrait_hud.json").write_text(hosted, encoding="utf-8")
         state = _hosted(replace(
             BridgeState(origenerator_core_ready=True),
-            portrait=SatelliteState(hud_corner=HudCorner.LOWER_LEFT, hud_minimized=True)))
+            portrait=SatelliteState(hud=HudPlace(corner=HudCorner.LOWER_LEFT, minimized=True))))
 
         feed.publish(state)
 

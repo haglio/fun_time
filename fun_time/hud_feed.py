@@ -81,9 +81,7 @@ class HudFeed:
         genau_shapes = genau_flick_shapes(state, self.config)
         self.publisher.publish_text("main_funestra", hud_text(main_hud_model(MainFunestraInputs(
             main_mode=state.main_mode,
-            hud_corner=state.main_hud_corner,
-            hud_edge=state.main_hud_edge,
-            hud_minimized=state.main_hud_minimized,
+            hud=state.main_hud,
             active=_bare_words_reach(FunTimeFunestra.MAIN, state),
             favorites_filter=state.main_favorites_filter,
             enhanced_filter=state.main_enhanced_filter,

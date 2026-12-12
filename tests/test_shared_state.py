@@ -9,6 +9,7 @@ from dataclasses import fields
 from pathlib import Path
 
 import pytest
+from funestra.hud_place import HudPlace
 from funestra.hud_placement import HudCorner
 from funestra.modes import MainMode
 
@@ -88,7 +89,7 @@ class TestSharedState:
     def test_write_then_read_roundtrip(self, tmp_path):
         state_file = tmp_path / "shared_state.ini"
         state = BridgeState(
-            portrait=SatelliteState(hud_minimized=True),
+            portrait=SatelliteState(hud=HudPlace(minimized=True)),
             landscape=SatelliteState(volume=30),
             main_mode=MainMode.GENAU,
             main_favorites_filter=True,
@@ -196,24 +197,23 @@ def test_no_satellite_value_is_a_field_of_the_whole_state():
 class TestTheSideLens:
     def test_satellite_reads_the_state_of_that_satellite_alone(self):
         state = BridgeState(
-            portrait=SatelliteState(hud_corner=HudCorner.LOWER_RIGHT, hud_minimized=True,
-                                    volume=40, muted=False),
+            portrait=SatelliteState(hud=HudPlace(corner=HudCorner.LOWER_RIGHT, minimized=True), volume=40, muted=False),
             landscape=SatelliteState(volume=60),
         )
         portrait = state.satellite(FunTimeFunestra.PORTRAIT)
-        assert (portrait.hud_corner, portrait.hud_minimized) == (HudCorner.LOWER_RIGHT, True)
+        assert (portrait.hud.corner, portrait.hud.minimized) == (HudCorner.LOWER_RIGHT, True)
         assert (portrait.volume, portrait.muted) == (40, False)
         landscape = state.satellite(FunTimeFunestra.LANDSCAPE)
         assert landscape.volume == 60
-        assert landscape.hud_minimized is False
+        assert landscape.hud.minimized is False
 
     def test_with_satellite_leaves_the_other_satellite_where_it_was(self):
         state = BridgeState(landscape=SatelliteState(volume=60))
 
-        state = state.with_satellite(FunTimeFunestra.PORTRAIT, hud_minimized=True, volume=40)
+        state = state.with_satellite(FunTimeFunestra.PORTRAIT, hud=HudPlace(minimized=True), volume=40)
 
         assert state.satellite(FunTimeFunestra.PORTRAIT) == SatelliteState(
-            hud_minimized=True, volume=40)
+            hud=HudPlace(minimized=True), volume=40)
         assert state.satellite(FunTimeFunestra.LANDSCAPE) == SatelliteState(volume=60)
 
     def test_with_satellite_refuses_a_name_no_satellite_carries(self):
@@ -222,13 +222,13 @@ class TestTheSideLens:
 
     def test_a_default_satellite_state_means_the_satellite_sits_at_its_defaults(self):
         assert BridgeState().satellite(FunTimeFunestra.LANDSCAPE) == SatelliteState()
-        assert BridgeState(landscape=SatelliteState(hud_minimized=True)).satellite(
+        assert BridgeState(landscape=SatelliteState(hud=HudPlace(minimized=True))).satellite(
             FunTimeFunestra.LANDSCAPE) != SatelliteState()
 
     def test_the_lens_survives_the_ini_round_trip(self, tmp_path):
         state_file = tmp_path / "shared_bridge_state.ini"
         state = BridgeState().with_satellite(
-            FunTimeFunestra.LANDSCAPE, hud_corner=HudCorner.LOWER_LEFT, volume=35, muted=False)
+            FunTimeFunestra.LANDSCAPE, hud=HudPlace(corner=HudCorner.LOWER_LEFT), volume=35, muted=False)
 
         write_shared_state(state_file, state)
 
@@ -359,7 +359,7 @@ def test_a_file_from_before_a_satellite_had_one_mode_loads_and_drops_what_it_no_
     loaded = read_shared_state(state_file)
     write_shared_state(state_file, loaded)
 
-    assert loaded.portrait == SatelliteState(hud_corner=HudCorner.LOWER_RIGHT)
+    assert loaded.portrait == SatelliteState(hud=HudPlace(corner=HudCorner.LOWER_RIGHT))
     written = state_file.read_text(encoding="utf-8")
     assert not any(f"{satellite}_{name} " in written
                    for satellite in ("portrait", "landscape") for name in gone)

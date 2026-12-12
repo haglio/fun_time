@@ -12,6 +12,7 @@ from app_support.osr2_device import Osr2Mode
 from app_support.testing import a_broker_says
 from funestra.file_channel import append_command
 from funestra.funestra_verbs import play_file
+from funestra.hud_place import HudPlace
 from funestra.hud_placement import HudCorner, HudEdge
 from funestra.hud_title import ENHANCED_LABEL, FAVORITES_LABEL
 from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
@@ -607,7 +608,7 @@ def test_crowning_either_funestra_without_the_fill_tells_the_main_funestra_nothi
 
 def test_a_funestras_own_minimize_parks_that_window_alone_not_all_of_fun_time(tmp_path: Path):
     config = _make_config(tmp_path)
-    state = _make_state(portrait=SatelliteState(hud_minimized=True))
+    state = _make_state(portrait=SatelliteState(hud=HudPlace(minimized=True)))
 
     new_state, ops = dispatch_command("portrait_minimize", state, config)
 
@@ -2581,20 +2582,20 @@ class TestWhereEachHudSits:
         state, _ops = dispatch_command("portrait_hud_right", BridgeState(), config)
         state, _ops = dispatch_command("portrait_hud_down", state, config)
 
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_corner is HudCorner.LOWER_RIGHT
-        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud_corner is HudCorner.UPPER_LEFT
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.corner is HudCorner.LOWER_RIGHT
+        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud.corner is HudCorner.UPPER_LEFT
 
     def test_the_main_funestras_keys_move_its_hud_toward_a_side_as_a_satellites_do(self, tmp_path):
         config = _make_config(tmp_path)
 
         state, _ops = dispatch_command("main_hud_right", BridgeState(), config)
         state, _ops = dispatch_command("main_hud_down", state, config)
-        assert state.main_hud_corner is HudCorner.LOWER_RIGHT
+        assert state.main_hud.corner is HudCorner.LOWER_RIGHT
         state, _ops = dispatch_command("main_hud_left", state, config)
-        assert state.main_hud_corner is HudCorner.LOWER_LEFT
+        assert state.main_hud.corner is HudCorner.LOWER_LEFT
         state, _ops = dispatch_command("main_hud_up", state, config)
-        assert state.main_hud_corner is HudCorner.UPPER_LEFT
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_corner is HudCorner.UPPER_LEFT
+        assert state.main_hud.corner is HudCorner.UPPER_LEFT
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.corner is HudCorner.UPPER_LEFT
 
     def test_the_ring_the_main_funestras_hud_walked_is_gone(self, tmp_path):
         config = _make_config(tmp_path)
@@ -2609,17 +2610,17 @@ class TestWhereEachHudSits:
         state, _ops = dispatch_command("landscape_hud_up", BridgeState(), config)
         state, _ops = dispatch_command("main_hud_left", state, config)
 
-        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud_edge is HudEdge.UPPER
-        assert state.main_hud_edge is HudEdge.LEFT
-        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud_corner is HudCorner.UPPER_LEFT
-        assert state.main_hud_corner is HudCorner.UPPER_LEFT
+        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud.edge is HudEdge.UPPER
+        assert state.main_hud.edge is HudEdge.LEFT
+        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud.corner is HudCorner.UPPER_LEFT
+        assert state.main_hud.corner is HudCorner.UPPER_LEFT
 
         state, _ops = dispatch_command("main_hud_up", state, config)
-        assert state.main_hud_edge is HudEdge.UPPER
+        assert state.main_hud.edge is HudEdge.UPPER
 
     def test_a_hud_starts_against_the_lower_satellite_in_the_headset(self):
-        assert BridgeState().main_hud_edge is HudEdge.LOWER
-        assert BridgeState().satellite(FunTimeFunestra.PORTRAIT).hud_edge is HudEdge.LOWER
+        assert BridgeState().main_hud.edge is HudEdge.LOWER
+        assert BridgeState().satellite(FunTimeFunestra.PORTRAIT).hud.edge is HudEdge.LOWER
 
 
 class TestAClickInACorner:
@@ -2629,8 +2630,8 @@ class TestAClickInACorner:
 
         state, _ops = dispatch_command("portrait_hud_restore_at|lower_right", state, config)
 
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_corner is HudCorner.LOWER_RIGHT
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_minimized is False
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.corner is HudCorner.LOWER_RIGHT
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.minimized is False
 
     def test_on_the_main_funestra_it_moves_the_main_hud_there_and_opens_it(self, tmp_path):
         config = _make_config(tmp_path)
@@ -2638,8 +2639,8 @@ class TestAClickInACorner:
 
         state, _ops = dispatch_command("main_hud_restore_at|upper_right", state, config)
 
-        assert state.main_hud_corner is HudCorner.UPPER_RIGHT
-        assert state.main_hud_minimized is False
+        assert state.main_hud.corner is HudCorner.UPPER_RIGHT
+        assert state.main_hud.minimized is False
 
     def test_the_show_wearing_a_satellites_hud_is_told_both(self, tmp_path):
         config = _make_config(tmp_path)
@@ -2657,9 +2658,17 @@ class TestAClickInACorner:
         state, _ops = dispatch_command("portrait_hud_restore_at|left", state, config)
         state, _ops = dispatch_command("main_hud_restore_at|upper", state, config)
 
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_edge is HudEdge.LEFT
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_minimized is False
-        assert state.main_hud_edge is HudEdge.UPPER
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.edge is HudEdge.LEFT
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.minimized is False
+        assert state.main_hud.edge is HudEdge.UPPER
+
+    def test_in_the_headset_the_show_wearing_a_satellites_hud_is_told_it_is_open(self, tmp_path):
+        config = _make_config(tmp_path, vr_main_funestra=True)
+        state, _ops = dispatch_command("portrait_hud_minimize", _handed_over(), config)
+
+        dispatch_command("portrait_hud_restore_at|left", state, config)
+
+        assert _origenerator_cmds(config)[-1] == "portrait_hud_minimized|0"
 
     @pytest.mark.parametrize("place", ["left", "", "middle"])
     def test_a_place_that_is_no_corner_leaves_the_hud_as_it_was(self, tmp_path, place):
@@ -2676,20 +2685,20 @@ class TestMinimizingAHud:
         config = _make_config(tmp_path)
 
         state, _ops = dispatch_command("landscape_hud_minimize", BridgeState(), config)
-        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud_minimized is True
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_minimized is False
+        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud.minimized is True
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.minimized is False
 
         state, _ops = dispatch_command("landscape_hud_restore", state, config)
-        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud_minimized is False
+        assert state.satellite(FunTimeFunestra.LANDSCAPE).hud.minimized is False
 
     def test_the_main_funestras_hud_collapses_the_same_way(self, tmp_path):
         config = _make_config(tmp_path)
 
         state, _ops = dispatch_command("main_hud_minimize", BridgeState(), config)
-        assert state.main_hud_minimized is True
+        assert state.main_hud.minimized is True
 
         state, _ops = dispatch_command("main_hud_restore", state, config)
-        assert state.main_hud_minimized is False
+        assert state.main_hud.minimized is False
 
     def test_a_bare_minimize_hud_reaches_whichever_funestra_was_addressed_last(self):
         assert parse_command("active_hud_minimize").aimed_at_the_active(1).text == "main_hud_minimize"
@@ -2772,16 +2781,17 @@ class TestAHudSaidToACorner:
         state, _ops = dispatch_command("portrait_hud_lower_right", state, config)
         state, _ops = dispatch_command("main_hud_upper_right", state, config)
 
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_corner is HudCorner.LOWER_RIGHT
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_minimized is True
-        assert state.main_hud_corner is HudCorner.UPPER_RIGHT
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.corner is HudCorner.LOWER_RIGHT
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.minimized is True
+        assert state.main_hud.corner is HudCorner.UPPER_RIGHT
 
     def test_the_slideshow_wearing_a_satellites_hud_is_told(self, tmp_path):
         config = _make_config(tmp_path)
 
         dispatch_command("landscape_hud_upper_right", _handed_over(FunTimeFunestra.LANDSCAPE), config)
 
-        assert _origenerator_cmds(config) == ["landscape_hud_corner|upper_right"]
+        assert _origenerator_cmds(config) == ["landscape_hud_corner|upper_right",
+                                              "landscape_hud_minimized|0"]
 
     def test_in_the_headset_an_upper_corner_hangs_it_over_the_top_and_a_lower_one_under(self, tmp_path):
         config = _make_config(tmp_path, vr_main_funestra=True)
@@ -2789,8 +2799,8 @@ class TestAHudSaidToACorner:
         state, _ops = dispatch_command("portrait_hud_upper_left", BridgeState(), config)
         state, _ops = dispatch_command("main_hud_lower_right", state, config)
 
-        assert state.satellite(FunTimeFunestra.PORTRAIT).hud_edge is HudEdge.UPPER
-        assert state.main_hud_edge is HudEdge.LOWER
+        assert state.satellite(FunTimeFunestra.PORTRAIT).hud.edge is HudEdge.UPPER
+        assert state.main_hud.edge is HudEdge.LOWER
 
     def test_a_bare_corner_reaches_whichever_funestra_was_addressed_last(self):
         assert parse_command("active_hud_upper_left").aimed_at_the_active(1).text == "main_hud_upper_left"
