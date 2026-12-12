@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from tests.integration import integration_support
 from tests.integration.hidden_desktop import HIDDEN_DESKTOP_NAME
+from tests.made_up_machine import running
 
 
 def test_reap_on_hidden_desktop_kills_the_app_windows_but_never_a_pytest():
@@ -30,11 +31,10 @@ def test_reap_on_hidden_desktop_kills_the_app_windows_but_never_a_pytest():
          patch.object(integration_support, "pids_with_window_on_current_desktop", return_value=set(images)), \
          patch.object(integration_support, "get_process_image_name", images.get), \
          patch.object(integration_support, "command_line_of", command_line_of), \
-         patch.object(integration_support, "kill_process_tree") as kill:
+         running("tests.integration.integration_support", []) as killed:
         integration_support._kill_every_app_left_on_the_desktop_all_runs_share()
 
-    killed = {call.args[0] for call in kill.call_args_list}
-    assert killed == {222, 333, 666}
+    assert set(killed) == {222, 333, 666}
     assert 444 not in killed     # never another run's pytest
     assert own not in killed     # never the running pytest process itself
     assert set(asked) <= set(images)
