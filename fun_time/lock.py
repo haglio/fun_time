@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from app_support.kino_folder import is_ai_video
-from funestra.watch_stats import record_watch_event, watch_stats_path
+from funestra import lock_held
+from funestra.watch_stats import watch_stats_path
 
 from .bridge_records import BridgeConfig, WindowOp
 from .content import load_web_providers
@@ -26,29 +29,36 @@ def core_goes_ahead_to(item: str, state: BridgeState, config: BridgeConfig) -> b
 
 def a_lock_holds(item: str, state: BridgeState, config: BridgeConfig, *,
                  core_is_there: bool = False) -> tuple[BridgeState, list[WindowOp]]:
-    if not item:
-        return state, []
-    if is_ai_video(item):
-        favorite_in_the_gallery(item, config.librarys_origenerator)
-    else:
-        mark_favorite(item, config.regen_metadata_root, True,
-                      page=make_web_url_from_path(item, load_web_providers()))
-    record_watch_event(watch_stats_path(config.state_dir), item, "lock")
-    if not core_is_there:
-        _core_goes_to(item, state, config)
+    _lock_held(item, state, config, _favorite_it, core_is_there=core_is_there)
     return state, []
 
 
 def a_hosted_lock_holds(item: str, state: BridgeState,
                         config: BridgeConfig) -> tuple[BridgeState, list[WindowOp]]:
-    if not item:
-        return state, []
-    if is_ai_video(item):
-        record_watch_event(watch_stats_path(config.state_dir), item, "lock")
-    elif _has_a_record(item, config):
-        return a_lock_holds(item, state, config)
-    _core_goes_to(item, state, config)
+    _lock_held(item, state, config, _favorite_what_origenerator_has_not)
     return state, []
+
+
+def _lock_held(item: str, state: BridgeState, config: BridgeConfig,
+               favorite: Callable[[str, BridgeConfig], None], *,
+               core_is_there: bool = False) -> None:
+    lock_held.a_lock_holds(item, lock_held.WhereALockLeads(
+        favorite=lambda video: favorite(video, config),
+        show=lambda shown: core_is_there or _core_goes_to(shown, state, config),
+        stats_file=watch_stats_path(config.state_dir)))
+
+
+def _favorite_it(video: str, config: BridgeConfig) -> None:
+    if is_ai_video(video):
+        favorite_in_the_gallery(video, config.librarys_origenerator)
+    else:
+        mark_favorite(video, config.regen_metadata_root, True,
+                      page=make_web_url_from_path(video, load_web_providers()))
+
+
+def _favorite_what_origenerator_has_not(video: str, config: BridgeConfig) -> None:
+    if not is_ai_video(video) and _has_a_record(video, config):
+        _favorite_it(video, config)
 
 
 def _has_a_record(item: str, config: BridgeConfig) -> bool:
