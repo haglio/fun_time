@@ -8,6 +8,7 @@ def kinos_library_args(m: LaunchManifest) -> list[str]:
     args = []
     if m.media.main_funestra_library_sources:
         args += ["--kino-folders", m.media.main_funestra_library_sources]
-    if m.regen.metadata_root.strip():
-        args += ["--metadata-dir", m.regen.metadata_root.strip()]
+    metadata_folder = m.regen.metadata_folder
+    if metadata_folder is not None:
+        args += ["--metadata-dir", str(metadata_folder)]
     return args + gallery_names_args(m.runtime.origenerator_dir)
