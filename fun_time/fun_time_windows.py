@@ -91,6 +91,7 @@ class ChildPids:
 WINDOW_WORK_THREAD = "fun-time-window-work"
 _THE_WINDOW_WORK = "the window work"
 
+_WHAT_ALT_TAB_LISTS = "what alt-tab lists"
 
 class FunTimeWindows:
     def __init__(
@@ -179,12 +180,12 @@ class FunTimeWindows:
             may_bring_back=lambda hwnd: hwnd not in self._minimized_for_the_mode)
 
     def keep_out_of_alt_tab(self) -> threading.Event:
-        return self.in_turn("keep_out_of_alt_tab", lambda: keep_out_of_alt_tab(
-            self._family(MANAGED_WINDOWS), self._the_windows()))
+        return self._calls.make(_WHAT_ALT_TAB_LISTS, lambda: keep_out_of_alt_tab(
+            self._family(MANAGED_WINDOWS), self._the_windows()), what="keep_out_of_alt_tab")
 
     def let_back_into_alt_tab(self) -> threading.Event:
-        return self.in_turn("let_back_into_alt_tab", lambda: let_back_into_alt_tab(
-            self._family(MANAGED_WINDOWS), self._the_windows()))
+        return self._calls.make(_WHAT_ALT_TAB_LISTS, lambda: let_back_into_alt_tab(
+            self._family(MANAGED_WINDOWS), self._the_windows()), what="let_back_into_alt_tab")
 
     def bring_forward_with(self, foreground: int, *, core_shows: bool) -> threading.Event | None:
         names = visible_windows(core_shows=core_shows)
@@ -215,17 +216,28 @@ class FunTimeWindows:
             return None
         return self.bring_forward_with(dashboard, core_shows=core_shows)
 
-    def raised_above(self, in_front: int, *, core_shows: bool) -> int:
+    def _ours_in_the_stack(self, *, core_shows: bool) -> list[int]:
         windows = self._the_windows()
-        in_front = windows.root_of(in_front) if in_front else 0
-        ours = [hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
+        return [hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
                 if windows.is_shown(hwnd) and not windows.is_minimized(hwnd)
                 and not windows.is_on_top(hwnd)]
         if (in_front and in_front not in ours and not windows.is_on_top(in_front)
                 and in_front != self._last_used_elsewhere):
+
+    def note_in_front(self, in_front: int, *, core_shows: bool) -> None:
+        self._remember_if_elsewhere(in_front, self._ours_in_the_stack(core_shows=core_shows))
+
+    def _remember_if_elsewhere(self, in_front: int, ours: list[int]) -> None:
+        windows = self._the_windows()
+        in_front = windows.root_of(in_front) if in_front else 0
             self._last_used_elsewhere, self._it_was_above_ours = in_front, False
         used = self._last_used_elsewhere
         if used and (not windows.is_shown(used) or windows.is_minimized(used)):
+
+    def raised_above(self, in_front: int, *, core_shows: bool) -> int:
+        windows = self._the_windows()
+        ours = self._ours_in_the_stack(core_shows=core_shows)
+        self._remember_if_elsewhere(in_front, ours)
             used = self._last_used_elsewhere = 0
         if not used or not ours or self.moving():
             self._it_was_above_ours = False
@@ -233,7 +245,7 @@ class FunTimeWindows:
         highest = windows.top_to_bottom([used, *ours])[0]
         it_was_above_ours, self._it_was_above_ours = self._it_was_above_ours, highest == used
         rose_past_it = it_was_above_ours and highest != used
-        return highest if rose_past_it and in_front not in ours else 0
+        return highest if rose_past_it and windows.root_of(in_front) not in ours else 0
 
     def _minimize_for_the_mode(self, hwnd: int) -> None:
         self._minimized_for_the_mode.add(hwnd)
