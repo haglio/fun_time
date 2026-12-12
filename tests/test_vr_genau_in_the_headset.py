@@ -27,12 +27,13 @@ from funestra.testing import (
     every_thread_now_but_the_ones_that_run_for_good,
 )
 
-from fun_time.arrivals import LOOK_EVERY_S
+from fun_time.arrivals import LOOKS_APART_S
 from fun_time.gallery import Gallery
 from fun_time.media_metadata import mark_favorite
 from fun_time_vr.genau_in_the_headset import GenauInTheHeadset
 from main_funestra.genau_verbs import genau_favorites
 from main_funestra.library_flicks import LibraryFlicks
+from tests.folder_news_fakes import HandRungFolderNews
 from tests.made_up_gallery import a_row
 
 
@@ -86,12 +87,14 @@ class World:
         self.stop = threading.Event()
         self.now = 100.0
         self.notice_file = state / "notice.txt"
+        self.folder_news = HandRungFolderNews()
         self.genau = GenauInTheHeadset(
             LibraryFlicks(
                 (self.flicks_folder / "2D",), vr_folders=(self.vr_dir,),
                 metadata_root=self.metadata_root,
                 gallery=Gallery([a_row(f"gen {name}", name, favorite=1) for name in setup.gallery_favorites]),
                 clock=lambda: self.now,
+                folder_news=self.folder_news,
             ),
             settings=GenauSettings(shuffle_on_load=False),
             channels=self.channels,
@@ -248,7 +251,8 @@ class TestWhatArrivesInItsFolders:
 
         (world.vr_dir / "delta_180.mp4").write_bytes(b"flick")
         (world.flat_dir / "scene one.mp4").write_bytes(b"flick")
-        world.tick(LOOK_EVERY_S)
+        world.folder_news.ring()
+        world.tick(LOOKS_APART_S)
         world.send("NEXT")
         first = world.on_screen()
         world.send("NEXT")
