@@ -66,6 +66,7 @@ from fun_time.manifest import (
     LaunchManifest,
     write_manifest_data,
 )
+from fun_time.modes import sources_spec
 from fun_time.osr2_section import osr2_readout_path
 from fun_time.overlay_progress import (
     PROGRESS_FILENAME,
@@ -455,6 +456,17 @@ def test_the_library_names_the_sessions_message_file_to_kino(tmp_path):
     library = funestras._TheLibrary(manifest, _A_SESSION, while_reading=lambda: None)
 
     assert library.args.notice == Path(manifest.commands.main_funestra_notice_file)
+
+
+def test_kino_in_the_headset_knows_every_folder_the_desktops_kino_plays_from(tmp_path):
+    manifest = _manifest_for_a_vr_session(tmp_path)
+    folders = (tmp_path / "items" / "enhanced" / "videos", tmp_path / "items" / "originals" / "videos")
+    manifest = replace(manifest, media=replace(
+        manifest.media, main_funestra_library_sources=sources_spec(folders)))
+
+    library = funestras._TheLibrary(manifest, _A_SESSION, while_reading=lambda: None)
+
+    assert library.args.kino_folders == folders
 
 
 def test_kino_in_the_headset_reads_the_gallery_names_where_the_desktops_kino_does(tmp_path):

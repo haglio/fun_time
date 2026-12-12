@@ -26,7 +26,7 @@ class TestBuildLibrarySource:
         big = _make_video(vids / "Jane-1080p.mp4", body="a bigger body here")
         small = _make_video(vids / "Jane-540.mp4", body="sm")
 
-        source = build_library_source(vids)
+        source = build_library_source([vids])
 
         assert source.version_index[big] == source.version_index[small]
         assert source.version_index[big][0][0] == big
@@ -80,18 +80,18 @@ class TestBuildProgress:
         _make_video(vids / "a.mp4")
         seen: list[str] = []
 
-        build_library_source(vids, on_progress=seen.append)
+        build_library_source([vids], on_progress=seen.append)
 
         assert seen == [PHASE_DISCOVER]
 
     def test_a_window_closed_mid_wait_ends_the_build_before_its_walk(self, tmp_path, monkeypatch):
         walked: list[Path] = []
         monkeypatch.setattr(main_funestra.library_source, "discover_entries",
-                            lambda videos_dir, **_kwargs: walked.append(videos_dir) or [])
+                            lambda folders, **_kwargs: walked.append(folders) or [])
         monkeypatch.setattr(pygame.event, "get", lambda: [pygame.event.Event(pygame.QUIT)])
 
         with pytest.raises(LoadingCanceled):
-            build_library_source(tmp_path, on_progress=lambda _phase: stop_if_asked())
+            build_library_source([tmp_path], on_progress=lambda _phase: stop_if_asked())
 
         assert walked == []
 

@@ -38,7 +38,8 @@ from .fun_time_funestras import FunTimeFunestra
 from .funestra_settings import reports_published_in
 from .funestra_status import read_main_funestra_status
 from .gallery import the_librarys_origenerator
-from .hosted_contract import gallery_names_args, the_args_it_declares
+from .hosted_contract import the_args_it_declares
+from .kinos_library import kinos_library_args
 from .live_priority import AHEAD_OF_BACKGROUND_WORK
 from .main_list import MainList
 from .manifest import CommandFiles, LaunchManifest
@@ -483,9 +484,7 @@ def launch_main_funestra(
     if genau.orientations != BOTH:
         cmd += ["--genau-orientations", *orientation_words(genau.orientations)]
     cmd += ["--origenerator-command-file", str(commands.origenerator_cmd_file)]
-    cmd += gallery_names_args(m.runtime.origenerator_dir)
-    if m.regen.metadata_root.strip():
-        cmd += ["--metadata-dir", m.regen.metadata_root.strip()]
+    cmd += kinos_library_args(m)
     for folder in _the_vr_folders(m):
         cmd += ["--vr-folder", str(folder)]
     return _start_a_funestra(cmd, log_file=log_file,

@@ -49,10 +49,8 @@ from fun_time.event_log import event_log_path
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_status import read_genau_status
 from fun_time.gallery import the_librarys_gallery
-from fun_time.hosted_contract import (
-    gallery_names_args,
-    gallery_names_file,
-)
+from fun_time.hosted_contract import gallery_names_file
+from fun_time.kinos_library import kinos_library_args
 from fun_time.log_panel_model import ui_state_path
 from fun_time.manifest import LaunchManifest
 from fun_time.modes import source_roots
@@ -421,11 +419,8 @@ class _TheLibrary:
         argv = ["--config", str(config_path),
                 channel_flag("playlist"), commands.main_funestra_playlist_file,
                 "--state-dir", commands.state_dir,
-                channel_flag("notice"), commands.main_funestra_notice_file]
-        metadata_root = manifest.regen.metadata_folder
-        if metadata_root is not None:
-            argv += ["--metadata-dir", str(metadata_root)]
-        argv += gallery_names_args(manifest.runtime.origenerator_dir)
+                channel_flag("notice"), commands.main_funestra_notice_file,
+                *kinos_library_args(manifest)]
         self.args = build_main_funestra_parser(load_config(config_path)).parse_args(argv)
         self.source = library_source(self.args, on_progress=lambda _phase: while_reading())
         self.memory = mode_memory(self.args)

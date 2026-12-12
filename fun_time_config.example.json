@@ -38,9 +38,6 @@
     "audio_device": "Headset",
     "compositor_layers": false
   },
-  "main_player": {
-    "videos_dir": "C:/path/to/library/videos"
-  },
   "genau": {
     "beats_per_loop": 1.0,
     "bpm_smoothing": 0.14,
