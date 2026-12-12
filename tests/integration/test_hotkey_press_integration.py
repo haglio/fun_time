@@ -9,14 +9,17 @@ import time
 from pathlib import Path
 
 import pytest
+from app_support.file_channel import CommandInbox
 from app_support.win32_loader import load_dll
-from funestra.funestra_verbs import LOCK_PRESSED
+from funestra.funestra_verbs import LOCK_ON, LOCK_PRESSED
 
 from fun_time.config import load_config
+from fun_time.satellite_control import read_satellite_status
 from fun_time.voice_commands import CommandLine, parse_command_line
 from tests.ahk_script import THE_RESIDENT_ENTRYPOINT_NO_TEST_CAN_IMPORT, hotkeys_in_order
 
 from .integration_support import ended_within, seen_within, the_machines_config_path
+from .lone_satellite import a_lone_satellite, library_videos_of
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32",
@@ -53,13 +56,13 @@ def _the_scripts_window(pid: int) -> int | None:
 
 
 class _TheHotkeyScript:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(self, tmp_path: Path, *, portrait_commands: Path | None = None) -> None:
         state = tmp_path / "state"
         state.mkdir()
         self.commands = tmp_path / "dashboard_cmd.txt"
         self.log = state / "windows_bridge.log"
         self.ahk_commands = state / "ahk_cmd.txt"
-        self.portrait_commands = tmp_path / "portrait_cmd.txt"
+        self.portrait_commands = portrait_commands or tmp_path / "portrait_cmd.txt"
         manifest = tmp_path / "manifest.ini"
         manifest.write_text(
             f"[commands]\ndashboard_cmd_file={self.commands}\n\n"
@@ -147,6 +150,38 @@ def test_next_goes_straight_into_its_funestras_file_and_fun_time_hears_it_alread
     verb, _, when = hotkey_script.portrait_commands.read_text(encoding="utf-8").strip().partition(" ")
     assert (verb, float(when)) == ("NEXT", line.pressed_at)
     assert line.already_sent is True
+
+
+def test_the_lock_key_is_heard_by_a_funestra_that_reads_only_when_its_bell_rings(hotkey_script):
+    funestra = CommandInbox(hotkey_script.portrait_commands)
+    try:
+        assert funestra.take() == []
+        hotkey_script.press("Down")
+
+        [heard] = seen_within(funestra.take, seconds=10) or [""]
+        assert heard.startswith(LOCK_PRESSED)
+    finally:
+        funestra.close()
+
+
+def test_the_right_and_left_arrows_move_the_portrait_satellite_on_and_back(tmp_path):
+    satellite = a_lone_satellite()
+    with satellite.launched(library_videos_of("portrait", 4), width=800, height=600):
+        satellite.wait_until_playing()
+        satellite.send(LOCK_ON)
+        satellite.wait_for(lambda: read_satellite_status(satellite.status).locked,
+                           desc="the satellite to lock")
+        script = _TheHotkeyScript(tmp_path, portrait_commands=satellite.cmd)
+        try:
+            script.wait_until_live()
+            first = satellite.video()
+            script.press("Right")
+            second = satellite.wait_for_video(other_than=first)
+            script.press("Left")
+
+            assert satellite.wait_for_video(other_than=second) == first
+        finally:
+            script.close()
 
 
 def test_the_lock_key_lights_its_funestras_lock_and_still_asks_fun_time_to_lock(hotkey_script):

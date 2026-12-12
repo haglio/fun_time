@@ -400,21 +400,26 @@ QueueCommand(cmd) {
     stamp := " #" . pressed
     if STRAIGHT_TO_ITS_FUNESTRA.Has(cmd) {
         straight := STRAIGHT_TO_ITS_FUNESTRA[cmd]
-        if AppendWithRetry(straight[2] . " " . pressed . "`n", straight[1], 320, 5, "append-only")
+        if AppendCommand(straight[2] . " " . pressed, straight[1], "append-only")
             stamp := " !" . pressed
         else
             Log("Could not reach its Funestra, so Fun Time passes it on: " . cmd)
     }
     if LIGHTS_ITS_LOCK.Has(cmd)
-        AppendWithRetry("LOCK_PRESSED " . pressed . "`n", LIGHTS_ITS_LOCK[cmd], 320, 5, "append-only")
+        AppendCommand("LOCK_PRESSED " . pressed, LIGHTS_ITS_LOCK[cmd], "append-only")
     ; The Python dispatch loop drains this file by renaming it (~20 Hz). A held
     ; key appends fast enough to overlap that rename, and Windows then refuses
     ; the open with "(32) ... being used by another process". Wait it out, about
     ; five seconds at most, so a collision on a starved machine costs no keypress.
-    if !AppendWithRetry(cmd . stamp . "`n", DASHBOARD_CMD_FILE)
+    if !AppendCommand(cmd . stamp, DASHBOARD_CMD_FILE)
         Log("QueueCommand dropped (file busy): " . cmd)
-    else
-        RingTheCommandBell()
+}
+
+AppendCommand(line, path, access := "exclusive") {
+    if !AppendWithRetry(line . "`n", path, 320, 5, access)
+        return false
+    RingTheBellOf(path)
+    return true
 }
 
 BellNameOf(path, listener := 0) {
@@ -422,10 +427,10 @@ BellNameOf(path, listener := 0) {
     return listener = 0 ? name : name . "_" . listener
 }
 
-RingTheCommandBell() {
-    global DASHBOARD_CMD_FILE, LISTENERS_PER_PATH
+RingTheBellOf(path) {
+    global LISTENERS_PER_PATH
     loop LISTENERS_PER_PATH {
-        bell := DllCall("OpenEventW", "UInt", 0x0002, "Int", 0, "Str", BellNameOf(DASHBOARD_CMD_FILE, A_Index - 1), "Ptr")
+        bell := DllCall("OpenEventW", "UInt", 0x0002, "Int", 0, "Str", BellNameOf(path, A_Index - 1), "Ptr")
         if (bell) {
             DllCall("SetEvent", "Ptr", bell)
             DllCall("CloseHandle", "Ptr", bell)
