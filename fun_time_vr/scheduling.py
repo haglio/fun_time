@@ -7,10 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from app_support.win32_loader import get_last_error, load_dll
-from funestra.funestra_priority import (
-    D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME,
-    ahead_on_the_processor,
-)
+from funestra.funestra_priority import ahead_on_the_processor
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +53,6 @@ def _scheduled_as_a_game(avrt, last_error) -> Iterator[None]:
 @contextmanager
 def ahead_of_background_work(*, avrt=_avrt, gdi32=_gdi32, kernel32=None,
                              last_error=get_last_error) -> Iterator[None]:
-    with (ahead_on_the_processor(kernel32, last_error, gdi32=gdi32(),
-                                 graphics_card_class=D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME),
+    with (ahead_on_the_processor(kernel32, last_error, gdi32=gdi32()),
           scheduled_as_a_game(avrt=avrt, last_error=last_error)):
         yield
