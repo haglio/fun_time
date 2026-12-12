@@ -1,18 +1,20 @@
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from app_support import library_layout, library_trash
+from app_support.folder_news import FolderNews
 from funestra.flick_folder import move_to_trash, scan_flicks, trash_folder_for
 from funestra.genau import NarrowSaying, Opening
 from funestra.inclusion_pair import BOTH, Included
 from shared_ui.orientation import PORTRAIT
 
 from fun_time import vr_videos
-from fun_time.arrivals import LOOK_EVERY_S, Arrivals
+from fun_time.arrivals import LOOKS_APART_S, Arrivals, Listening
 from fun_time.gallery import Gallery, GalleryFlips
 from fun_time.main_list import has_an_enhanced_version
 from fun_time.media_metadata import RecordsRead, recorded_orientation
@@ -73,6 +75,7 @@ class LibraryFlicks:
         gallery_names: GalleryNames = NO_GALLERY_NAMES,
         origenerator_commands: Path | None = None,
         clock: Callable[[], float] = time.monotonic,
+        folder_news: Callable[..., Listening] = FolderNews,
     ) -> None:
         self._vr_folders = tuple(Path(folder) for folder in vr_folders)
         self._folders = (*self._vr_folders, *(Path(folder) for folder in folders))
@@ -83,7 +86,10 @@ class LibraryFlicks:
         self._gallery = Gallery([]) if gallery is None else gallery
         self._gallery_names = gallery_names
         self._clock = clock
-        self._next_look: float | None = None
+        self._folder_news = folder_news
+        self._listening: Listening | None = None
+        self._changed = threading.Event()
+        self._next_look = clock()
         self._arrivals = Arrivals(lambda: videos_in(self._folders))
         self.metadata_root = metadata_root
         self.flips = GalleryFlips(self._gallery)
@@ -104,17 +110,28 @@ class LibraryFlicks:
         return self._gallery_names.of(flick) or flick.stem
 
     def up_next(self, *, recent: bool, showing: bool) -> list[Path]:
-        now = self._clock()
-        if self._next_look is not None and now < self._next_look:
-            return []
-        self._next_look = now + LOOK_EVERY_S
         if recent:
-            self._arrivals.look()
-        else:
-            self._arrivals.forget()
+            self._look_if_the_folders_changed()
+        elif self._listening is not None:
+            self._stop_listening()
         lineup = _UpNext(recent, showing, self._arriving_kept)
         self._arrivals.hand_to(lineup)
         return lineup.picked
+
+    def _look_if_the_folders_changed(self) -> None:
+        if self._listening is None:
+            self._listening = self._folder_news(self._folders, on_change=self._changed.set)
+            self._changed.set()
+        now = self._clock()
+        if self._changed.is_set() and now >= self._next_look:
+            self._changed.clear()
+            self._next_look = now + LOOKS_APART_S
+            self._arrivals.look()
+
+    def _stop_listening(self) -> None:
+        self._listening.close()
+        self._listening = None
+        self._arrivals.forget()
 
     def apply_command(self, command: str, narrow: NarrowSaying) -> bool:
         return answer_genaus_verb(command, self, narrow)
