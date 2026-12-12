@@ -122,15 +122,13 @@ class TestHearingTheLibrary:
 
         config = make_config(tmp_path, main_sources=str(library))
         arrivals = LatestArrivals(config, list_library=listed, looks_apart_s=0)
-        looking = threading.Thread(target=arrivals.looks.keep_looking, daemon=True)
-        looking.start()
+        arrivals.looks.start("a test's looks")
         try:
             looked.acquire()
             newcomer = _video(library, "feature two.mp4")
             looked.acquire()
         finally:
             arrivals.looks.stop()
-            looking.join()
         arrivals.deliver(MAIN_LATEST)
 
         assert _queued(config.main_funestra.cmd_file) == [_next(newcomer)]
@@ -142,15 +140,13 @@ class TestHearingTheLibrary:
         arrivals = LatestArrivals(make_config(tmp_path, main_sources=str(library)),
                                   list_library=lambda: looked.release() or [], looks_apart_s=0)
         arrivals.deliver(BridgeState())
-        looking = threading.Thread(target=arrivals.looks.keep_looking, daemon=True)
-        looking.start()
+        arrivals.looks.start("a test's looks")
         try:
             arrivals.deliver(MAIN_LATEST)
 
             looked.acquire()
         finally:
             arrivals.looks.stop()
-            looking.join()
 
 
 class TestWithLatestOff:

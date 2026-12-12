@@ -7,7 +7,6 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from app_support.bell import Bell, ListeningBell
-from app_support.threading_utils import start_daemon_thread
 
 from .arrivals import LooksWhenTold
 from .bridge_records import BridgeConfig
@@ -136,7 +135,7 @@ class DispatchLoopRunner:
         self._typing.start()
         self._together.start()
         for name, looks in self._looks.items():
-            start_daemon_thread(target=looks.keep_looking, name=name)
+            looks.start(name)
         bell = self._bell = self._bell or ListeningBell(self._dashboard_cmd)
         between_ticks = self._dashboard_commands
         config = self.answering.config

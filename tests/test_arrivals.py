@@ -118,14 +118,14 @@ class TestWhatArrives:
 class _News:
     def __init__(self):
         self.tell = None
-        self.closed = False
+        self.closed = threading.Event()
 
     def listen(self, tell):
         self.tell = tell
         return self
 
     def close(self):
-        self.closed = True
+        self.closed.set()
 
 
 class TestLookingWhenTold:
@@ -141,26 +141,25 @@ class TestLookingWhenTold:
 
         looking = LooksWhenTold(look, news.listen, apart_s=0)
 
-        looking.keep_looking()
+        looking.start("a test's looks")
+        news.closed.wait()
 
         assert len(looks) == 3
-        assert news.closed
 
     def test_with_nothing_told_it_never_looks_again(self):
         news, looked = _News(), threading.Event()
         looks = []
         looking = LooksWhenTold(lambda: (looks.append(1), looked.set()), news.listen, apart_s=0)
-        thread = threading.Thread(target=looking.keep_looking, daemon=True)
 
-        thread.start()
+        looking.start("a test's looks")
         looked.wait()
         looking.stop()
-        thread.join()
+        news.closed.wait()
 
         assert looks == [1]
 
     def test_a_look_that_fails_is_logged_and_made_again_without_being_told(self, caplog):
-        looks = []
+        news, looks = _News(), []
 
         def look() -> None:
             looks.append(1)
@@ -168,12 +167,22 @@ class TestLookingWhenTold:
                 raise RuntimeError("a listing that broke")
             looking.stop()
 
-        looking = LooksWhenTold(look, _News().listen, apart_s=0)
+        looking = LooksWhenTold(look, news.listen, apart_s=0)
 
-        looking.keep_looking()
+        looking.start("a test's looks")
+        news.closed.wait()
 
         assert len(looks) == 2
         assert "a listing that broke" in caplog.text
+
+    def test_stopped_before_it_starts_it_never_looks(self):
+        news, looks = _News(), []
+        looking = LooksWhenTold(lambda: looks.append(1), news.listen, apart_s=0)
+
+        looking.stop()
+        looking.start("a test's looks")
+
+        assert (news.tell, looks) == (None, [])
 
 
 class TestADriveThatListsTooLittle:
