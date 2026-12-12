@@ -35,6 +35,7 @@ from voice_core.commands import Recognition
 from voice_core.listening import Heard
 
 from fun_time import command_answering, load_config
+from fun_time.arrivals import LooksWhenTold
 from fun_time.bridge_records import BridgeConfig, Op, WindowOp
 from fun_time.calls_in_turn import AtOnce, CallsInTurn
 from fun_time.command_value import parse_command
@@ -1402,10 +1403,10 @@ class TestWhatArrivesInTheLibrary:
         runner = make_runner(tmp_path)
         runner.stop()
 
-        with patch("fun_time.windows_bridge_dispatch_loop.start_daemon_thread") as start:
+        with patch.object(runner.latest_arrivals.looks, "start") as start:
             runner.run()
 
-        assert start.call_args.kwargs["target"] == runner.latest_arrivals.looks.keep_looking
+        assert start.call_args.args == ("latest-arrivals",)
 
     def test_the_gallery_a_lock_reads_is_kept_from_a_thread_of_its_own_so_a_lock_never_waits_on_it(
             self, tmp_path):
@@ -1413,21 +1414,30 @@ class TestWhatArrivesInTheLibrary:
             tmp_path, kept_gallery=GalleryKeptOffTheLoop(None)))
         runner.stop()
 
-        with patch("fun_time.windows_bridge_dispatch_loop.start_daemon_thread") as start:
+        with patch.object(LooksWhenTold, "start") as start:
             runner.run()
 
-        assert [thread.kwargs["name"] for thread in start.call_args_list] == [
-            "latest-arrivals", "kept-gallery"]
+        assert [started.args for started in start.call_args_list] == [
+            ("latest-arrivals",), ("kept-gallery",)]
 
     def test_the_threads_that_look_end_when_the_loop_is_stopped(self, tmp_path):
-        runner = make_runner(tmp_path, config=make_config(
-            tmp_path, kept_gallery=GalleryKeptOffTheLoop(None)))
-        with patch("fun_time.windows_bridge_dispatch_loop.start_daemon_thread") as start:
-            runner.stop()
-            runner.run()
+        looking = []
 
-        for thread in start.call_args_list:
-            thread.kwargs["target"]()
+        class StopsTheLoop:
+            def tick(self, now, answering):
+                looking.extend(thread for thread in threading.enumerate()
+                               if thread.name in {"latest-arrivals", "kept-gallery"})
+                runner.stop()
+
+        runner = make_runner(tmp_path, config=make_config(
+            tmp_path, kept_gallery=GalleryKeptOffTheLoop(None)),
+            followers=lambda parts: (StopsTheLoop(),))
+
+        runner.run()
+
+        assert len(looking) >= 2
+        for thread in looking:
+            thread.join()
 
     def test_each_tick_hands_what_arrived_to_the_funestras_as_they_stand(self, tmp_path):
         runner = make_runner(tmp_path)

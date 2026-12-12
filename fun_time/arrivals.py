@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
+from app_support.bell import NewsListener
 from funestra.folder_listings import FolderListings
 from funestra.video_groups import normalize_path_key
 
@@ -22,33 +23,37 @@ class LooksWhenTold:
     def __init__(self, look: Callable[[], None], listen: Callable[[Callable[[], None]], Listening], *,
                  apart_s: float = LOOKS_APART_S) -> None:
         self._look, self._listen, self._apart_s = look, listen, apart_s
-        self._told, self._stopping = threading.Event(), threading.Event()
+        self._stopping = threading.Event()
+        self._news: NewsListener | None = None
+        self._listening: Listening | None = None
+
+    def start(self, name: str) -> None:
+        if not self._stopping.is_set():
+            self._news = NewsListener(self._hear, name=name)
+            self._news.ring()
 
     def tell(self) -> None:
-        self._told.set()
+        if self._news is not None:
+            self._news.ring()
 
     def stop(self) -> None:
         self._stopping.set()
-        self._told.set()
+        self.tell()
 
-    def keep_looking(self) -> None:
-        listening = self._listen(self.tell)
+    def _hear(self) -> None:
         try:
-            while not self._stopping.is_set():
-                self._told.clear()
-                self._look_once()
-                if self._stopping.wait(self._apart_s):
-                    return
-                self._told.wait()
-        finally:
-            listening.close()
-
-    def _look_once(self) -> None:
-        try:
-            self._look()
+            if self._listening is None:
+                self._listening = self._listen(self.tell)
+            if not self._stopping.is_set():
+                self._look()
         except Exception:
-            logger.exception("Could not look for what has arrived in the library")
             self.tell()
+            raise
+        finally:
+            if self._stopping.wait(self._apart_s):
+                self._news.close()
+                if self._listening is not None:
+                    self._listening.close()
 
 
 class Lineup(Protocol):
