@@ -136,7 +136,7 @@ class TestStartupPhase:
     def test_the_keys_that_drive_a_session_are_held_until_there_is_one(self):
         body = function_source("QueueCommand")
         held = body.index("if (StartupPhase)")
-        assert held < body.index("AppendWithRetry"), (
+        assert held < body.index("AppendCommand"), (
             "QueueCommand writes before it checks the startup hold"
         )
 

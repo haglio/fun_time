@@ -67,11 +67,13 @@ def test_a_loop_told_to_stop_waits_no_longer():
 
 def test_the_hotkey_script_rings_the_bell_by_the_same_name_after_each_command_it_writes():
     queued = function_source("QueueCommand")
-    rings = function_source("RingTheCommandBell")
+    appends = function_source("AppendCommand")
+    rings = function_source("RingTheBellOf")
     names = function_source("BellNameOf")
 
-    assert queued.rstrip("}").rstrip().endswith("RingTheCommandBell()")
-    assert "BellNameOf(DASHBOARD_CMD_FILE, A_Index - 1)" in rings
+    assert "AppendWithRetry" not in queued
+    assert appends.index("AppendWithRetry") < appends.index("RingTheBellOf(path)")
+    assert "BellNameOf(path, A_Index - 1)" in rings
     assert "loop LISTENERS_PER_PATH" in rings
     assert f"LISTENERS_PER_PATH := {LISTENERS_PER_PATH}" in script_text()
     assert r'"Local\Haglio_" . RegExReplace(StrLower(path), "[^a-z0-9]", "_")' in names
