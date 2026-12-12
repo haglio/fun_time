@@ -26,6 +26,7 @@ from fun_time.windows_bridge_sequencer import (
 from .above_the_loading_screen import AboveTheLoadingScreen
 from .hidden_desktop import CREATE_SUSPENDED
 from .integration_support import (
+    WITH_THE_DASHBOARD,
     FunTimeIntegrationSession,
     await_window,
     build_integration_config,
@@ -64,8 +65,6 @@ WS_EX_TOPMOST = 0x00000008
 WM_QUIT = 0x0012
 THREAD_SUSPEND_RESUME = 0x0002
 
-_THE_DASHBOARD_AND_ITS_MESSAGE_OVERLAY_TOPMOST_TOO = {"FUN_TIME_DISABLE_DASHBOARD": "0"}
-
 
 def test_nothing_stays_over_the_loading_screen_long_enough_to_be_seen():
     temp_root = build_integration_temp_root()
@@ -76,7 +75,7 @@ def test_nothing_stays_over_the_loading_screen_long_enough_to_be_seen():
     try:
         session.start(wait_seconds=180.0, env_overrides={
             "FUN_TIME_INTEGRATION_OVERLAYS": "1",
-            **_THE_DASHBOARD_AND_ITS_MESSAGE_OVERLAY_TOPMOST_TOO,
+            **WITH_THE_DASHBOARD,
         })
         joined_within(watcher, 60.0)
 
