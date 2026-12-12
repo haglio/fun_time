@@ -102,6 +102,3 @@ class ForegroundPicks:
         while self._picked:
             picked.append(self._picked.popleft())
         return picked
-
-    def now_in_front(self) -> int:
-        return int(_user32.GetForegroundWindow() or 0)
