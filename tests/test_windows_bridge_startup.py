@@ -1055,7 +1055,7 @@ def test_launch_main_funestra_forwards_metadata_dir_when_given(tmp_path: Path):
 
     command = popen.call_args.args[0]
     assert "--metadata-dir" in command
-    assert command[command.index("--metadata-dir") + 1] == "C:/videos/metadata"
+    assert Path(command[command.index("--metadata-dir") + 1]) == Path("C:/videos/metadata")
 
 
 def test_launch_main_funestra_omits_metadata_dir_when_absent(tmp_path: Path):
