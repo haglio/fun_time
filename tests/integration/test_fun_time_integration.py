@@ -422,8 +422,7 @@ def test_fun_time_the_satellites_take_the_main_funestras_playback_speed(
 
 
 NUDGE_SLACK_MS = 1_000
-NUDGE_HEADROOM_MS = SEEK_STEP_MS + 2_000
-LONG_ENOUGH_TO_NUDGE_MS = 25_000
+_LONG_ENOUGH_TO_NUDGE_EACH_WAY_S = 60
 
 
 def _loaded_and_playing(status: MainFunestraStatus) -> bool:
@@ -452,21 +451,9 @@ def _main_funestra_held_still(session: FunTimeIntegrationSession):
                            description="the Main Funestra's paused flag to be lifted")
 
 
-def _a_different_video_loaded(status: MainFunestraStatus, than: str) -> bool:
-    return status.video not in ("", than) and status.duration_ms > 0
-
-
-def _step_to_a_video_long_enough_to_nudge(session: FunTimeIntegrationSession) -> int:
-    for _ in range(12):
-        shown = session.read_main_funestra_status()
-        if shown.duration_ms >= LONG_ENOUGH_TO_NUDGE_MS:
-            return shown.duration_ms
-        session.write_dashboard_command("main_next")
-        session.wait_until(
-            lambda than=shown.video: _a_different_video_loaded(session.read_main_funestra_status(), than),
-            description="the Main Funestra to load the next video",
-        )
-    raise AssertionError(f"no sampled video runs {LONG_ENOUGH_TO_NUDGE_MS} ms, to nudge each way")
+def _clip_removed_with_its_session(session: FunTimeIntegrationSession, name: str, *,
+                                   size: str, seconds: float) -> Path:
+    return video_of_a_test_pattern(session.config.config_path.parent / name, size=size, seconds=seconds)
 
 
 def _nudge(session: FunTimeIntegrationSession, command: str, *, by_ms: int) -> None:
@@ -480,15 +467,25 @@ def _nudge(session: FunTimeIntegrationSession, command: str, *, by_ms: int) -> N
     )
 
 
-def test_fun_time_main_funestra_nudge_seeks_playback(shared_integration_session: FunTimeIntegrationSession):
+def test_fun_time_main_funestra_nudge_seeks_playback(
+    shared_integration_session: FunTimeIntegrationSession,
+):
     s = shared_integration_session
+    video = _clip_removed_with_its_session(s, "one minute.mp4", size="640x360",
+                                           seconds=_LONG_ENOUGH_TO_NUDGE_EACH_WAY_S)
     _main_funestra_playing_in_kino_mode(s)
-    with _main_funestra_held_still(s):
-        duration = _step_to_a_video_long_enough_to_nudge(s)
-        while s.read_main_funestra_status().position_ms > duration - NUDGE_HEADROOM_MS:
+    append_command(s.config.main_funestra.cmd_file, play_file(PlaylistItem(video)))
+    try:
+        s.wait_until(
+            lambda: _loaded_and_playing(s.read_main_funestra_status())
+            and Path(s.read_main_funestra_status().video).resolve() == video.resolve(),
+            description="the Main Funestra to be playing the test clip",
+        )
+        with _main_funestra_held_still(s):
+            _nudge(s, "main_nudge_next", by_ms=SEEK_STEP_MS)
             _nudge(s, "main_nudge_prev", by_ms=-SEEK_STEP_MS)
-        _nudge(s, "main_nudge_next", by_ms=SEEK_STEP_MS)
-        _nudge(s, "main_nudge_prev", by_ms=-SEEK_STEP_MS)
+    finally:
+        append_command(s.config.main_funestra.cmd_file, RELOAD_PLAYLIST)
 
 
 def _flashed_since(session: FunTimeIntegrationSession, count: int) -> list[tuple[str, str]]:
@@ -524,12 +521,12 @@ _LONGER_THAN_THE_STEP_IT_REFUSES_TWICE_S = 20
 
 
 def test_fun_time_a_spoken_step_back_too_early_stays_put_and_a_step_with_room_reaches_the_app(
-    shared_integration_session: FunTimeIntegrationSession, tmp_path: Path,
+    shared_integration_session: FunTimeIntegrationSession,
 ):
     s = shared_integration_session
     portrait = s.config.satellite(FunTimeFunestra.PORTRAIT)
-    video = video_of_a_test_pattern(tmp_path / "twenty seconds.mp4", size="360x640",
-                                    seconds=_LONGER_THAN_THE_STEP_IT_REFUSES_TWICE_S)
+    video = _clip_removed_with_its_session(s, "twenty seconds.mp4", size="360x640",
+                                           seconds=_LONGER_THAN_THE_STEP_IT_REFUSES_TWICE_S)
     s.write_dashboard_command("play")
     append_command(portrait.cmd_file, play_file(PlaylistItem(video)))
     try:
