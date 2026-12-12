@@ -2945,8 +2945,7 @@ def test_genaus_trash_on_an_ai_favorite_is_no_longer_a_favorite_in_the_gallery(t
     _show_on_genau(config, flick, locked=True)
     favorites = Gallery([a_row("gen one", flick.name, favorite=1)])
 
-    config.kept_gallery = GalleryKeptOffTheLoop(None, read=lambda _path: favorites,
-                                                changed_at=lambda _path: 1.0)
+    config.kept_gallery = GalleryKeptOffTheLoop(None, read=lambda _path: favorites)
 
     with patch("fun_time.lock.unfavorite_in_the_gallery") as unfavorite:
         dispatch_command("genau_trash_flick", _make_state(main_mode=MainMode.GENAU), config)

@@ -13,6 +13,7 @@ from app_support import (
     kino_folder,
     siblings,
 )
+from app_support.bell import ListeningBell
 from app_support.gallery_records import FLIPPED, GENAU_SECTION, RECORD_COLUMNS, GalleryReading
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
@@ -106,18 +107,6 @@ class Gallery:
         return {} if row is None else self._reading.record_of(row, where=PurePath(video))
 
 
-def _last_written(db_path: Path | None) -> tuple[float, ...]:
-    if db_path is None:
-        return ()
-    stamps = []
-    for path in (db_path, db_path.with_name(db_path.name + "-wal")):
-        try:
-            stamps.append(path.stat().st_mtime)
-        except OSError:
-            stamps.append(0.0)
-    return tuple(stamps)
-
-
 _SET_WHEN_A_ROW_IS_MADE = frozenset({"positive_prompt", "negative_prompt", "params_json"})
 
 
@@ -146,15 +135,15 @@ def what_fun_time_reads(db_path: Path | None) -> tuple | None:
 class GalleryKeptOffTheLoop:
     def __init__(self, db_path: Path | None, *,
                  read: Callable[[Path | None], Gallery] = Gallery.read,
-                 changed_at: Callable[[Path | None], object] = _last_written,
                  what_it_reads: Callable[[Path | None], object] = what_fun_time_reads) -> None:
         self._db_path = db_path
         self._read = read
-        self._changed_at = changed_at
         self._what_it_reads = what_it_reads
         self._kept: Gallery | None = None
-        self._read_as_of: object = None
         self._read_what: object = None
+
+    def listen(self, tell: Callable[[], None]) -> ListeningBell:
+        return ListeningBell(str(self._db_path), on_ring=tell)
 
     def latest(self) -> Gallery:
         kept = self._kept
@@ -164,11 +153,7 @@ class GalleryKeptOffTheLoop:
         return kept
 
     def look(self) -> None:
-        as_of = self._changed_at(self._db_path)
-        if self._kept is not None and as_of == self._read_as_of:
-            return
         what = self._what_it_reads(self._db_path)
-        self._read_as_of = as_of
         if self._kept is not None and what is not None and what == self._read_what:
             return
         self._kept = self._read(self._db_path)

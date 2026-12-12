@@ -9,7 +9,7 @@ from pathlib import Path
 from app_support.bell import Bell, ListeningBell
 from app_support.threading_utils import start_daemon_thread
 
-from .arrivals import keep_looking
+from .arrivals import LooksWhenTold
 from .bridge_records import BridgeConfig
 from .command_answering import CommandAnswering
 from .command_bell import wait_out_the_tick
@@ -93,6 +93,9 @@ class DispatchLoopRunner:
             dashboard_commands=self._dashboard_commands, together=self._together)))
         self._clock = clock
         self._stop = threading.Event()
+        self._looks = {"latest-arrivals": self.latest_arrivals.looks}
+        if (kept := config.kept_gallery) is not None:
+            self._looks["kept-gallery"] = LooksWhenTold(kept.look, kept.listen)
         self._dashboard_cmd = files.dashboard_cmd
         self._bell = bell
 
@@ -132,12 +135,8 @@ class DispatchLoopRunner:
         self.window_work.log_topmost_state("startup", self.answering.state)
         self._typing.start()
         self._together.start()
-        start_daemon_thread(target=keep_looking, args=(self.latest_arrivals.look, self._stop),
-                            name="latest-arrivals")
-        kept_gallery = self.answering.config.kept_gallery
-        if kept_gallery is not None:
-            start_daemon_thread(target=keep_looking, args=(kept_gallery.look, self._stop),
-                                name="kept-gallery")
+        for name, looks in self._looks.items():
+            start_daemon_thread(target=looks.keep_looking, name=name)
         bell = self._bell = self._bell or ListeningBell(self._dashboard_cmd)
         between_ticks = self._dashboard_commands
         config = self.answering.config
@@ -180,6 +179,8 @@ class DispatchLoopRunner:
 
     def stop(self) -> None:
         self._stop.set()
+        for looks in self._looks.values():
+            looks.stop()
         if self._bell is not None:
             self._bell.ring_here()
 

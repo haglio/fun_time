@@ -424,8 +424,7 @@ class TestHudPublishing:
     def test_the_main_huds_star_on_many_ai_videos_reads_the_gallery_once(self, tmp_path):
         reads = []
         kept = GalleryKeptOffTheLoop(
-            None, read=lambda _path: reads.append(1) or Gallery([a_row("gen-1", "video 2.mp4", favorite=1)]),
-            changed_at=lambda _path: 1.0)
+            None, read=lambda _path: reads.append(1) or Gallery([a_row("gen-1", "video 2.mp4", favorite=1)]))
         feed = make_feed(tmp_path, config=make_config(tmp_path, kept_gallery=kept))
 
         favorites = []
