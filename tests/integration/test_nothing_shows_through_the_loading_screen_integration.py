@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+from app_support import processes
 
 from fun_time import raising_the_loading_screen, transition_screen
 from fun_time.loading_reveal import LoadingReveal
@@ -23,6 +24,7 @@ from fun_time.windows_bridge_sequencer import (
 )
 
 from .above_the_loading_screen import AboveTheLoadingScreen
+from .hidden_desktop import CREATE_SUSPENDED
 from .integration_support import (
     FunTimeIntegrationSession,
     await_window,
@@ -214,15 +216,21 @@ def test_the_panel_revealed_under_a_loading_screen_too_busy_to_answer_never_show
 
 
 class _Launches:
-    def __init__(self, popen) -> None:
+    def __init__(self, popen, *, loading_screen_starts_held: bool) -> None:
         self._popen = popen
+        self._starts_held = loading_screen_starts_held
         self.loading_screen: subprocess.Popen | None = None
 
     def __call__(self, args, **kwargs):
-        process = self._popen(args, **kwargs)
-        if "fun_time.loading_screen" in args:
-            self.loading_screen = process
-        return process
+        if "fun_time.loading_screen" not in args:
+            return self._popen(args, **kwargs)
+        if self._starts_held:
+            kwargs["creationflags"] = kwargs.get("creationflags", 0) | CREATE_SUSPENDED
+        self.loading_screen = self._popen(args, **kwargs)
+        return self.loading_screen
+
+    def let_the_loading_screen_go_on(self) -> None:
+        processes.resume(self.loading_screen.pid)
 
 
 class _TheWayBack(threading.Thread):
@@ -251,10 +259,11 @@ def _every_loading_screen_counts_as_late(monkeypatch) -> None:
     monkeypatch.setattr(raising_the_loading_screen, "WINDOW_WAIT_S", 0.0)
 
 
-def _the_way_back(state_dir: Path, monkeypatch, *, waiting_s: float) -> _TheWayBack:
+def _the_way_back(state_dir: Path, monkeypatch, *, waiting_s: float,
+                  loading_screen_starts_held: bool = False) -> _TheWayBack:
     _every_loading_screen_counts_as_late(monkeypatch)
     monkeypatch.setattr(raising_the_loading_screen, "WINDOW_WAIT_UNDER_A_CROSSING_S", waiting_s)
-    launches = _Launches(subprocess.Popen)
+    launches = _Launches(subprocess.Popen, loading_screen_starts_held=loading_screen_starts_held)
     monkeypatch.setattr(subprocess, "Popen", launches)
     siblings = this_checkouts_siblings()
     crossing = launch_transition_screen(state_dir, DESKTOP, sibling_checkouts=siblings)
@@ -269,6 +278,9 @@ def _the_way_back(state_dir: Path, monkeypatch, *, waiting_s: float) -> _TheWayB
         try:
             assert ended_within(crossing, 30.0), (
                 '"Returning to Fun Time..." never handed over to the loading screen')
+            if loading_screen_starts_held:
+                seen_within(lambda: watcher.bare_samples, seconds=5.0, every_s=0.005)
+                launches.let_the_loading_screen_go_on()
             assert seen_within(lambda: watcher.loading_screen_seen, seconds=60.0), (
                 "the loading screen never came up")
         finally:
@@ -294,7 +306,7 @@ def test_the_way_back_from_vr_never_shows_the_desktop_before_a_late_loading_scre
 
 @pytest.mark.real_startup_waits
 def test_a_way_back_that_stops_waiting_first_shows_the_desktop(tmp_path, monkeypatch):
-    watcher = _the_way_back(tmp_path, monkeypatch, waiting_s=0.0)
+    watcher = _the_way_back(tmp_path, monkeypatch, waiting_s=0.0, loading_screen_starts_held=True)
 
     assert watcher.bare_samples > 0, (
         '"Returning to Fun Time..." went before the loading screen was up, and no '
