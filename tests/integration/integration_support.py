@@ -195,6 +195,7 @@ def _kill_leftover_hosted_apps(window_pids) -> None:
 
 QUIT_BUDGET_S = 60.0
 START_BUDGET_S = 120.0
+WITH_THE_DASHBOARD = {"FUN_TIME_DISABLE_DASHBOARD": "0"}
 
 STARTUP_FINISHED = "Session up; startup hold released"
 STARTUP_STOPPED = "Fun Time stopped starting up"

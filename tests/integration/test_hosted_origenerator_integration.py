@@ -17,6 +17,7 @@ from shared_ui.preview import Preview, window_title
 from fun_time.event_log import event_log_path
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.fun_time_windows import find_origenerators_window
+from fun_time.preview_marker import APP_TITLE
 from fun_time.satellite_control import read_satellite_status
 from fun_time.shared_state import (
     read_shared_state,
@@ -24,7 +25,6 @@ from fun_time.shared_state import (
 )
 from fun_time.win32 import (
     describe_windows,
-    find_window_by_pid,
     find_window_by_title,
     is_window_minimized,
     is_window_topmost,
@@ -48,6 +48,7 @@ from .integration_support import (
     COMMAND_BUDGET_S,
     QUIT_BUDGET_S,
     START_BUDGET_S,
+    WITH_THE_DASHBOARD,
     FunTimeIntegrationSession,
     await_window,
     build_integration_config,
@@ -329,7 +330,7 @@ root.mainloop()
 def _the_dashboard_raised_over_another_program_brings_the_funestras(session) -> None:
     windows = Win32Windows()
     pids = session.read_child_pids()
-    dashboard = find_window_by_pid(pids["dashboard_pid"])
+    dashboard = find_window_by_title(APP_TITLE, exact=True, opened_by=pids["dashboard_pid"])
     funestras = [find_window_by_title(title, exact=True) for title in ("Main Funestra", *_FUNESTRA_TITLES)]
     assert all((dashboard, *funestras))
     session.write_dashboard_command("omnipause_toggle")
@@ -361,7 +362,7 @@ def test_core_stays_out_of_its_place_until_it_is_ready_and_the_rest_come_forward
 
     session = FunTimeIntegrationSession(config_path)
     try:
-        session.start(wait_seconds=_A_START_THAT_WAITS_FOR_THE_APP_S)
+        session.start(wait_seconds=_A_START_THAT_WAITS_FOR_THE_APP_S, env_overrides=WITH_THE_DASHBOARD)
         _wait_for_the_slideshows(session)
         hwnd = find_origenerators_window(session.read_child_pids().get("origenerator_pid", 0))
         state_file = shared_state_path(session.config.paths.state_dir)

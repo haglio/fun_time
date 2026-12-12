@@ -11,6 +11,7 @@ from fun_time.loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
 from fun_time.win32 import find_window_by_title
 
 from .integration_support import (
+    WITH_THE_DASHBOARD,
     FunTimeIntegrationSession,
     build_integration_config,
     build_integration_temp_root,
@@ -68,9 +69,6 @@ def _watching_while_start_blocks_past_the_reveal() -> _AtTheReveal:
     return watcher
 
 
-_WITH_THE_DASHBOARD = {"FUN_TIME_DISABLE_DASHBOARD": "0"}
-
-
 def test_the_app_is_finished_when_the_loading_screen_lifts():
     temp_root = build_integration_temp_root()
     config_path = build_integration_config(temp_root)
@@ -79,7 +77,7 @@ def test_the_app_is_finished_when_the_loading_screen_lifts():
     try:
         session.start(wait_seconds=180.0, env_overrides={
             "FUN_TIME_INTEGRATION_OVERLAYS": "1",
-            **_WITH_THE_DASHBOARD,
+            **WITH_THE_DASHBOARD,
         })
         joined_within(watcher, 60.0)
 
