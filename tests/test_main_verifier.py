@@ -202,13 +202,54 @@ def test_a_failure_that_passes_when_rerun_is_recorded_as_flaky_and_main_still_mo
     assert bench.taken_back == []
 
 
-def test_a_run_that_fails_without_naming_a_test_waits_for_main_to_move_and_is_recorded(tmp_path):
+def a_broken_ledger(tmp_path, runs):
+    at = [0.0]
+    ledger = main_verifier.Ledger(tmp_path / "main_verifier.json", clock=lambda: at[0])
+    for _ in range(runs):
+        ledger.broke("c3")
+    return ledger, at
+
+
+def test_a_broken_run_is_tried_again_on_the_same_commit_once_an_hour_has_passed(tmp_path):
+    ledger, at = a_broken_ledger(tmp_path, runs=1)
+
+    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S - 1
+    assert main_verifier.next_step(ledger, "c3") == "wait"
+    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S
+    assert main_verifier.next_step(ledger, "c3") == "verify"
+
+
+def test_a_commit_whose_runs_keep_breaking_is_left_until_main_moves(tmp_path):
+    ledger, at = a_broken_ledger(tmp_path, runs=main_verifier.BROKEN_RUNS_OF_A_COMMIT)
+
+    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S * 10
+    assert main_verifier.next_step(ledger, "c3") == "wait"
+    assert main_verifier.next_step(ledger, "d4") == "verify"
+
+
+def test_a_commit_that_failed_a_test_after_a_broken_run_is_not_tried_again(tmp_path):
+    ledger, at = a_broken_ledger(tmp_path, runs=1)
+    ledger.failed("c3")
+
+    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S
+    assert main_verifier.next_step(ledger, "c3") == "wait"
+
+
+def test_how_often_a_commit_s_runs_broke_survives_a_restart(tmp_path):
+    _, at = a_broken_ledger(tmp_path, runs=1)
+    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S
+    restarted = main_verifier.Ledger(tmp_path / "main_verifier.json", clock=lambda: at[0])
+
+    assert main_verifier.next_step(restarted, "c3") == "verify"
+
+
+def test_a_run_that_fails_without_naming_a_test_is_recorded_and_blames_nothing(tmp_path):
     bench = FakeBench("c3", ["a1", "b2", "c3"], BenchScript(broken_from="c3", tests=()))
     ledger = a_ledger(tmp_path, verified="a1")
 
     assert main_verifier.cycle(ledger, bench) == "broken run"
 
-    assert ledger.failed_head == "c3"
+    assert ledger.broken_runs == 1
     assert bench.recorded[0]["kind"] == "broken run"
     assert bench.taken_back == []
 

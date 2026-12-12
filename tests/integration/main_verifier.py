@@ -43,6 +43,8 @@ from .session_lock import FOR_PRODUCTION_ENV, SingleInstanceLock
 REPO = "haglio/fun_time"
 ONE_COPY = r"Global\fun_time_main_verifier"
 POLL_S = 300
+BROKEN_RUN_AGAIN_AFTER_S = 3600
+BROKEN_RUNS_OF_A_COMMIT = 3
 UNREACHABLE_NOTED_AFTER_S = 3600
 RESTART_REQUEST_NAME = "main_verifier.restart"
 VERIFIER_VENV = "main_verifier_venv"
@@ -60,32 +62,49 @@ _log = logging.getLogger("main_verifier")
 _SUMMARY_LINE = re.compile(r"^(?:FAILED|ERROR) (\S+)", re.MULTILINE)
 
 
+def seconds_now() -> float:
+    return time.time()
+
+
 class Ledger:
-    def __init__(self, path: Path) -> None:
-        self._path = path
+    def __init__(self, path: Path, clock: Callable[[], float] = seconds_now) -> None:
+        self._path, self._clock = path, clock
         try:
             saved = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             saved = {}
         self.verified: str | None = saved.get("verified")
         self.failed_head: str | None = saved.get("failed_head")
+        self.broken_runs: int = saved.get("broken_runs", 0)
+        self.broke_at: float = saved.get("broke_at", 0.0)
 
     def passed(self, commit: str) -> None:
-        self.verified, self.failed_head = commit, None
+        self.verified, self.failed_head, self.broken_runs = commit, None, 0
         self._save()
 
     def failed(self, commit: str) -> None:
-        self.failed_head = commit
+        self.failed_head, self.broken_runs = commit, 0
         self._save()
 
+    def broke(self, commit: str) -> None:
+        self.broken_runs = self.broken_runs + 1 if commit == self.failed_head else 1
+        self.failed_head, self.broke_at = commit, self._clock()
+        self._save()
+
+    @property
+    def owes_another_run(self) -> bool:
+        return (0 < self.broken_runs < BROKEN_RUNS_OF_A_COMMIT
+                and self._clock() - self.broke_at >= BROKEN_RUN_AGAIN_AFTER_S)
+
     def _save(self) -> None:
-        write_whole(self._path, json.dumps({"verified": self.verified, "failed_head": self.failed_head}, indent=1))
+        write_whole(self._path, json.dumps({"verified": self.verified, "failed_head": self.failed_head,
+                                            "broken_runs": self.broken_runs, "broke_at": self.broke_at}, indent=1))
 
 
 def next_step(ledger: Ledger, head: str) -> str:
     if head == ledger.verified:
         return "nothing"
-    if head == ledger.failed_head:
+    if head == ledger.failed_head and not ledger.owes_another_run:
         return "wait"
     return "verify"
 
@@ -260,7 +279,7 @@ class MachineBench:
 
     def coverage_map_is_stale(self) -> bool:
         try:
-            age_s = time.time() - the_machine_s_map(self.primary).stat().st_mtime
+            age_s = seconds_now() - the_machine_s_map(self.primary).stat().st_mtime
         except OSError:
             return True
         return age_s >= COVERAGE_MAP_LASTS.total_seconds()
@@ -557,7 +576,7 @@ def _verify(ledger: Ledger, bench: Bench, head: str) -> str:
         _record_with_a_fix_session(bench, {"kind": "broken run", "commit": head, "tests": whole.failed,
                                            "log": whole.log},
                                    lambda: fixing_a_broken_run(head, whole.log))
-        ledger.failed(head)
+        ledger.broke(head)
         return "broken run"
     if again is Verdict.PASSES:
         bench.record({"kind": "flaky", "commit": head, "tests": whole.failed, "log": whole.log})
