@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import fields, replace
 from enum import Enum
 
+from funestra.hud_place import HudPlace
+
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.session_resume import RESUMED_FIELDS
 from fun_time.shared_state import BridgeState, SatelliteState
@@ -11,6 +13,8 @@ from fun_time.shared_state import BridgeState, SatelliteState
 def _shifted(value):
     if isinstance(value, bool):
         return not value
+    if isinstance(value, HudPlace):
+        return HudPlace(**{part: _shifted(kept) for part, kept in value.saved().items()})
     if isinstance(value, Enum):
         return next(entry for entry in type(value) if entry is not value)
     if isinstance(value, int | float):

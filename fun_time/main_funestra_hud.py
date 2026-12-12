@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from funestra.hud_controls import longer_than_a_step
 from funestra.hud_kinds import HudFacts, HudKind
-from funestra.hud_placement import HudCorner, HudEdge
+from funestra.hud_place import WORN, HudPlace
 from funestra.main_hud import OSR2_CONTROL_UNANSWERED
 from funestra.modes import LengthMode, MainMode, Osr2State
 from funestra.satellite_hud import HudModel
@@ -40,9 +40,7 @@ class MainFunestraInputs:
     active: bool
     osr2_mode: Osr2Mode
     osr2_trouble: Osr2Trouble | None = None
-    hud_corner: HudCorner = HudCorner.UPPER_LEFT
-    hud_edge: HudEdge = HudEdge.LOWER
-    hud_minimized: bool = False
+    hud: HudPlace = field(default_factory=HudPlace)
     genau_pace_s: int = 0
     favorites_filter: bool = False
     enhanced_filter: bool = False
@@ -109,9 +107,7 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
             flick_one=flick.one,
             flick_many=flick.many,
         ),
-        hud_corner=inputs.hud_corner,
-        hud_edge=inputs.hud_edge,
-        hud_minimized=inputs.hud_minimized,
+        **inputs.hud.saved(WORN),
         active=inputs.active,
         is_favorite=inputs.is_favorite,
         osr2=osr2_state(main_mode=inputs.main_mode, osr2_mode=inputs.osr2_mode,

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from funestra.file_channel import publish_whole
 from funestra.hud_kinds import HudFacts, HudKind, osr2_button, window_buttons
+from funestra.hud_place import WORN
 from funestra.modes import Osr2State
 from funestra.satellite_hud import HudModel
 
@@ -22,8 +23,7 @@ def the_hosted_slideshow_is_locked(path: Path | None) -> bool:
 def hosted_model(funestra: str, hosted: HudModel | None, held: SatelliteState, *,
                  in_vr: bool, crowned: bool, active: bool, osr2: Osr2State | None) -> HudModel:
     hud = replace(hosted or HudModel(funestra=funestra), funestra=funestra, active=active,
-                  hud_corner=held.hud_corner, hud_edge=held.hud_edge,
-                  hud_minimized=held.hud_minimized, osr2=osr2 or "")
+                  osr2=osr2 or "", **held.hud.saved(WORN))
     if hud.facts is None:
         return _with_the_funestras_own_buttons(hud, in_vr=in_vr, crowned=crowned,
                                                has_osr2=osr2 is not None)

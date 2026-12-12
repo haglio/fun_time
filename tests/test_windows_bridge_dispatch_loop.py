@@ -22,6 +22,7 @@ from app_support.threading_utils import wait_until
 from funestra.file_channel import publish_whole
 from funestra.funestra_status import status_fields
 from funestra.funestra_verbs import play_file
+from funestra.hud_place import HudPlace
 from funestra.main_hud import OSR2_PARKED
 from funestra.modes import MainMode
 from funestra.playlist import PlaylistItem, write_playlist
@@ -559,13 +560,13 @@ class TestDispatchLoopRunner:
         cmd_file.write_text("landscape_lock", encoding="utf-8")
         state_file = tmp_path / "shared_state.ini"
 
-        new_state = BridgeState(landscape=SatelliteState(hud_minimized=True))
+        new_state = BridgeState(landscape=SatelliteState(hud=HudPlace(minimized=True)))
         with patch("fun_time.command_answering.dispatch_command", return_value=(new_state, [])):
             runner.tick()
 
         loaded = read_shared_state(state_file)
         assert loaded is not None
-        assert loaded.satellite(FunTimeFunestra.LANDSCAPE).hud_minimized is True
+        assert loaded.satellite(FunTimeFunestra.LANDSCAPE).hud.minimized is True
 
     def test_quit_asks_the_hotkey_script_to_end_the_session_rather_than_exit(self, tmp_path):
         runner = make_runner(tmp_path)
@@ -1066,10 +1067,10 @@ class TestABareHudPhraseAfterANamedOne:
         runner.answering.state = replace(runner.answering.state, active_funestra=FunTimeFunestra.MAIN)
 
         self._say(runner, tmp_path, "portrait_hud_minimize", "portrait hud collapse")
-        assert runner.answering.state.satellite(FunTimeFunestra.PORTRAIT).hud_minimized is True
+        assert runner.answering.state.satellite(FunTimeFunestra.PORTRAIT).hud.minimized is True
         self._say(runner, tmp_path, "active_hud_restore", "hud expand")
 
-        assert runner.answering.state.satellite(FunTimeFunestra.PORTRAIT).hud_minimized is False
+        assert runner.answering.state.satellite(FunTimeFunestra.PORTRAIT).hud.minimized is False
 
 
 class TestABareLineInTheHostedAppsWords:
@@ -2250,7 +2251,7 @@ class TestSatellitesCommands:
 class TestHudPublishing:
     def test_the_tick_feeds_the_huds_the_state_it_is_holding(self, tmp_path):
         runner = make_runner(tmp_path)
-        runner.answering.state = BridgeState(portrait=SatelliteState(hud_minimized=True), main_mode=MainMode.KINO)
+        runner.answering.state = BridgeState(portrait=SatelliteState(hud=HudPlace(minimized=True)), main_mode=MainMode.KINO)
 
         with patch.object(runner.hud, "publish_due") as publish:
             runner.tick()
