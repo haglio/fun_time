@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from app_support.processes import kill_process_tree
+from app_support.win32 import Win32Windows
 from funestra.modes import MainMode
 from funestra.satellite_hud import parse_hud
 from shared_ui.preview import Preview, window_title
@@ -23,6 +24,8 @@ from fun_time.shared_state import (
 )
 from fun_time.win32 import (
     describe_windows,
+    find_window_by_pid,
+    find_window_by_title,
     is_window_minimized,
     is_window_topmost,
     iter_zorder,
@@ -314,8 +317,41 @@ def test_a_trash_press_on_a_satellite_is_handed_to_the_hosted_app():
         session.stop()
 
 
-@pytest.mark.timeout(_A_START_THAT_WAITS_FOR_THE_APP_A_QUIT_AND_FIVE_WAITS_S)
-def test_core_stays_out_of_its_place_until_it_is_ready():
+ANOTHER_PROGRAM = "made-up browser"
+_ANOTHER_PROGRAMS_WINDOW = f"""
+import tkinter
+root = tkinter.Tk()
+root.title({ANOTHER_PROGRAM!r})
+root.mainloop()
+"""
+
+
+def _the_dashboard_raised_over_another_program_brings_the_funestras(session) -> None:
+    windows = Win32Windows()
+    pids = session.read_child_pids()
+    dashboard = find_window_by_pid(pids["dashboard_pid"])
+    funestras = [find_window_by_title(title, exact=True) for title in ("Main Funestra", *_FUNESTRA_TITLES)]
+    assert all((dashboard, *funestras))
+    session.write_dashboard_command("omnipause_toggle")
+    session.wait_for_new_log("OmniPause: entering")
+    wait_for(lambda: not any(map(is_window_topmost, (dashboard, *funestras))),
+             desc="every window to leave the topmost band for the pause")
+    browser = subprocess.Popen([AN_INTERPRETER_WITH_TKINTER_AND_FUNESTRA, "-c", _ANOTHER_PROGRAMS_WINDOW])
+    try:
+        others_window = await_window(ANOTHER_PROGRAM, START_BUDGET_S, exact=True)
+        windows.raise_over_every_window_not_on_top(others_window)
+        windows.raise_over_every_window_not_on_top(dashboard)
+        wait_for(lambda: windows.top_to_bottom([others_window, dashboard, *funestras])[-1] == others_window,
+                 desc="every Funestra to come in front of the other program with the Dashboard")
+    finally:
+        kill_process_tree(browser.pid)
+    session.write_dashboard_command("omnipause_toggle")
+    session.wait_for_new_log("OmniPause: leaving")
+
+
+@pytest.mark.timeout(_A_START_THAT_WAITS_FOR_THE_APP_A_QUIT_AND_FIVE_WAITS_S + 3 * COMMAND_BUDGET_S
+                     + START_BUDGET_S)
+def test_core_stays_out_of_its_place_until_it_is_ready_and_the_rest_come_forward_without_it():
     temp_root = build_integration_temp_root()
     stub_root = write_stand_in_checkout(temp_root / "origenerator_stub")
     config_path = build_integration_config(temp_root)
@@ -331,6 +367,9 @@ def test_core_stays_out_of_its_place_until_it_is_ready():
         state_file = shared_state_path(session.config.paths.state_dir)
         assert not read_shared_state(state_file).origenerator_core_ready
         assert is_window_minimized(hwnd)
+
+        _the_dashboard_raised_over_another_program_brings_the_funestras(session)
+        assert not read_shared_state(state_file).origenerator_core_ready
 
         held.unlink()
         _core_in_its_place(session, hwnd)

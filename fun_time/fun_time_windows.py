@@ -113,8 +113,6 @@ class FunTimeWindows:
         self._minimized_hwnds: list[int] = []
         self._windows = windows
         self._minimized_for_the_mode: set[int] = set()
-        self._last_used_elsewhere = 0
-        self._it_was_above_ours = False
         self._cores_placeholder = 0
 
     def in_turn(self, what: str, work: Callable[[], object]) -> threading.Event:
@@ -218,36 +216,18 @@ class FunTimeWindows:
             return None
         return self.bring_forward_with(dashboard, core_shows=core_shows)
 
-    def _ours_in_the_stack(self, *, core_shows: bool) -> list[int]:
+    def risen_without_the_rest(self, *, core_shows: bool) -> int:
         windows = self._the_windows()
-        return [hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
-                if windows.is_shown(hwnd) and not windows.is_minimized(hwnd)
-                and not windows.is_on_top(hwnd)]
-
-    def note_in_front(self, in_front: int, *, core_shows: bool) -> None:
-        self._remember_if_elsewhere(in_front, self._ours_in_the_stack(core_shows=core_shows))
-
-    def _remember_if_elsewhere(self, in_front: int, ours: list[int]) -> None:
-        windows = self._the_windows()
-        in_front = windows.root_of(in_front) if in_front else 0
-        if (in_front and in_front not in ours and not windows.is_on_top(in_front)
-                and in_front != self._last_used_elsewhere):
-            self._last_used_elsewhere, self._it_was_above_ours = in_front, False
-
-    def raised_above(self, in_front: int, *, core_shows: bool) -> int:
-        windows = self._the_windows()
-        ours = self._ours_in_the_stack(core_shows=core_shows)
-        self._remember_if_elsewhere(in_front, ours)
-        used = self._last_used_elsewhere
-        if used and (not windows.is_shown(used) or windows.is_minimized(used)):
-            used = self._last_used_elsewhere = 0
-        if not used or not ours or self.moving():
-            self._it_was_above_ours = False
+        ours = {hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
+                if not windows.is_on_top(hwnd)}
+        if not ours:
             return 0
-        highest = windows.top_to_bottom([used, *ours])[0]
-        it_was_above_ours, self._it_was_above_ours = self._it_was_above_ours, highest == used
-        rose_past_it = it_was_above_ours and highest != used
-        return highest if rose_past_it and windows.root_of(in_front) not in ours else 0
+        stack = [hwnd for hwnd in windows.shown_top_to_bottom() if not windows.is_on_top(hwnd)]
+        if not stack or stack[0] not in ours:
+            return 0
+        lowest = max(place for place, hwnd in enumerate(stack) if hwnd in ours)
+        others = [hwnd for hwnd in stack[:lowest] if windows.root_of(hwnd) not in ours]
+        return stack[0] if others else 0
 
     def _minimize_for_the_mode(self, hwnd: int) -> None:
         self._minimized_for_the_mode.add(hwnd)

@@ -13,8 +13,6 @@ class ForegroundPicks(Protocol):
 
     def take_all(self) -> list[int]: ...
 
-    def now_in_front(self) -> int: ...
-
     def stop(self) -> None: ...
 
 
@@ -22,7 +20,7 @@ class WindowsTogether:
     def __init__(self, picks: ForegroundPicks | None) -> None:
         self._picks = picks
         self._next_keep = 0.0
-        self._raised = 0
+        self._risen = 0
 
     def start(self) -> None:
         if self._picks is not None:
@@ -43,10 +41,9 @@ class WindowsTogether:
         picked = self._picks.take_all()
         for foreground in picked:
             windows.bring_forward_with(foreground, core_shows=core_shows)
-            windows.note_in_front(foreground, core_shows=core_shows)
-        if picked:
+        if picked or windows.moving():
             return
-        raised = windows.raised_above(self._picks.now_in_front(), core_shows=core_shows)
-        if raised and raised != self._raised:
-            windows.bring_forward_with(raised, core_shows=core_shows)
-        self._raised = raised
+        risen = windows.risen_without_the_rest(core_shows=core_shows)
+        if risen and risen != self._risen:
+            windows.bring_forward_with(risen, core_shows=core_shows)
+        self._risen = risen

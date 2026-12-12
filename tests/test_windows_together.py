@@ -148,13 +148,9 @@ def test_a_window_fun_time_shows_again_comes_back_with_the_dashboard_once_more()
 
 
 class _Picks:
-    def __init__(self, *picked: int, in_front: int = 0) -> None:
+    def __init__(self, *picked: int) -> None:
         self.picked = list(picked)
-        self.in_front = in_front
         self.started = self.stopped = False
-
-    def now_in_front(self) -> int:
-        return self.in_front
 
     def start(self):
         self.started = True
@@ -183,14 +179,14 @@ def test_the_loop_brings_the_windows_forward_when_one_of_them_is_picked():
 def test_a_pick_followed_at_once_by_the_switcher_coming_to_the_front_still_counts():
     switcher = 77
     windows = StandInWindows(on_top={switcher})
-    together = WindowsTogether(_Picks(DASHBOARD, switcher, in_front=DASHBOARD))
+    together = WindowsTogether(_Picks(DASHBOARD, switcher))
     together.tick(0.0, _Answering(_fun_times_windows(windows)))
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
 
 
 def _the_dashboard_rises_past_the_window_he_used(windows: StandInWindows) -> tuple:
     answering = _Answering(_fun_times_windows(windows))
-    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together = WindowsTogether(_Picks())
     windows.stacked = [STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE]
     together.tick(0.0, answering)
     windows.stacked = [DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
@@ -217,11 +213,21 @@ class _WindowWorkUnderWay(AtOnce):
         return 1
 
 
+def test_a_window_that_will_not_come_forward_is_asked_once_and_not_again_after_each_try():
+    windows = StandInWindows()
+    together, answering = _the_dashboard_rises_past_the_window_he_used(windows)
+    moves = len(windows.stacking())
+    with patch.object(FunTimeWindows, "moving", return_value=True):
+        together.tick(0.1, answering)
+    together.tick(0.15, answering)
+    assert len(windows.stacking()) == moves
+
+
 def test_a_window_fun_time_itself_is_moving_past_the_one_he_used_is_no_pick():
     windows = StandInWindows()
     fun_time = FunTimeWindows(pids=ChildPids(), hwnds_seen_while_visible=SEEN,
                               calls=_WindowWorkUnderWay(), windows=windows)
-    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together = WindowsTogether(_Picks())
     windows.stacked = [STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE]
     together.tick(0.0, _Answering(fun_time))
     windows.stacked = [DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
@@ -243,47 +249,44 @@ def test_a_window_alt_tab_raises_while_the_others_are_being_kept_out_of_alt_tab_
     answering = _Answering(FunTimeWindows(
         pids=ChildPids(), hwnds_seen_while_visible=SEEN, calls=_AltTabListStillBeingKept(),
         windows=windows))
-    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together = WindowsTogether(_Picks())
     together.tick(0.0, answering)
     windows.stacked = [DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
     together.tick(KEEP_OUT_OF_ALT_TAB_EVERY_S, answering)
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
 
 
-def test_alt_tab_keeping_the_keyboard_on_its_own_window_still_counts_as_a_pick():
+def test_alt_tab_back_counts_though_only_the_switchers_own_window_is_named():
     switcher = 77
-    windows = StandInWindows(on_top={switcher}, stacked=[switcher, STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE])
+    windows = StandInWindows(
+        on_top={switcher}, stacked=[switcher, DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE])
     answering = _Answering(_fun_times_windows(windows))
-    picks = _Picks(in_front=STRANGER)
-    together = WindowsTogether(picks)
+    together = WindowsTogether(_Picks(switcher))
     together.tick(0.0, answering)
-    picks.in_front = switcher
-    windows.stacked = [switcher, DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
     together.tick(0.05, answering)
     assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
 
 
-def test_alt_tab_back_counts_when_the_switcher_took_the_keyboard_back_from_the_other_window_at_once():
-    switcher = 77
-    windows = StandInWindows(on_top={switcher}, stacked=[switcher, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, STRANGER])
-    answering = _Answering(_fun_times_windows(windows))
-    picks = _Picks(in_front=DASHBOARD)
-    together = WindowsTogether(picks)
-    together.tick(0.0, answering)
-    picks.picked, picks.in_front = [STRANGER, switcher], switcher
-    windows.stacked = [switcher, STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE]
-    together.tick(0.05, answering)
-    together.tick(0.1, answering)
-    windows.stacked = [switcher, DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
-    picks.picked = [switcher]
-    together.tick(0.15, answering)
-    together.tick(0.2, answering)
-    assert _brought_forward(windows) == {MAIN, PORTRAIT, LANDSCAPE}
+def test_the_placeholder_comes_forward_with_the_rest_while_core_is_not_up():
+    windows = StandInWindows(
+        stacked=[DASHBOARD, STRANGER, PLACEHOLDER, MAIN, PORTRAIT, LANDSCAPE])
+    fun_time = _fun_times_windows(windows)
+    fun_time.cover_cores_place(PLACEHOLDER)
+    WindowsTogether(_Picks()).tick(0.0, _Answering(fun_time))
+    assert _brought_forward(windows) == {PLACEHOLDER, MAIN, PORTRAIT, LANDSCAPE}
+
+
+def test_a_dialog_of_the_dashboards_among_the_windows_is_no_other_program():
+    dialog = 55
+    windows = StandInWindows(children={dialog: DASHBOARD},
+                             stacked=[MAIN, dialog, DASHBOARD, PORTRAIT, LANDSCAPE, STRANGER])
+    WindowsTogether(_Picks()).tick(0.0, _Answering(_fun_times_windows(windows)))
+    assert windows.stacking() == []
 
 
 def test_nothing_comes_forward_while_the_window_in_front_is_above_every_fun_time_window():
     windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE])
-    together = WindowsTogether(_Picks(in_front=STRANGER))
+    together = WindowsTogether(_Picks())
     together.tick(0.0, _Answering(_fun_times_windows(windows)))
     assert windows.stacking() == []
 
@@ -291,12 +294,10 @@ def test_nothing_comes_forward_while_the_window_in_front_is_above_every_fun_time
 def _stacking_once_the_window_he_last_used(goes) -> list[tuple]:
     windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE])
     answering = _Answering(_fun_times_windows(windows))
-    picks = _Picks(in_front=STRANGER)
-    together = WindowsTogether(picks)
+    together = WindowsTogether(_Picks())
     together.tick(0.0, answering)
-    picks.in_front = 0
     goes(windows)
-    windows.stacked = [DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, STRANGER]
+    windows.stacked = [DASHBOARD, STRANGER, MAIN, PORTRAIT, LANDSCAPE]
     together.tick(0.05, answering)
     return windows.stacking()
 
@@ -313,10 +314,10 @@ def test_clicking_the_desktop_under_every_window_brings_no_fun_time_window_forwa
     desktop = 88
     windows = StandInWindows(stacked=[STRANGER, DASHBOARD, MAIN, PORTRAIT, LANDSCAPE, desktop])
     answering = _Answering(_fun_times_windows(windows))
-    picks = _Picks(in_front=STRANGER)
+    picks = _Picks()
     together = WindowsTogether(picks)
     together.tick(0.0, answering)
-    picks.in_front = desktop
+    picks.picked = [desktop]
     together.tick(0.05, answering)
     assert windows.stacking() == []
 
