@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -26,13 +27,13 @@ from funestra.testing import (
     every_thread_now_but_the_ones_that_run_for_good,
 )
 
-from fun_time.arrivals import LOOKS_APART_S
+from fun_time.arrivals import LooksWhenTold
 from fun_time.gallery import Gallery
 from fun_time.media_metadata import mark_favorite, metadata_path_for
 from main_funestra.gallery_names import NO_GALLERY_NAMES, GalleryNames
 from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_orientations
 from main_funestra.library_flicks import LibraryFlicks
-from tests.folder_news_fakes import HandRungFolderNews
+from tests.looks_fakes import HandToldLooks
 from tests.made_up_gallery import a_row
 
 _OPEN: list = []
@@ -109,7 +110,7 @@ class World:
             status=state / "genau_status.txt", drive=state / "genau_drive.txt")
         self.messages = FakeMessages()
         self.clock = Clock()
-        self.folder_news = HandRungFolderNews()
+        self.looks = HandToldLooks()
         self.genau = Genau(
             LibraryFlicks(
                 (self.flicks_folder / "2D",),
@@ -122,8 +123,7 @@ class World:
                                  for name in {*setup.gallery_favorites, *dict(setup.oriented_in_the_gallery), *setup.flipped}]),
                 gallery_names=setup.gallery_names,
                 origenerator_commands=setup.origenerator_commands,
-                clock=self.clock,
-                folder_news=self.folder_news,
+                looks_when_told=self.looks,
             ),
             settings=GenauSettings(shuffle_on_load=False),
             channels=self.channels,
@@ -227,8 +227,8 @@ class TestWhatArrivesInItsFolder:
         world.genau.set_showing(True)
 
         (world.flat_dir / "delta four.mp4").write_bytes(b"flick")
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S)
+        world.looks.tell()
+        world.tick()
         world.send("NEXT")
 
         assert world.genau.top_block().video == "delta four"
@@ -238,52 +238,57 @@ class TestWhatArrivesInItsFolder:
         world.genau.set_showing(True)
 
         (world.flat_dir / "delta four.mp4").write_bytes(b"flick")
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S)
+        world.looks.tell()
+        world.tick()
         world.send("NEXT")
 
         assert world.genau.top_block().video == "beta two"
 
-    def test_under_latest_its_folder_is_looked_at_again_only_once_it_changes(
-            self, tmp_path, monkeypatch):
+    def test_under_latest_nothing_it_does_as_it_draws_looks_at_its_folder(self, tmp_path, monkeypatch):
         world = World(tmp_path, WorldSetup(latest=True))
         world.genau.set_showing(True)
         looks = DiskLooks(monkeypatch, under=world.flicks_folder)
 
         for _tick in range(5):
-            world.tick(LOOKS_APART_S)
-        unchanged = looks.made["scandir"]
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S)
+            world.tick()
 
-        assert unchanged == 0
-        assert looks.made["scandir"] > 0
+        assert looks.made["scandir"] == 0
 
-    def test_a_folder_changing_over_and_over_is_looked_at_no_oftener_than_the_gap(
-            self, tmp_path, monkeypatch):
+    def test_its_folder_is_looked_at_only_while_latest_is_on(self, tmp_path):
         world = World(tmp_path, WorldSetup(latest=True))
-        world.genau.set_showing(True)
-        world.tick(LOOKS_APART_S)
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S)
-        looks = DiskLooks(monkeypatch, under=world.flicks_folder)
-
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S / 2)
-        too_soon = looks.made["scandir"]
-        world.tick(LOOKS_APART_S / 2)
-
-        assert too_soon == 0
-        assert looks.made["scandir"] > 0
-
-    def test_its_folder_is_listened_to_only_under_latest(self, tmp_path):
-        world = World(tmp_path, WorldSetup(latest=True))
-        under_latest = world.folder_news.listening_to
+        under_latest = world.looks.looking
 
         world.send("SHUFFLE")
 
-        assert under_latest == (world.flicks_folder / "2D",)
-        assert world.folder_news.listening_to == ()
+        assert (under_latest, world.looks.looking) == (True, False)
+
+    def test_one_that_came_while_latest_was_off_is_no_arrival(self, tmp_path):
+        flicks = LibraryFlicks((tmp_path,), looks_when_told=HandToldLooks())
+        flicks.up_next(recent=True, showing=True)
+        flicks.up_next(recent=False, showing=True)
+        (tmp_path / "delta four.mp4").write_bytes(b"flick")
+
+        assert flicks.up_next(recent=True, showing=True) == []
+
+    def test_a_flick_landing_in_its_folder_is_heard(self, tmp_path):
+        (tmp_path / "alpha one.mp4").write_bytes(b"flick")
+        looked = threading.Semaphore(0)
+        started = []
+
+        def looks_when_told(look, listen):
+            started.append(LooksWhenTold(lambda: (look(), looked.release()), listen, apart_s=0))
+            return started[0]
+
+        flicks = LibraryFlicks((tmp_path,), looks_when_told=looks_when_told)
+        flicks.up_next(recent=True, showing=True)
+        looked.acquire()
+        try:
+            (tmp_path / "delta four.mp4").write_bytes(b"flick")
+            looked.acquire()
+        finally:
+            started[0].stop()
+
+        assert flicks.up_next(recent=True, showing=True) == [tmp_path / "delta four.mp4"]
 
     def test_without_latest_its_folder_is_not_looked_at_again(self, tmp_path, monkeypatch):
         world = World(tmp_path)
@@ -291,7 +296,7 @@ class TestWhatArrivesInItsFolder:
         looks = DiskLooks(monkeypatch, under=world.flicks_folder)
 
         for _tick in range(5):
-            world.tick(LOOKS_APART_S)
+            world.tick()
 
         assert looks.made["scandir"] == 0
 
@@ -299,12 +304,12 @@ class TestWhatArrivesInItsFolder:
         world = World(tmp_path, WorldSetup(latest=True))
 
         (world.flat_dir / "delta four.mp4").write_bytes(b"flick")
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S)
+        world.looks.tell()
+        world.tick()
         world.send("NEXT")
         moved_on_to_out_of_sight = world.genau.top_block().video
         world.genau.set_showing(True)
-        world.tick(LOOKS_APART_S)
+        world.tick()
         world.send("NEXT")
 
         assert (moved_on_to_out_of_sight, world.genau.top_block().video) == (
@@ -315,8 +320,8 @@ class TestWhatArrivesInItsFolder:
         world.genau.set_showing(True)
 
         (world.flat_dir / "delta four.mp4").write_bytes(b"flick")
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S)
+        world.looks.tell()
+        world.tick()
         world.send("NEXT")
 
         assert world.genau.top_block().video == "alpha one"
@@ -326,8 +331,8 @@ class TestWhatArrivesInItsFolder:
         world.genau.set_showing(True)
 
         (world.flat_dir / "delta four.mp4").write_bytes(b"flick")
-        world.folder_news.ring()
-        world.tick(LOOKS_APART_S)
+        world.looks.tell()
+        world.tick()
         world.send("NEXT")
 
         assert world.genau.top_block().video == "alpha one"
