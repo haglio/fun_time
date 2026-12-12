@@ -43,6 +43,9 @@ class OrigeneratorOpening:
             logger.info("Origenerator is up")
         return self._is_up
 
+    def start_failure(self) -> str:
+        return self._what_origenerator_says().start_failed
+
     def core_is_ready(self) -> bool:
         if not self._core_is_ready and self.has_answered():
             self._core_is_ready = not self._what_origenerator_says().core_waits

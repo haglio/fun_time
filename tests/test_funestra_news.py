@@ -170,6 +170,17 @@ def test_a_funestras_notice_is_news_the_moment_it_is_said(tmp_path):
         news.close()
 
 
+def test_origenerator_says_its_start_failed_the_moment_it_writes_so(tmp_path):
+    status = tmp_path / "origenerator_status.txt"
+    reads = Reads()
+    news = _news(tmp_path, origenerator_status_file=status, on_read=reads.done.set)
+    try:
+        reads.after(news, lambda: _status(status, "ready=1\ncore_ready=1\nstart_failed=TypeError: example\n"))
+        assert news.origenerator_says().start_failed == "TypeError: example"
+    finally:
+        news.close()
+
+
 def test_origenerator_says_whether_core_is_ready_without_fun_time_reading_on_a_clock(tmp_path):
     status = tmp_path / "origenerator_status.txt"
     reads = Reads()
