@@ -100,15 +100,14 @@ def _console_verbs_in_every_state() -> frozenset[str]:
     declared = (
         button.command
         for (mode, plays_vr, plays_flat, plays_portrait, plays_landscape, length_mode, compilation,
-             jump_to, has_osr2, in_vr)
+             has_osr2, in_vr)
         in itertools.product(MainMode, (False, True), (False, True), (False, True), (False, True),
-                             LengthMode, ("", "Volume One"), ("", "scene", "clip"), (False, True),
-                             (False, True))
+                             LengthMode, ("", "Volume One"), (False, True), (False, True))
         for row in hud_rows(HudKind.MAIN, HudFacts(
             main_mode=mode, latest=False, plays_vr=plays_vr, plays_flat=plays_flat,
             plays_portrait=plays_portrait, plays_landscape=plays_landscape,
-            length_mode=length_mode, compilation=compilation, has_compilation=True,
-            jump_to=jump_to, has_osr2=has_osr2, in_vr=in_vr, flick_one="pip", flick_many="pips",
+            length_mode=length_mode, compilation=compilation,
+            has_osr2=has_osr2, in_vr=in_vr, flick_one="pip", flick_many="pips",
             favorites=False))
         for button in row if not button.dim
     )
