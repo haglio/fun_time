@@ -232,6 +232,12 @@ _SECTIONS: tuple[_Section, ...] = (
                     (),
                     ("robot_hand_park", "robot_hand_release"),
                 ),
+                _Row(
+                    "funscripts on / off — off, the Robot Hand drives the OSR2 through every "
+                    "video, funscript or not",
+                    (),
+                    ("funscripts_on", "funscripts_off"),
+                ),
             )),
             _Group("Robot Hand", (
                 _Row("amplitude up / down", ("9", "7"), ("robot_hand_amplitude_up", "robot_hand_amplitude_down")),
