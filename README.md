@@ -273,7 +273,7 @@ A press posts `max_intensity_<0-100>` to the dashboard command file; the bridge 
 
 ### With the headset off
 
-- In a VR session, while nobody is wearing the headset, the global hotkeys are suspended and `Esc` and `Shift+Esc` go off with them: only `Ctrl+Alt+Q` (quit) stays active, so whatever you type reaches the window you are typing in. Spoken commands do nothing either, but "quit". Putting the headset back on lets them all go again.
+- In a VR session, while nobody is wearing the headset, the global hotkeys are suspended and `Shift+Esc` goes off with them, so what you type reaches the window you are typing in: only `Esc` (toggle OmniPause) and `Ctrl+Alt+Q` (quit) stay active. Spoken commands do nothing either, but "quit". Putting the headset back on lets them all go again.
 
 ### The satellites' scrubber and volume control
 

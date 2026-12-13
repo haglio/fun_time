@@ -208,9 +208,9 @@ class TestWithTheHeadsetOff:
         assert let_go.index("PauseHold := false") < let_go.index("}")
         assert "Suspend false" not in body
 
-    def test_with_the_headset_off_the_only_key_left_is_the_quit(self):
+    def test_with_the_headset_off_the_keys_left_are_escape_and_the_quit(self):
         body = function_source("ApplyHolds")
-        assert 'Hotkey("Esc", ' in body
+        assert 'Hotkey("Esc"' not in body
         assert 'Hotkey("+Esc", ' in body
         assert "^!q" not in body
 

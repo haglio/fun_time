@@ -1629,6 +1629,16 @@ class TestWithTheHeadsetOff:
 
         assert _mailbox(runner)[-1] == "end_session"
 
+    def test_escape_pauses_and_resumes_with_the_headset_off(self, tmp_path):
+        runner = make_runner(tmp_path)
+        runner.answering.answer(HEADSET_OFF)
+
+        runner.answering.answer("omnipause_toggle")
+        assert runner.answering.state.omni_paused
+
+        runner.answering.answer("omnipause_toggle")
+        assert not runner.answering.state.omni_paused
+
     def test_back_on_a_spoken_command_is_acted_on_again(self, tmp_path):
         runner = make_runner(tmp_path)
         runner.answering.answer(HEADSET_OFF)

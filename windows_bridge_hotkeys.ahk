@@ -521,9 +521,7 @@ ProcessAhkCommand() {
 ApplyHolds() {
     global StartupSuspended, PauseHold, HeadsetOff, EndingPhase
     Suspend(StartupSuspended || PauseHold || HeadsetOff || EndingPhase)
-    ways_out := (HeadsetOff && !EndingPhase) ? "Off" : "On"
-    Hotkey("Esc", ways_out)
-    Hotkey("+Esc", ways_out)
+    Hotkey("+Esc", (HeadsetOff && !EndingPhase) ? "Off" : "On")
 }
 
 Heartbeat() {
