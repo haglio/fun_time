@@ -5,6 +5,7 @@ import logging
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 from app_support.startup_steps import timed_step
@@ -13,7 +14,6 @@ from funestra.modes import MainMode
 from . import preview_marker
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_deaths import (
-    FunestraDied,
     LaunchedFunestra,
     logs_as_they_stand,
     raise_if_a_funestra_died,
@@ -27,7 +27,7 @@ from .loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
 from .manifest import LaunchManifest
 from .mode_plan import STARTUP_MAIN_MODE, kino_shows
 from .origenerator_loading import the_loading_feed
-from .overlay_progress import NullProgress, ProgressReporter, StartupCancelled
+from .overlay_progress import NullProgress, ProgressReporter, StartupCancelled, StartupStopped
 from .runtime_flow import write_flag_file
 from .satellite_control import SatelliteStatus, read_satellite_status
 from .satellite_launch import SatelliteLaunch, satellite_feed
@@ -35,6 +35,7 @@ from .session_environment import ORDINARY_SESSION, SessionEnvironment
 from .session_resume import drop_what_the_last_session_drew
 from .shared_state import BridgeState, read_shared_state, shared_state_path
 from .sound_wake import tell_the_sound
+from .watched_start import watched
 from .win32 import (
     find_window_by_title,
     move_window,
@@ -167,10 +168,11 @@ def run_startup_sequence(
 
     launched = _LaunchedChildren()
     try:
-        return _run_startup_phases(
+        return watched(partial(
+            _run_startup_phases,
             _StartupRequest(Path(manifest_path), Path(state_dir), hide_windows, env),
-            progress, launched)
-    except (StartupCancelled, FunestraDied) as stopped:
+            progress, launched), progress)
+    except StartupStopped as stopped:
         stopped.launched_pids = launched.pids
         stopped.origenerator_taken_over = launched.origenerator_taken_over
         stopped.origenerator_pid = launched.origenerator_pid
@@ -424,21 +426,20 @@ def _settle_the_app_under_the_loading_screen(
     progress: ProgressReporter,
 ) -> dict[str, int]:
     progress.advance("funestras")
-    with progress.loading_screen_kept_up():
-        portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds(
-            core.portrait_pid, core.landscape_pid)
-        _wait_for_the_main_funestra_to_be_drawing(
-            main_funestra_status_file=core.main_funestra_status_file, progress=progress,
-            funestras=launched.funestras)
+    portrait_hwnd, landscape_hwnd = _resolve_satellite_hwnds(
+        core.portrait_pid, core.landscape_pid)
+    _wait_for_the_main_funestra_to_be_drawing(
+        main_funestra_status_file=core.main_funestra_status_file, progress=progress,
+        funestras=launched.funestras)
 
-        progress.advance("windows")
-        return _place_the_windows_under_the_loading_screen(
-            plan=plan,
-            portrait_hwnd=portrait_hwnd,
-            landscape_hwnd=landscape_hwnd,
-            main_funestra_pid=core.main_funestra_pid,
-            dashboard_pid=launched.dashboard_pid,
-        )
+    progress.advance("windows")
+    return _place_the_windows_under_the_loading_screen(
+        plan=plan,
+        portrait_hwnd=portrait_hwnd,
+        landscape_hwnd=landscape_hwnd,
+        main_funestra_pid=core.main_funestra_pid,
+        dashboard_pid=launched.dashboard_pid,
+    )
 
 
 def _run_startup_phases(

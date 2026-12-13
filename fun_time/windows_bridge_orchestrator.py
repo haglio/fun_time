@@ -59,7 +59,6 @@ from .fun_time_windows import (
 )
 from .funestra_deaths import (
     FunestraDied,
-    funestra_died_message,
     origenerator_never_came_up_message,
     part_closed_message,
 )
@@ -135,6 +134,7 @@ from .standalone_origenerator import RELEASE
 from .state_file_names import take_up_the_retired_state_file_names
 from .unlogged_messages import UNLOGGED_MESSAGE_PORT_FILENAME
 from .voice_control import HostedVoice, VoiceController
+from .watched_start import StartupStalled, in_the_background
 from .win32 import (
     close_window,
     describe_windows,
@@ -697,19 +697,6 @@ def _what_it_answers(answer: Future[HostedVocabulary]) -> HostedVocabulary:
         return NO_HOSTED_VOCABULARY
 
 
-def in_the_background(work: Callable[[], object], *, thread_name: str) -> Future:
-    done: Future = Future()
-
-    def do_it() -> None:
-        try:
-            done.set_result(work())
-        except Exception as error:
-            done.set_exception(error)
-
-    threading.Thread(target=do_it, daemon=True, name=thread_name).start()
-    return done
-
-
 def prepare_voice_control(
     config_path: str, *, dashboard_cmd_file: Path, hosted_cmd_file: str | Path | None,
     hosted_when_said: WhenSaid = NOT_TOLD_WHEN,
@@ -808,6 +795,8 @@ def activate_origenerator_under_the_loading_screen(
 
     def wait_for_the_app(has_answered: Callable[[], bool]) -> bool:
         while not has_answered():
+            if progress.cancelled:
+                raise StartupCancelled
             said = runner.opening.start_failure()
             if said:
                 logger.error("Origenerator said its start failed: %s", said)
@@ -1140,28 +1129,29 @@ def run_session(
                               launch, pid=cancelled.origenerator_pid,
                               taken_over=cancelled.origenerator_taken_over)),
             launch, loading_screen, hotkey_script)
-    except FunestraDied as died:
+    except (FunestraDied, StartupStalled) as stopped:
         _take_down_the_startup(
-            StartupEnd(str(died)),
-            LaunchedSoFar(died.launched_pids,
+            StartupEnd(str(stopped)),
+            LaunchedSoFar(stopped.launched_pids,
                           taken_over_origenerator(
-                              launch, pid=died.origenerator_pid,
-                              taken_over=died.origenerator_taken_over)),
+                              launch, pid=stopped.origenerator_pid,
+                              taken_over=stopped.origenerator_taken_over)),
             launch, loading_screen, hotkey_script)
-        said = funestra_died_message(died.funestra, died.said)
-        logger.error(said)
-        return SessionOver(1, why=said)
+        logger.error(stopped.why)
+        return SessionOver(1, why=stopped.why)
 
     launched = [getattr(result, key) for key in _CHILD_PID_KEYS
                 if not (key == "origenerator_pid" and result.origenerator_taken_over)]
     started = LaunchedSoFar(launched, taken_over_origenerator(
         launch, pid=result.origenerator_pid, taken_over=result.origenerator_taken_over))
 
+    canceled = partial(
+        _take_down_the_startup, StartupEnd("Startup cancelled by user", canceled=True),
+        started, launch, loading_screen, hotkey_script)
+
     esc_landed_after_the_last_checkpoint = progress.cancelled
     if esc_landed_after_the_last_checkpoint:
-        return _take_down_the_startup(
-            StartupEnd("Startup cancelled by user", canceled=True),
-            started, launch, loading_screen, hotkey_script)
+        return canceled()
 
     logger.info(
         "Startup complete: main_funestra=%d portrait=%d landscape=%d dashboard=%d audio=%d "
@@ -1174,6 +1164,8 @@ def run_session(
         result, running = _open_the_session(
             result, launch, loading_screen, hud_publisher, preparing_voice,
             ahk_cmd_file=ahk_cmd_file, pids_file=pids_file, env=env)
+    except StartupCancelled:
+        return canceled()
     except OrigeneratorNeverCameUp as never:
         _take_down_the_startup(
             StartupEnd("Origenerator never finished starting"),

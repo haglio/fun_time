@@ -8,6 +8,7 @@ from pathlib import Path
 from app_support.win32 import process_started
 
 from fun_time.child_launch import marks_a_launch
+from fun_time.overlay_progress import StartupStopped
 from fun_time.win32_process import is_process_alive
 
 LAST_WORDS_LINES = 12
@@ -48,15 +49,14 @@ class LaunchedFunestra:
     logs: tuple[LogFromLaunch, ...] = ()
 
 
-class FunestraDied(Exception):
+class FunestraDied(StartupStopped):
     def __init__(self, funestra: LaunchedFunestra, said: str,
                  launched_pids: list[int] | None = None):
-        super().__init__(f"{funestra.name} exited during startup: {said or 'it said nothing'}")
+        super().__init__(f"{funestra.name} exited during startup: {said or 'it said nothing'}",
+                         launched_pids)
         self.funestra = funestra
         self.said = said
-        self.launched_pids: list[int] = launched_pids if launched_pids is not None else []
-        self.origenerator_taken_over = False
-        self.origenerator_pid = 0
+        self.why = funestra_died_message(funestra, said)
 
 
 def the_last_words(logs: Iterable[LogFromLaunch], *, lines: int = LAST_WORDS_LINES) -> str:

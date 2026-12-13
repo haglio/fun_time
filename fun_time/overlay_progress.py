@@ -77,12 +77,17 @@ def progress_file_argument(module: str) -> Path:
     sys.exit(1)
 
 
-class StartupCancelled(Exception):
-    def __init__(self, launched_pids: list[int] | None = None) -> None:
-        super().__init__("Startup cancelled by user")
+class StartupStopped(Exception):
+    def __init__(self, said: str, launched_pids: list[int] | None = None) -> None:
+        super().__init__(said)
         self.launched_pids: list[int] = launched_pids if launched_pids is not None else []
         self.origenerator_taken_over = False
         self.origenerator_pid = 0
+
+
+class StartupCancelled(StartupStopped):
+    def __init__(self, launched_pids: list[int] | None = None) -> None:
+        super().__init__("Startup cancelled by user", launched_pids)
 
 
 def loading_screen_is_up(state_dir: Path) -> bool:
@@ -154,7 +159,10 @@ class ProgressReporter(Protocol):
     def advance(self, phase: str) -> None: ...
     def announce(self, phase: str) -> None: ...
     def finish(self) -> None: ...
+    def give_up(self) -> None: ...
     def loading_screen_kept_up(self) -> contextlib.AbstractContextManager[None]: ...
+    @property
+    def saying(self) -> str: ...
     @property
     def cancelled(self) -> bool: ...
 
@@ -172,6 +180,11 @@ class PhaseProgress:
         self._phases = phases
         self._cancel_file = cancel_file
         self._hint = hint
+        self._given_up = False
+        self.saying = phases[0].message
+
+    def give_up(self) -> None:
+        self._given_up = True
 
     @property
     def cancelled(self) -> bool:
@@ -181,7 +194,7 @@ class PhaseProgress:
         return asked == QUIT_WORD or (asked == CANCEL_WORD and bool(self._hint))
 
     def advance(self, phase: str) -> None:
-        if self.cancelled:
+        if self._given_up or self.cancelled:
             raise StartupCancelled()
         self.announce(phase)
 
@@ -190,7 +203,8 @@ class PhaseProgress:
         already_waited_out = self._phases[:entered]
         done = _hundredths_of_a_second(already_waited_out)
         total = _hundredths_of_a_second(self._phases)
-        line = f"{done}/{total}|{self._phases[entered].message}"
+        self.saying = self._phases[entered].message
+        line = f"{done}/{total}|{self.saying}"
         self._progress_file.write_text(
             f"{line}|{self._hint}" if self._hint else line, encoding="utf-8")
 
@@ -214,6 +228,10 @@ class PhaseProgress:
 
 class NullProgress:
     cancelled = False
+    saying = ""
+
+    def give_up(self) -> None:
+        pass
 
     def advance(self, phase: str) -> None:
         pass
