@@ -1547,11 +1547,11 @@ class _SaysWhenItFirstMoves:
     def want(self, wanted: bool) -> None:
         self._sink.want(wanted)
 
-    def send(self, command: str) -> None:
+    def send(self, command: str) -> bool:
         if not self._said:
             self._said = True
             logger.info("First T-Code from %s: %s", self._driver, command)
-        self._sink.send(command)
+        return self._sink.send(command)
 
     def close(self) -> None:
         self._sink.close()

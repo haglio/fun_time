@@ -531,6 +531,14 @@ def test_the_first_move_log_passes_wanting_on_to_the_osr2(tmp_path):
     sink.want.assert_called_once_with(True)
 
 
+@pytest.mark.parametrize("went_out", [True, False])
+def test_the_first_move_log_passes_back_whether_the_command_went_out(went_out):
+    sink = MagicMock()
+    sink.send.return_value = went_out
+
+    assert funestras._SaysWhenItFirstMoves(sink, "main").send("L00000I100") is went_out
+
+
 class TestGenauOnTheMainFunestra:
     def _users(self, tmp_path, *, flicks_folder, resumed=None, zoom=ZOOMS_NOTHING):
         manifest = _manifest_for_a_vr_session(tmp_path, osr2_slot_port=8123)
