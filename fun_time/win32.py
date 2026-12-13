@@ -390,17 +390,21 @@ _ONE_SHARED_TITLE_BUFFER_CHARS = 256
 def find_window_by_title(
     title: str, *, exact: bool = False, include_hidden: bool = False, opened_by: int = 0
 ) -> int:
+    def is_titled(caption: str) -> bool:
+        return caption == title if exact else title in caption
+
     title_text = ctypes.create_unicode_buffer(_ONE_SHARED_TITLE_BUFFER_CHARS)
 
     def matches(hwnd: int) -> bool:
         if not include_hidden and not _user32.IsWindowVisible(hwnd):
             return False
         _user32.GetWindowTextW(hwnd, title_text, _ONE_SHARED_TITLE_BUFFER_CHARS)
-        titled = title_text.value == title if exact else title in title_text.value
-        return titled and (
-            not opened_by or window_process(hwnd) in _one_launcher_deep(opened_by))
+        return is_titled(title_text.value)
 
-    return _first_window(matches)
+    anyones = _first_window(matches)
+    if anyones and opened_by:
+        return find_window_for_process(opened_by, is_titled, include_hidden=include_hidden)
+    return anyones
 
 
 SW_MINIMIZE = 6

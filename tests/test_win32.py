@@ -701,6 +701,7 @@ class TestFindWindowByTitle:
 
         mock.EnumWindows.side_effect = enum
         mock.GetWindowTextW.side_effect = text
+        mock.GetWindowTextLengthW.side_effect = lambda hwnd: len(titles[hwnd])
         mock.IsWindowVisible.return_value = 1 if visible else 0
 
     def test_a_substring_matches_by_default(self):
