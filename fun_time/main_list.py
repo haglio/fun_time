@@ -27,7 +27,7 @@ from .modes import (
     PLAYLIST_MAIN_FUNESTRA,
     VideoShapes,
     build_playlist_file_path,
-    collect_video_files,
+    kinos_videos,
     rotated_onto,
     same_file_to_windows,
     sort_paths_by_recency,
@@ -168,7 +168,7 @@ class MainList:
 
     def _listed(self, settings: MainListSettings, on_screen: str,
                 from_the_top: bool) -> tuple[list[str], list[str]]:
-        every = collect_video_files(self.sources)
+        every = kinos_videos(source_roots(self.sources))
         let_through = set(self.lets_through(every, settings))
         ordered = rotated_onto(sort_paths_by_recency(every) if settings.latest
                                else _shuffled(every, settings.shuffle_seed),

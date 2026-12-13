@@ -1168,6 +1168,15 @@ def test_the_main_funestras_draw_takes_only_the_funscripted_videos(tmp_path, mon
     assert judged_against == {machines_metadata_root}
 
 
+def test_the_main_funestras_draw_passes_over_the_videos_a_model_made_and_the_headsets():
+    items = Path("C:/example/items")
+    feature = items / "enhanced/videos/2D/landscape/non_AI/full/films/scene one_topaz.mp4"
+    made = items / "enhanced/videos/2D/landscape/AI/origenerator/A_Workflow/made one_topaz.mp4"
+    headsets = items / "originals/videos/VR/equirect_180_sbs/non_AI/full/films/scene two.mp4"
+
+    assert integration_support.kinos_flat_videos([feature, made, headsets]) == [feature]
+
+
 def _a_funscripted_library(tmp_path, names) -> SimpleNamespace:
     library = tmp_path / "drawn" / "videos" / "videos"
     scripts = tmp_path / "drawn" / "videos" / "scripts" / "scripts"

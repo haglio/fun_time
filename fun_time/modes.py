@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app_support import funscript, library_layout, library_plays
+from app_support.kino_folder import is_ai_video
 from app_support.mirrored_tree import LIBRARY_DIR_NAME, PCLOUDS_MARK_ON_A_CONFLICTED_COPY
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
 from funestra.folder_listings import FolderListings
@@ -41,8 +42,8 @@ def sources_spec(roots: Iterable[Path]) -> str:
     return "|".join(str(root) for root in roots)
 
 
-def collect_video_files(source_spec: str) -> list[str]:
-    return videos_in(source_roots(source_spec))
+def kinos_videos(folders: Iterable[Path]) -> list[str]:
+    return [video for video in videos_in(folders) if not is_ai_video(Path(video))]
 
 
 def videos_in(roots: Iterable[Path]) -> list[str]:

@@ -1072,7 +1072,7 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path, k
     machines_metadata_root = real_config.regen.metadata_root
     candidates = [(candidate, source_root)
                   for source_root in real_config.paths.main_funestra_library_dirs
-                  for candidate in _played_flat(library_videos([source_root], kept=kept))
+                  for candidate in kinos_flat_videos(library_videos([source_root], kept=kept))
                   if matching_funscript(str(candidate), machines_metadata_root) is not None]
     if not candidates:
         raise FileNotFoundError(
@@ -1120,8 +1120,9 @@ def _kept_copy_of(kept: KeptCopies, candidate: Path, relative_video: Path) -> Pa
             f"copying a sample video out of the library moved nothing for {kept.stall_s:g}s")
 
 
-def _played_flat(videos: list[Path]) -> list[Path]:
-    return [video for video in library_plays.played(videos) if not _is_filed_for_the_headset(video)]
+def kinos_flat_videos(videos: list[Path]) -> list[Path]:
+    return [video for video in library_plays.played(videos)
+            if not _is_filed_for_the_headset(video) and not kino_folder.is_ai_video(video)]
 
 
 def _is_filed_for_the_headset(video: Path) -> bool:

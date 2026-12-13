@@ -5,7 +5,7 @@ from pathlib import Path
 
 from funestra.folder_listings import FolderListings
 
-from fun_time.modes import scripted_item, videos_in
+from fun_time.modes import kinos_videos, scripted_item
 
 from .library import LibraryEntry
 
@@ -18,5 +18,5 @@ def discover_entries(folders: Sequence[Path], *, metadata_root: Path | None) -> 
             funscript=scripted_item(str(video), metadata_root, listings=scripts).funscript,
             size=sizes.size(video),
         )
-        for video in sorted(Path(found) for found in videos_in(folders))
+        for video in sorted(Path(found) for found in kinos_videos(folders))
     ]

@@ -7,7 +7,7 @@ from pathlib import Path
 from funestra.drive_testing import files_that_never_answer
 
 from fun_time.arrivals import Arrivals, LooksWhenTold
-from fun_time.modes import collect_video_files
+from fun_time.modes import videos_in
 
 
 def _video(folder: Path, name: str) -> str:
@@ -18,7 +18,7 @@ def _video(folder: Path, name: str) -> str:
 
 def _watching(folder: Path) -> Arrivals:
     _video(folder, "scene one.mp4")
-    arrivals = Arrivals(lambda: collect_video_files(str(folder)))
+    arrivals = Arrivals(lambda: videos_in([folder]))
     arrivals.look()
     return arrivals
 
@@ -88,7 +88,7 @@ class TestWhatArrives:
         listings: list = []
 
         def list_the_library() -> list[str]:
-            listed = collect_video_files(str(tmp_path))
+            listed = videos_in([tmp_path])
             for during in listings:
                 during()
             return listed

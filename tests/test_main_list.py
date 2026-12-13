@@ -96,6 +96,22 @@ class TestFavorites:
         assert kept == [videos["Jane Doe - scene one"]]
 
 
+class TestAReorganizedLibrary:
+    def test_the_list_holds_no_video_a_model_made_whatever_it_is_narrowed_to(self, tmp_path):
+        items = tmp_path / "items"
+        (flat,) = _videos(items / "originals/videos/2D/landscape/non_AI/full/films", "scene one.mp4")
+        (enhanced,) = _videos(items / "enhanced/videos/2D/portrait/non_AI/full/films", "scene two_topaz.mp4")
+        (vr,) = _videos(items / "originals/videos/VR/equirect_180_sbs/non_AI/full/films", "scene three.mp4")
+        _videos(items / "enhanced/videos/2D/portrait/AI/origenerator/A_Workflow", "made one_topaz.mp4")
+        _videos(items / "originals/videos/VR/equirect_180_sbs/AI/origenerator/A_Workflow", "made two.mp4")
+        the_list = _the_list(tmp_path, f"{items / 'enhanced/videos'}|{items / 'originals/videos'}",
+                             vr_dirs=str(items / "originals/videos/VR"))
+
+        assert (sorted(the_list.videos(MainListSettings())),
+                the_list.videos(MainListSettings(plays_flat=False))) == (
+            sorted(map(str, (flat, enhanced, vr))), [str(vr)])
+
+
 class TestShapes:
     def test_it_narrows_to_the_shape_asked_for(self, tmp_path):
         vr_dir, flat_dir = tmp_path / "vr", tmp_path / "flat"
