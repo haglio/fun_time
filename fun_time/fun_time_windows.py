@@ -218,16 +218,17 @@ class FunTimeWindows:
 
     def risen_without_the_rest(self, *, core_shows: bool) -> int:
         windows = self._the_windows()
-        ours = {hwnd for hwnd in self._family(visible_windows(core_shows=core_shows)).present()
-                if not windows.is_on_top(hwnd)}
+        family = self._family(visible_windows(core_shows=core_shows))
+        ours = {hwnd for hwnd in family.present() if not windows.is_on_top(hwnd)}
         if not ours:
             return 0
         stack = [hwnd for hwnd in windows.shown_top_to_bottom() if not windows.is_on_top(hwnd)]
         if not stack or stack[0] not in ours:
             return 0
-        lowest = max(place for place, hwnd in enumerate(stack) if hwnd in ours)
-        others = [hwnd for hwnd in stack[:lowest] if windows.root_of(hwnd) not in ours]
-        return stack[0] if others else 0
+        with_their_dialogs = WindowFamily(
+            everyone=lambda: [hwnd for hwnd in stack if windows.root_of(hwnd) in ours],
+            entry=family.entry)
+        return stack[0] if others_among(with_their_dialogs, windows) else 0
 
     def _minimize_for_the_mode(self, hwnd: int) -> None:
         self._minimized_for_the_mode.add(hwnd)
