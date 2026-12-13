@@ -243,6 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         loading_screen = open_the_loading_screen(
             state_dir, show_overlays=env.show_overlays,
             sibling_checkouts=config.paths.sibling_checkouts_path, cancelable=not args.no_cancel,
+            origenerator_dir=config.paths.origenerator_dir,
         )
     startup.reached()
     try:

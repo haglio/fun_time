@@ -30,6 +30,7 @@ from .session_handoff import (
     drop_transition_screen,
     what_esc_offers,
 )
+from .standalone_origenerator import OffTheScreen
 from .win32 import find_window_for_process, wait_for_window
 
 logger = logging.getLogger("fun_time.orchestrator.loading_screen")
@@ -46,6 +47,7 @@ class RaisedLoadingScreen:
     progress_file: Path
     cancel_file: Path
     turns_back_to: HandoffTarget | None
+    open_origenerator: OffTheScreen
 
     def visible_window(self) -> int:
         return find_window_for_process(self.process.pid, WINDOW_TITLE)
@@ -59,6 +61,7 @@ class RaisedLoadingScreen:
                 self.process.kill()
                 logger.warning("Loading screen did not exit, killed")
         self.progress_file.unlink(missing_ok=True)
+        self.open_origenerator.let_it_back()
 
 
 def _seconds_the_launch_is_held_for_its_window(*, a_transition_screen_waits_on_it: bool) -> float:
@@ -66,7 +69,7 @@ def _seconds_the_launch_is_held_for_its_window(*, a_transition_screen_waits_on_i
 
 
 def open_the_loading_screen(state_dir: Path, *, show_overlays: bool, sibling_checkouts: str,
-                   cancelable: bool = True) -> RaisedLoadingScreen:
+                   cancelable: bool = True, origenerator_dir: Path | None = None) -> RaisedLoadingScreen:
     offer = what_esc_offers(state_dir, cancelable=cancelable, arriving_in=DESKTOP, came_from=VR,
                             opening=CANCEL_OPENING_FUN_TIME)
     esc_cancels, turns_back_to, returning = offer.hint, offer.turns_back_to, offer.returning
@@ -76,8 +79,10 @@ def open_the_loading_screen(state_dir: Path, *, show_overlays: bool, sibling_che
     if not keeps_an_esc_pressed_during_the_changeover:
         cancel_file.unlink(missing_ok=True)
     if not show_overlays:
-        return RaisedLoadingScreen(None, NullProgress(), progress_file, cancel_file, turns_back_to)
+        return RaisedLoadingScreen(None, NullProgress(), progress_file, cancel_file, turns_back_to,
+                                   OffTheScreen(None))
 
+    open_origenerator = OffTheScreen(origenerator_dir)
     progress = PhaseProgress(progress_file, cancel_file=cancel_file, hint=esc_cancels)
     progress_file.parent.mkdir(parents=True, exist_ok=True)
     progress.announce(STARTUP_PHASES[0].key)
@@ -94,7 +99,8 @@ def open_the_loading_screen(state_dir: Path, *, show_overlays: bool, sibling_che
     )
     tie_to_this_process(loading_proc)
     logger.info("Loading screen launched (pid=%d)", loading_proc.pid)
-    loading_screen = RaisedLoadingScreen(loading_proc, progress, progress_file, cancel_file, turns_back_to)
+    loading_screen = RaisedLoadingScreen(loading_proc, progress, progress_file, cancel_file, turns_back_to,
+                                         open_origenerator)
     wait_s = _seconds_the_launch_is_held_for_its_window(a_transition_screen_waits_on_it=returning)
     if overlay_hwnd := wait_for_window(loading_screen.visible_window, wait_s):
         logger.info("Loading screen resolved (hwnd=%d)", overlay_hwnd)
