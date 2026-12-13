@@ -109,6 +109,18 @@ class TestTheMainFunestraPlayingItsLatestList:
         assert _queued(config.main_funestra.cmd_file) == [_next(portrait)]
 
 
+    def test_a_video_a_model_made_is_never_put_up_next(self, tmp_path):
+        videos = tmp_path / "items" / "enhanced" / "videos"
+        arrivals, config = _watching(tmp_path, main_sources=str(videos))
+        feature = _video(videos / "2D/landscape/non_AI/full/films", "feature two_topaz.mp4")
+        _video(videos / "2D/landscape/AI/origenerator/A_Workflow", "made one_topaz.mp4")
+        arrivals.look()
+
+        arrivals.deliver(MAIN_LATEST)
+
+        assert _queued(config.main_funestra.cmd_file) == [_next(feature)]
+
+
 class TestHearingTheLibrary:
     def test_a_video_added_to_the_library_is_put_up_next_without_a_look_on_a_clock(self, tmp_path):
         library = tmp_path / "videos"

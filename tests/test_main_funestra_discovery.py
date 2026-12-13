@@ -85,6 +85,15 @@ class TestDiscoverEntries:
             scripted_item(str(entry.video), metadata).funscript for entry in result]
         assert [entry.funscript is not None for entry in result] == [True, False]
 
+    def test_a_video_a_model_made_is_no_part_of_kinos_library(self, tmp_path):
+        enhanced = tmp_path / "items" / "enhanced" / "videos"
+        _write(enhanced / "2D/landscape/non_AI/full/films" / "scene one_topaz.mp4")
+        _write(enhanced / "2D/landscape/AI/origenerator/A_Workflow" / "made one_topaz.mp4")
+
+        result = discover_entries([enhanced], metadata_root=tmp_path / "metadata")
+
+        assert [entry.video.name for entry in result] == ["scene one_topaz.mp4"]
+
     def test_many_videos_in_one_folder_cost_two_listings_of_it_and_one_of_its_scripts(
             self, tmp_path, monkeypatch):
         videos, scripts, metadata = _library(tmp_path)

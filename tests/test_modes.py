@@ -8,10 +8,11 @@ from funestra.drive_testing import DiskLooks, files_that_never_answer
 from fun_time.media_metadata import is_favorite
 from fun_time.modes import (
     build_mirrored_funscript_path,
-    collect_video_files,
     matching_funscript,
     rotated_onto,
     sort_paths_by_recency,
+    source_roots,
+    videos_in,
     write_playlist_file,
 )
 
@@ -34,61 +35,61 @@ def test_build_mirrored_funscript_path_uses_video_path_directly(tmp_path: Path):
     assert result == str(tmp_path / "videos" / "scripts" / "scripts" / "primary" / "folder" / "clip.funscript")
 
 
-def test_collect_video_files_skips_empty_source_parts(tmp_path: Path):
+def test_videos_in_skips_empty_source_parts(tmp_path: Path):
     d = tmp_path / "vids"
     d.mkdir()
     (d / "a.mp4").write_text("x", encoding="utf-8")
     spec = f"|{d}||"
-    assert len(collect_video_files(spec)) == 1
+    assert len(videos_in(source_roots(spec))) == 1
 
 
-def test_collect_video_files_ignores_non_video_files(tmp_path: Path):
+def test_videos_in_ignores_non_video_files(tmp_path: Path):
     d = tmp_path / "vids"
     d.mkdir()
     (d / "clip.mp4").write_text("x", encoding="utf-8")
     (d / "notes.txt").write_text("x", encoding="utf-8")
     (d / "thumb.jpg").write_text("x", encoding="utf-8")
-    assert collect_video_files(str(d)) == [str(d / "clip.mp4")]
+    assert videos_in(source_roots(str(d))) == [str(d / "clip.mp4")]
 
 
-def test_collect_video_files_passes_over_a_video_still_being_written(tmp_path: Path):
+def test_videos_in_passes_over_a_video_still_being_written(tmp_path: Path):
     d = tmp_path / "vids"
     d.mkdir()
     (d / "clip.mp4").write_text("x", encoding="utf-8")
     (d / "clip.partial.0123abcd.mp4").write_text("x", encoding="utf-8")
-    assert collect_video_files(str(d)) == [str(d / "clip.mp4")]
+    assert videos_in(source_roots(str(d))) == [str(d / "clip.mp4")]
 
 
-def test_collect_video_files_passes_over_a_copy_pcloud_kept_from_a_sync_conflict(tmp_path: Path):
+def test_videos_in_passes_over_a_copy_pcloud_kept_from_a_sync_conflict(tmp_path: Path):
     d = tmp_path / "vids"
     d.mkdir()
     (d / "clip.mp4").write_text("x", encoding="utf-8")
     (d / "clip [conflicted].mp4").write_text("x", encoding="utf-8")
     (d / "clip [Conflicted 2].mp4").write_text("x", encoding="utf-8")
-    assert collect_video_files(str(d)) == [str(d / "clip.mp4")]
+    assert videos_in(source_roots(str(d))) == [str(d / "clip.mp4")]
 
 
-def test_collect_video_files_deduplicates_across_source_parts(tmp_path: Path):
+def test_videos_in_deduplicates_across_source_parts(tmp_path: Path):
     d = tmp_path / "vids"
     d.mkdir()
     (d / "a.mp4").write_text("x", encoding="utf-8")
     spec = f"{d}|{d}"
-    assert len(collect_video_files(spec)) == 1
+    assert len(videos_in(source_roots(spec))) == 1
 
 
-def test_collect_video_files_accepts_single_file_path(tmp_path: Path):
+def test_videos_in_accepts_single_file_path(tmp_path: Path):
     f = tmp_path / "clip.mp4"
     f.write_text("x", encoding="utf-8")
-    assert collect_video_files(str(f)) == [str(f)]
+    assert videos_in(source_roots(str(f))) == [str(f)]
 
 
-def test_collect_video_files_ignores_single_non_video_file(tmp_path: Path):
+def test_videos_in_ignores_single_non_video_file(tmp_path: Path):
     f = tmp_path / "readme.txt"
     f.write_text("x", encoding="utf-8")
-    assert collect_video_files(str(f)) == []
+    assert videos_in(source_roots(str(f))) == []
 
 
-def test_collect_video_files_reads_the_folder_and_asks_no_file_about_itself(tmp_path: Path):
+def test_videos_in_reads_the_folder_and_asks_no_file_about_itself(tmp_path: Path):
     d = tmp_path / "vids"
     (d / "deeper").mkdir(parents=True)
     (d / "clip.mp4").write_text("x", encoding="utf-8")
@@ -96,7 +97,7 @@ def test_collect_video_files_reads_the_folder_and_asks_no_file_about_itself(tmp_
     (d / "notes.txt").write_text("x", encoding="utf-8")
 
     with files_that_never_answer(d):
-        found = collect_video_files(str(d))
+        found = videos_in(source_roots(str(d)))
 
     assert sorted(found) == [str(d / "clip.mp4"), str(d / "deeper" / "other.mkv")]
 
@@ -111,7 +112,7 @@ def test_a_video_of_a_reorganized_library_names_its_funscript_in_the_funscripts_
         tmp_path / "funscripts/non_trash" / FILED / "video one.funscript")
 
 
-def test_of_a_reorganized_library_only_the_videos_kino_plays_are_collected(tmp_path: Path):
+def test_of_a_reorganized_library_a_video_a_model_made_is_listed_once_enhanced(tmp_path: Path):
     made_by_a_model = "videos/2D/portrait/AI/origenerator/A_Workflow"
     wanted = [tmp_path / "items/originals" / FILED / "video one.mp4",
               tmp_path / "items/enhanced" / made_by_a_model / "video two.mp4"]
@@ -119,7 +120,7 @@ def test_of_a_reorganized_library_only_the_videos_kino_plays_are_collected(tmp_p
                   tmp_path / "items/originals" / made_by_a_model / "video three.mp4"):
         _touch_with_mtime(video, 1)
 
-    collected = collect_video_files(f"{tmp_path / 'items/enhanced/videos'}|{tmp_path / 'items/originals/videos'}")
+    collected = videos_in(source_roots(f"{tmp_path / 'items/enhanced/videos'}|{tmp_path / 'items/originals/videos'}"))
 
     assert sorted(collected) == sorted(str(video) for video in wanted)
 
