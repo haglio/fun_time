@@ -81,7 +81,7 @@ class TestPayload:
         assert payload.osr2 == Osr2State.NO_ANSWER
 
     def test_the_osr2_state_is_read_off_the_main_funestras_own_funscript(self):
-        driving = MainFunestraStatus(has_funscript=True)
+        driving = MainFunestraStatus(funscript_driving=True)
 
         assert _payload(main_mode=MainMode.KINO, main_funestra=driving).osr2 == Osr2State.FUNSCRIPT
         assert _payload(main_mode=MainMode.GENAU, main_funestra=driving).osr2 == Osr2State.ROBOT_HAND

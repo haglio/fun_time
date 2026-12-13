@@ -332,7 +332,7 @@ class TestHudPublishing:
         feed = make_feed(tmp_path)
         _the_broker_says(tmp_path, Osr2Mode.OFF)
         (tmp_path / "main_player_status.txt").write_text(
-            "video=C:/v/m.mp4\nhas_funscript=1\nfunscript_resting=0\n", encoding="utf-8")
+            "video=C:/v/m.mp4\nfunscript_driving=1\n", encoding="utf-8")
 
         feed.publish(BridgeState(main_mode=MainMode.KINO))
 
@@ -605,7 +605,7 @@ class TestTheOsr2PartIsOnTheDashboard:
         feed = make_feed(tmp_path)
         _the_broker_says(tmp_path, Osr2Mode.CONTROLLED)
         (tmp_path / "portrait_status.txt").write_text(
-            "video=C:/v/p.mp4\nhas_funscript=1\nfunscript_resting=0\n", encoding="utf-8")
+            "video=C:/v/p.mp4\nfunscript_driving=1\n", encoding="utf-8")
 
         feed.publish(BridgeState(osr2_funestra=2))
 
@@ -657,7 +657,7 @@ class TestTheOsr2SectionIsOnTheFunestraThatHasTheOsr2:
         feed = make_feed(tmp_path)
         _the_broker_says(tmp_path, Osr2Mode.CONTROLLED)
         (tmp_path / "portrait_status.txt").write_text(
-            "video=C:/v/p.mp4\nhas_funscript=1\nfunscript_resting=0\n", encoding="utf-8")
+            "video=C:/v/p.mp4\nfunscript_driving=1\n", encoding="utf-8")
 
         feed.publish(BridgeState(osr2_funestra=2))
 

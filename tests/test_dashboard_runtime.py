@@ -13,7 +13,6 @@ from fun_time.funestra_status import (
     read_genau_status,
     read_key_values,
     read_main_funestra_status,
-    scripted_fields,
 )
 
 
@@ -137,21 +136,22 @@ def test_read_main_funestra_status_defaults_has_funscript_to_false(tmp_path: Pat
     assert read_main_funestra_status(tmp_path / "missing.txt").has_funscript is False
 
 
-def test_read_main_funestra_status_parses_funscript_resting(tmp_path: Path):
+def test_whether_a_funscript_is_driving_is_what_the_funestra_says_of_itself(tmp_path: Path):
     status_file = tmp_path / "main_player_status.txt"
     status_file.write_text(
-        "video=C:\\clip.mp4\nhas_funscript=1\nfunscript_resting=1\n", encoding="utf-8"
+        "video=C:\\clip.mp4\nhas_funscript=1\nfunscript_resting=1\nfunscript_driving=1\n",
+        encoding="utf-8",
     )
 
-    assert read_main_funestra_status(status_file).funscript_resting is True
+    assert read_main_funestra_status(status_file).funscript_driving is True
 
 
-def test_read_main_funestra_status_defaults_funscript_resting_to_false(tmp_path: Path):
+def test_no_funscript_is_driving_until_the_funestra_says_one_is(tmp_path: Path):
     status_file = tmp_path / "main_player_status.txt"
     status_file.write_text("video=C:\\clip.mp4\nhas_funscript=1\n", encoding="utf-8")
 
-    assert read_main_funestra_status(status_file).funscript_resting is False
-    assert read_main_funestra_status(tmp_path / "missing.txt").funscript_resting is False
+    assert read_main_funestra_status(status_file).funscript_driving is False
+    assert read_main_funestra_status(tmp_path / "missing.txt").funscript_driving is False
 
 
 def test_read_main_funestra_status_parses_the_lock(tmp_path: Path):
@@ -267,22 +267,6 @@ def test_read_main_funestra_status_parses_what_a_reset_puts_back(tmp_path: Path)
 
     assert (status.speed, status.compilation) == (1.25, "Example Studio Volume One")
     assert read_main_funestra_status(tmp_path / "missing.txt").speed == 1.0
-
-
-def test_funscript_driving_is_scripted_and_not_resting():
-    assert MainFunestraStatus(has_funscript=True, funscript_resting=False).funscript_driving is True
-    assert MainFunestraStatus(has_funscript=True, funscript_resting=True).funscript_driving is False
-    assert MainFunestraStatus(has_funscript=False).funscript_driving is False
-
-
-def test_a_funscript_with_funscripts_off_leaves_the_osr2_to_the_robot_hand():
-    assert MainFunestraStatus(has_funscript=True, funscripts_on=False).funscript_driving is False
-
-
-def test_a_funestra_says_whether_its_funscripts_are_on_and_one_that_says_nothing_has_them_on():
-    assert scripted_fields({"funscripts_on": "0"})["funscripts_on"] is False
-    assert scripted_fields({"funscripts_on": "1"})["funscripts_on"] is True
-    assert scripted_fields({})["funscripts_on"] is True
 
 
 class TestTheStatusFilesShape:
