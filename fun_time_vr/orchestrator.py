@@ -115,6 +115,7 @@ from fun_time.single_instance import (
     claim_the_session_or_end_the_other,
     the_one_sessions_mutex,
 )
+from fun_time.standalone_origenerator import OffTheScreen
 from fun_time.state_file_names import take_up_the_retired_state_file_names
 from fun_time.unlogged_messages import wake_the_dashboard
 from fun_time.vr_videos import shapes_verb
@@ -255,7 +256,9 @@ HEADSET_CLOSES_ITS_CHANNELS_TIMEOUT_S = 15.0
 
 
 class _LoadingScreen:
-    def __init__(self, state_dir: Path, *, cancelable: bool = True) -> None:
+    def __init__(self, state_dir: Path, *, cancelable: bool = True,
+                 origenerator_dir: Path | None = None) -> None:
+        self._open_origenerator = OffTheScreen(origenerator_dir)
         offer = what_esc_offers(state_dir, cancelable=cancelable, arriving_in=VR,
                                 came_from=DESKTOP, opening=CANCEL_OPENING_FUN_TIME_VR)
         esc_cancels = offer.hint
@@ -276,6 +279,7 @@ class _LoadingScreen:
     def clear(self) -> None:
         self.progress_file.unlink(missing_ok=True)
         self.cancel_file.unlink(missing_ok=True)
+        self._open_origenerator.let_it_back()
 
 
 def _take_down_the_launch(
@@ -398,7 +402,10 @@ def _prepare_the_launch(config, env: SessionEnvironment, *, cancelable: bool) ->
     return _Launch(
         state_dir=state_dir, manifest_path=manifest_path, manifest=manifest,
         bridge_config=bridge_config, pids_file=pids_file, ahk_cmd_file=ahk_cmd_file,
-        preparing_voice=preparing_voice, loading_screen=_LoadingScreen(state_dir, cancelable=cancelable),
+        preparing_voice=preparing_voice,
+        loading_screen=_LoadingScreen(
+            state_dir, cancelable=cancelable,
+            origenerator_dir=None if env.integration else config.paths.origenerator_dir),
     )
 
 

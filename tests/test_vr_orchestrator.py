@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from app_support.origenerator_handoff import the_session_starting_in, this_process
 from app_support.startup_steps import STEP_LINE
 from app_support.testing import mutex_free
 from funestra.genau_settings import GenauSettings
@@ -1162,6 +1163,16 @@ class TestTheHeadsetsLoadingScreen:
 
         assert parse_progress(loading_screen.progress_file.read_text(encoding="utf-8")).hint == ""
 
+    def test_an_origenerator_already_open_is_off_the_screen_until_the_loading_screen_is_cleared(
+            self, tmp_path):
+        loading_screen = _LoadingScreen(tmp_path, origenerator_dir=tmp_path / "origenerator")
+        told = the_session_starting_in(tmp_path / "origenerator" / "state")
+
+        loading_screen.clear()
+
+        assert told == this_process()
+        assert the_session_starting_in(tmp_path / "origenerator" / "state") is None
+
     def test_clearing_leaves_the_loading_screen_to_go_with_the_funestra(
             self, tmp_path, monkeypatch):
         said = _every_done_said(monkeypatch)
@@ -1591,6 +1602,7 @@ def _launch_stand_ins(orchestrator, torn_down: list, *, startup=None, **override
         "open_event_log": MagicMock(),
         "log_into_the_hotkey_scripts_log": MagicMock(),
         "reap_orphaned_satellites": MagicMock(),
+        "OffTheScreen": MagicMock(),
         "bring_up_the_hosted_app": MagicMock(return_value=A_LAUNCHED_APP),
         "launch_audio_companion": MagicMock(return_value=MagicMock(pid=101)),
         "launch_vr_funestras": MagicMock(return_value=MagicMock(pid=202)),

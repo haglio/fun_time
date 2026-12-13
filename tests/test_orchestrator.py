@@ -499,6 +499,16 @@ class TestTheCheckoutsItsOwnCheckoutNames:
         assert launch.run_windows_bridge.call_args.args[0].paths.sibling_checkouts == (checkout,)
 
 
+class TestAnOrigeneratorAlreadyOpen:
+    def test_the_loading_screen_is_given_the_checkout_whose_open_copy_is_to_leave_the_screen(
+            self, cfg_path: Path):
+        with _a_launch_with_the_machine_held_off() as launch:
+            main(["--config", str(cfg_path)])
+
+        assert (launch.open_the_loading_screen.call_args.kwargs["origenerator_dir"]
+                == load_config(cfg_path).paths.origenerator_dir)
+
+
 class TestTheWayBackOffersNoEsc:
     def test_a_launch_started_as_a_way_back_is_handed_no_esc(self, cfg_path: Path):
         with _a_launch_with_the_machine_held_off() as launch:

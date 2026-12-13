@@ -26,5 +26,14 @@ def the_open_origenerator(origenerator_dir: str | Path) -> OpenOrigenerator | No
     return None
 
 
+class OffTheScreen:
+    def __init__(self, origenerator_dir: str | Path | None) -> None:
+        self._places = () if origenerator_dir is None else handoff.meeting_places(Path(origenerator_dir))
+        handoff.say_a_session_is_starting(*self._places)
+
+    def let_it_back(self) -> None:
+        handoff.the_start_is_over(*self._places)
+
+
 def claim_the_osr2(origenerator_dir: str | Path) -> None:
     handoff.claim_the_osr2(*handoff.meeting_places(Path(origenerator_dir)))

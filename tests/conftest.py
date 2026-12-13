@@ -15,6 +15,7 @@ from funestra.testing import the_beat_reaches_no_one
 
 import tests.example_content_only  # noqa: F401
 from fun_time import (
+    checkout_overrides,
     closing_screen,
     ending_with_fun_time,
     fun_time_windows,
@@ -87,6 +88,11 @@ def alert_sounds(monkeypatch):
 def _never_listen_to_his_desktop(monkeypatch):
     monkeypatch.setattr(win32_events.PressAndCaretWatch, "start", lambda _watch: None)
     monkeypatch.setattr(win32_events.ForegroundPicks, "start", lambda _watch: None)
+
+
+@pytest.fixture(autouse=True)
+def _never_start_on_the_origenerator_this_checkout_hosts(monkeypatch, tmp_path_factory):
+    monkeypatch.setattr(checkout_overrides, "PROJECT_DIR", tmp_path_factory.getbasetemp() / "no checkout")
 
 
 @pytest.fixture(autouse=True)
