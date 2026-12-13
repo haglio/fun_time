@@ -118,6 +118,7 @@ from fun_time.single_instance import (
 from fun_time.state_file_names import take_up_the_retired_state_file_names
 from fun_time.unlogged_messages import wake_the_dashboard
 from fun_time.vr_videos import shapes_verb
+from fun_time.watched_start import StartupStalled, in_the_background, watched
 from fun_time.window_waits import THE_LOOPS_THREAD
 from fun_time.windows_bridge_dispatch_loop import (
     DispatchLoopRunner,
@@ -132,7 +133,6 @@ from fun_time.windows_bridge_orchestrator import (
     clear_last_sessions_leftovers,
     finish_under_the_loading_screen,
     hud_publisher_for,
-    in_the_background,
     kill_recorded_child,
     launch_hotkey_script,
     let_go_of_a_kept_origenerator,
@@ -429,8 +429,7 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True) -
         project_dir=config.project_dir)
 
     try:
-        carried = _resume_the_room(launch)
-        _launch_the_children(launch, config, launched)
+        carried = watched(lambda: _resume_the_room_and_launch(launch, config, launched), progress)
         with progress.loading_screen_kept_up():
             joined = _wait_for_funestra(
                 launch.main_funestra_status_file, launched.funestra, progress)
@@ -443,16 +442,16 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True) -
             raise StartupCancelled()
     except StartupCancelled:
         return _cancel_vr_startup(launch, launched, ahk_proc)
+    except StartupStalled as stalled:
+        return _end_a_failed_launch(launch, launched, ahk_proc, why=stalled.why)
 
     try:
         controls = _open_the_room(launch, launched, carried, hud_publisher)
+    except StartupCancelled:
+        return _cancel_vr_startup(launch, launched, ahk_proc)
     except OrigeneratorNeverCameUp as never:
-        logger.error("Origenerator never finished starting; tearing down %d launched "
-                     "child(ren)", len(launched.children))
-        _take_down_the_launch(launch, launched, ahk_proc)
-        drop_transition_screen(launch.state_dir)
-        show_fun_time_error(origenerator_never_came_up_message(never.said))
-        return 1
+        return _end_a_failed_launch(launch, launched, ahk_proc,
+                                    why=origenerator_never_came_up_message(never.said))
     except BaseException:
         logger.info("The session failed while opening; tearing down %d launched child(ren)",
                     len(launched.children))
@@ -460,6 +459,22 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True) -
         drop_transition_screen(launch.state_dir)
         raise
     return _hold_the_session(launch, launched, controls, ahk_proc)
+
+
+def _end_a_failed_launch(
+    launch: _Launch, launched: _Launched, ahk_proc: subprocess.Popen, *, why: str,
+) -> int:
+    logger.error("%s Tearing down %d launched child(ren)", why, len(launched.children))
+    _take_down_the_launch(launch, launched, ahk_proc)
+    drop_transition_screen(launch.state_dir)
+    show_fun_time_error(why)
+    return 1
+
+
+def _resume_the_room_and_launch(launch: _Launch, config, launched: _Launched) -> BridgeState:
+    carried = _resume_the_room(launch)
+    _launch_the_children(launch, config, launched)
+    return carried
 
 
 def _resume_the_room(launch: _Launch) -> BridgeState:

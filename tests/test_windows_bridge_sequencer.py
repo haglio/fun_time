@@ -3,6 +3,7 @@ from __future__ import annotations
 import configparser
 import contextlib
 import os
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,7 +19,7 @@ from app_support.testing import origenerator_handed_over
 from app_support.win32 import process_started
 from funestra.modes import MainMode
 
-from fun_time import windows_bridge_sequencer
+from fun_time import watched_start, windows_bridge_sequencer
 from fun_time.config import LayoutConfig, load_config
 from fun_time.dashboard_layout import dashboard_window_height
 from fun_time.fun_time_funestras import FunTimeFunestra
@@ -35,7 +36,9 @@ from fun_time.manifest import (
 from fun_time.modes import sources_spec
 from fun_time.monitors import MonitorInfo
 from fun_time.overlay_progress import (
+    CANCEL_FILENAME,
     NullProgress,
+    PhaseProgress,
     StartupCancelled,
 )
 from fun_time.session_handoff import keep_the_origenerator
@@ -570,23 +573,15 @@ class TestRunStartupSequence:
         assert {h for h, on in topmost_calls if on} == {3030, 4040, 2525}
 
 
-class _TrackingProgress:
-    cancelled = False
-
+class _TrackingProgress(NullProgress):
     def __init__(self, log: list[str] | None = None) -> None:
         self.phases: list[str] = log if log is not None else []
 
     def advance(self, phase: str) -> None:
         self.phases.append(phase)
 
-    def finish(self) -> None:
-        pass
 
-    def loading_screen_kept_up(self):
-        return contextlib.nullcontext()
-
-
-class _CancelOnAdvance:
+class _CancelOnAdvance(NullProgress):
     def __init__(self, cancel_on: int) -> None:
         self._cancel_on = cancel_on
         self.calls = 0
@@ -599,12 +594,6 @@ class _CancelOnAdvance:
         self.calls += 1
         if self.calls >= self._cancel_on:
             raise StartupCancelled()
-
-    def finish(self) -> None:
-        pass
-
-    def loading_screen_kept_up(self):
-        return contextlib.nullcontext()
 
 
 class TestTheOrderInsideTheStartupPhases:
@@ -692,6 +681,30 @@ class TestRunStartupSequenceCancellation:
         exc = excinfo.value
         assert set(exc.launched_pids) == {30, 40, MAIN_FUNESTRA_PID, ORIGENERATOR_PID}
         ui.assert_not_called()
+
+
+class TestAStartStuckInAFolderRead:
+    def test_esc_still_ends_it_and_what_it_had_launched_is_named_for_the_teardown(
+            self, cfg_factory, tmp_path):
+        _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
+        read_returns = threading.Event()
+        progress = PhaseProgress(tmp_path / "progress.txt", cancel_file=tmp_path / CANCEL_FILENAME,
+                                 hint="Press Esc")
+
+        def stuck(*_args, **_kwargs):
+            (tmp_path / CANCEL_FILENAME).write_text("cancel\n", encoding="utf-8")
+            read_returns.wait()
+
+        with (
+            patch.object(watched_start, "ESC_IS_LEFT_TO_THE_START_S", 0.0),
+            _sequencer_stubs(start_core_session={"side_effect": stuck}),
+            pytest.raises(StartupCancelled) as excinfo,
+            contextlib.closing(SimpleNamespace(close=read_returns.set)),
+        ):
+            run_startup_sequence(manifest_path=manifest_path, state_dir=tmp_path,
+                                 progress=progress, hide_windows=True)
+
+        assert excinfo.value.launched_pids == [ORIGENERATOR_PID]
 
 
 class TestAFunestraThatDiesWhileTheRoomComesUp:
@@ -1140,10 +1153,8 @@ class TestWaitForMainFunestraLoaded:
             ) is False
 
     def test_esc_is_answered_on_every_poll_of_startups_longest_wait(self, tmp_path):
-        class Cancelled:
+        class Cancelled(NullProgress):
             cancelled = True
-            def advance(self, phase: str) -> None: pass
-            def finish(self) -> None: pass
 
         with sleeps_in(windows_bridge_sequencer) as slept, pytest.raises(StartupCancelled):
             _wait_for_main_funestra_loaded(tmp_path / "never.txt", Cancelled())

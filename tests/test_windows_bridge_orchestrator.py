@@ -103,6 +103,7 @@ from fun_time.shared_state import (
 from fun_time.sound_wake import READ_THE_FILES_AGAIN, listen_for_the_session
 from fun_time.state_file_names import PREFIX, RETIRED_PREFIX
 from fun_time.unlogged_messages import UNLOGGED_MESSAGE_PORT_FILENAME
+from fun_time.watched_start import StartupStalled
 from fun_time.win32 import StackedWindow
 from fun_time.win32_events import PressAndCaretWatch
 from fun_time.window_names import ORIGENERATOR_TITLE
@@ -2000,6 +2001,27 @@ class TestAFunestraThatDiedWhileTheRoomCameUp:
         assert not (state_dir / "bridge_pids.ini").exists()
         put_up.assert_not_called()
 
+    def test_a_start_that_stalled_is_torn_down_and_says_where_it_stuck(self, cfg_factory, tmp_path):
+        cfg = load_config(cfg_factory())
+        manifest_path = write_windows_bridge_manifest(
+            cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME)
+        stalled = StartupStalled("Preparing services...")
+        stalled.launched_pids = [800]
+        killed: list[int] = []
+
+        with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence", side_effect=stalled), \
+             patch("fun_time.windows_bridge_orchestrator.subprocess.Popen",
+                   return_value=MagicMock(wait=MagicMock(return_value=0))), \
+             patch("fun_time.windows_bridge_orchestrator.kill_process_tree",
+                   side_effect=killed.append), \
+             patch("fun_time.windows_bridge_orchestrator.close_window"):
+            ended = _a_session(
+                manifest_path=manifest_path, ahk_exe="ahk.exe",
+                hotkey_script="hotkeys.ahk", state_dir=tmp_path / "state", project_dir=tmp_path)
+
+        assert ended == SessionOver(1, why=stalled.why)
+        assert 800 in killed
+
     def test_the_line_saying_why_is_written_once_the_half_built_app_is_down(
         self, cfg_factory, tmp_path,
     ):
@@ -3357,6 +3379,17 @@ class TestARoomLeftInOrigeneratorMode:
         assert {"killed 200", "killed 300", "killed 400", "killed 800"} <= set(events), (
             "what the session had launched was left running")
 
+    def test_esc_while_origenerator_is_still_starting_cancels_the_start(self, cfg_factory, tmp_path):
+        def press_esc(_seconds):
+            (tmp_path / "state" / CANCEL_FILENAME).write_text("cancel\n", encoding="utf-8")
+
+        with patch.object(windows_bridge_orchestrator.time, "sleep", side_effect=press_esc), \
+             patch.object(windows_bridge_orchestrator, "is_process_alive", return_value=True):
+            events, over = self._session(cfg_factory, tmp_path, the_app_answers=False)
+
+        assert over == SessionOver(0)
+        assert {"killed 200", "killed 300", "killed 400", "killed 800"} <= set(events)
+
     def test_an_app_that_closed_itself_ends_the_start_without_waiting_out_the_budget(
             self, cfg_factory, tmp_path):
         with sleeps_in(windows_bridge_orchestrator) as slept, \
@@ -3380,7 +3413,7 @@ class TestARoomLeftInOrigeneratorMode:
         with sleeps_in(windows_bridge_orchestrator) as slept, \
              pytest.raises(OrigeneratorNeverCameUp) as never:
             windows_bridge_orchestrator.activate_origenerator_under_the_loading_screen(
-                runner, progress=MagicMock())
+                runner, progress=NullProgress())
 
         assert never.value.said == "TypeError: example"
         assert slept.call_count == 0, "Fun Time waited on an app that had said it failed"

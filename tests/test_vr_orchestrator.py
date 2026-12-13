@@ -27,6 +27,7 @@ from fun_time import (
     funestra_deaths,
     session_ending,
     single_instance,
+    watched_start,
     win32_taskbar,
     windows_bridge_startup,
 )
@@ -91,6 +92,7 @@ from fun_time.shared_state import (
     shared_state_path,
     write_shared_state,
 )
+from fun_time.watched_start import StartupStalled
 from fun_time.windows_bridge_dispatch_loop import build_bridge_config_from_manifest
 from fun_time.windows_bridge_orchestrator import ChildProcess
 from fun_time.windows_bridge_startup import open_the_main_list, the_main_list
@@ -1676,6 +1678,53 @@ class TestOpeningAVrSession:
         assert exit_code == 1
         assert said == [ORIGENERATOR_NEVER_CAME_UP]
         assert torn_down == ["hotkeys", A_LAUNCHED_APP.pid, 101, 202, "runtime"]
+
+    def test_a_start_that_stalls_ends_the_launch_and_says_where_it_stuck(self, config):
+        config.paths.state_dir.mkdir(parents=True, exist_ok=True)
+        torn_down: list = []
+        said: list[str] = []
+        stalled = StartupStalled("Preparing services...")
+
+        with _launch_stand_ins(
+            orchestrator, torn_down, watched=MagicMock(side_effect=stalled),
+            show_fun_time_error=said.append,
+        ), patch("fun_time_vr.orchestrator.subprocess.Popen"):
+            exit_code = orchestrator.run_vr_bridge(config, SessionEnvironment())
+
+        assert (exit_code, said) == (1, [stalled.why])
+        assert torn_down[0] == "hotkeys"
+
+    def test_a_headset_start_stuck_in_a_folder_read_still_answers_esc(self, config):
+        config.paths.state_dir.mkdir(parents=True, exist_ok=True)
+        read_returns = threading.Event()
+
+        def stuck(*_args, **_kwargs):
+            (config.paths.state_dir / CANCEL_FILENAME).write_text("cancel\n", encoding="utf-8")
+            read_returns.wait()
+
+        with patch.object(watched_start, "ESC_IS_LEFT_TO_THE_START_S", 0.0), \
+             _launch_stand_ins(orchestrator, [], carry_the_last_session_in=stuck), \
+             patch("fun_time_vr.orchestrator.subprocess.Popen"):
+            try:
+                exit_code = orchestrator.run_vr_bridge(config, SessionEnvironment())
+            finally:
+                read_returns.set()
+
+        assert exit_code == 0
+
+    def test_esc_while_origenerator_opens_cancels_the_headset_launch(self, config):
+        config.paths.state_dir.mkdir(parents=True, exist_ok=True)
+        torn_down: list = []
+
+        with _launch_stand_ins(
+            orchestrator, torn_down,
+            finish_under_the_loading_screen=MagicMock(side_effect=StartupCancelled()),
+        ), patch.object(orchestrator.vr_runtime, "runtime_was_running", return_value=True), \
+             patch("fun_time_vr.orchestrator.subprocess.Popen"):
+            exit_code = orchestrator.run_vr_bridge(config, SessionEnvironment())
+
+        assert exit_code == 0
+        assert "hotkeys" in torn_down
 
     def test_an_origenerator_that_said_why_it_failed_is_quoted_in_the_headset_alert(self, config):
         config.paths.state_dir.mkdir(parents=True, exist_ok=True)
