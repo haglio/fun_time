@@ -108,15 +108,17 @@ class DispatchLoopRunner:
         self.hand_overs.expect(FunTimeFunestra.SATELLITES, config)
         for funestra, satellite in config.satellites.items():
             hand_the_satellite_to_the_app(funestra, satellite, config.origenerator.cmd_file)
-        give_core_its_place_if_owed(self.opening, answering)
         if not wait_for_the_app(self.the_app_has_every_satellite):
             raise OrigeneratorNeverCameUp
 
     def the_placeholder_holds_cores_place(self, placeholder: CorePlaceholder) -> None:
         self.window_work.the_placeholder_holds_cores_place(placeholder)
 
-    def core_holds_its_place(self) -> bool:
-        return self.window_work.core_holds_its_place
+    def core_is_ready(self) -> bool:
+        return self.answering.state.origenerator_core_ready
+
+    def give_core_its_place(self) -> None:
+        give_core_its_place_if_owed(self.opening, self.answering)
 
     def satellites_status_files(self) -> list[Path]:
         return [satellite.status_file

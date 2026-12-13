@@ -635,16 +635,18 @@ def _reveal_the_app(
     *,
     manifest: LaunchManifest,
     loading_screen: RaisedLoadingScreen,
-    before_the_loading_screen_goes: Callable[[], bool] = lambda: False,
+    before_the_loading_screen_goes: Callable[[], bool],
+    give_core_its_place: Callable[[], None],
 ) -> CorePlaceholder:
-    core_holds_its_place = before_the_loading_screen_goes()
-    placeholder = (NO_PLACEHOLDER if core_holds_its_place
+    core_is_ready = before_the_loading_screen_goes()
+    placeholder = (NO_PLACEHOLDER if core_is_ready
                    else _cover_cores_place(manifest, showing=the_loading_feed()))
     loading_screen.progress.advance("finalizing")
 
     hwnds_by_window = _fix_post_loading_windows(
         result, overlay_hwnd=loading_screen.visible_window(), placeholder=placeholder)
     seat_the_secondary_monitor(manifest, hwnds_by_window)
+    give_core_its_place()
 
     loading_screen.take_it_down()
 
@@ -789,7 +791,7 @@ def activate_origenerator_under_the_loading_screen(
     progress: ProgressReporter,
 ) -> bool:
     if not runner.opening.activates:
-        return runner.core_holds_its_place()
+        return runner.core_is_ready()
     started = time.monotonic()
     pid = runner.window_work.windows.pids.origenerator
 
@@ -813,7 +815,7 @@ def activate_origenerator_under_the_loading_screen(
 
     progress.announce(ACTIVATING_ORIGENERATOR.key)
     runner.activate_origenerator(wait_for_the_app=wait_for_the_app)
-    return runner.core_holds_its_place()
+    return runner.core_is_ready()
 
 
 def finish_under_the_loading_screen(
@@ -822,10 +824,10 @@ def finish_under_the_loading_screen(
     *,
     progress: ProgressReporter,
 ) -> bool:
-    core_holds_its_place = activate_origenerator_under_the_loading_screen(runner, progress=progress)
+    core_is_ready = activate_origenerator_under_the_loading_screen(runner, progress=progress)
     wait_for_the_satellites_origenerator_took(runner, progress=progress)
     wait_for_voice_under_the_loading_screen(voice_controller, progress=progress)
-    return core_holds_its_place
+    return core_is_ready
 
 
 def wait_for_the_satellites_origenerator_took(
@@ -1052,7 +1054,8 @@ def _open_the_session(
     if env.show_overlays:
         dispatch_runner.the_placeholder_holds_cores_place(_reveal_the_app(
             result, manifest=manifest, loading_screen=loading_screen,
-            before_the_loading_screen_goes=finish))
+            before_the_loading_screen_goes=finish,
+            give_core_its_place=dispatch_runner.give_core_its_place))
     else:
         finish()
 

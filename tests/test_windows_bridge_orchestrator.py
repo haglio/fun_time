@@ -3225,7 +3225,7 @@ class TestTheSatellitesAreWaitedForOnceOrigeneratorHasThem:
                 pids=SimpleNamespace(origenerator=0))),
             satellites_status_files=lambda: [
                 tmp_path / "portrait_status.txt", tmp_path / "landscape_status.txt"],
-            core_holds_its_place=lambda: True,
+            core_is_ready=lambda: True,
         )
 
         def wait(status_files, _timeout_s):
@@ -3315,7 +3315,7 @@ class TestARoomLeftInOrigeneratorMode:
             )
         return events, over
 
-    def _reveal(self, cfg_factory, tmp_path, *, core_holds_its_place: bool):
+    def _reveal(self, cfg_factory, tmp_path, *, core_is_ready: bool):
         manifest = LaunchManifest.read(write_windows_bridge_manifest(
             load_config(cfg_factory()), tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME))
         events: list[str] = []
@@ -3327,7 +3327,8 @@ class TestARoomLeftInOrigeneratorMode:
             return _APlaceholderThatSaysWhatItDoes(events)
 
         with patch.object(windows_bridge_orchestrator, "stand_unseen_over", side_effect=stand_over), \
-             patch.object(windows_bridge_orchestrator, "_fix_post_loading_windows", return_value={}), \
+             patch.object(windows_bridge_orchestrator, "_fix_post_loading_windows",
+                          side_effect=lambda *_a, **_k: events.append("Fun Time's windows shown") or {}), \
              patch.object(windows_bridge_orchestrator, "seat_the_secondary_monitor"), \
              patch.object(windows_bridge_orchestrator, "release_the_funestras"), \
              patch.object(windows_bridge_orchestrator, "release_the_headset"), \
@@ -3335,20 +3336,24 @@ class TestARoomLeftInOrigeneratorMode:
                           "_band_again_after_the_overlay_hands_activation_on"):
             placeholder = windows_bridge_orchestrator._reveal_the_app(
                 _fake_startup_result(), manifest=manifest, loading_screen=loading_screen,
-                before_the_loading_screen_goes=lambda: core_holds_its_place)
+                before_the_loading_screen_goes=lambda: core_is_ready,
+                give_core_its_place=lambda: events.append("Core given its place"))
         return events, placeholder
 
     def test_cores_place_is_covered_before_the_loading_screen_goes_while_core_is_not_ready(
             self, cfg_factory, tmp_path):
-        events, placeholder = self._reveal(cfg_factory, tmp_path, core_holds_its_place=False)
+        events, placeholder = self._reveal(cfg_factory, tmp_path, core_is_ready=False)
 
-        assert events == ["placeholder up", "loading screen gone"]
+        assert events.index("placeholder up") < events.index("loading screen gone")
         assert isinstance(placeholder, _APlaceholderThatSaysWhatItDoes)
 
-    def test_a_core_already_in_its_place_needs_no_cover(self, cfg_factory, tmp_path):
-        events, placeholder = self._reveal(cfg_factory, tmp_path, core_holds_its_place=True)
+    def test_a_core_already_ready_shows_with_the_rest_of_fun_time_and_needs_no_cover(
+            self, cfg_factory, tmp_path):
+        events, placeholder = self._reveal(cfg_factory, tmp_path, core_is_ready=True)
 
-        assert (events, placeholder) == (["loading screen gone"], NO_PLACEHOLDER)
+        assert (events, placeholder) == (
+            ["Fun Time's windows shown", "Core given its place", "loading screen gone"],
+            NO_PLACEHOLDER)
 
     def test_the_slideshows_are_asked_for_before_the_loading_screen_comes_down(self, cfg_factory, tmp_path):
         events = self._run(cfg_factory, tmp_path, the_app_answers=True)
