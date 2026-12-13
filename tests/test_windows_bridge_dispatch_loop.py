@@ -2682,7 +2682,7 @@ class TestOpeningOrigenerator:
         with pytest.raises(OrigeneratorNeverCameUp):
             runner.activate_origenerator(wait_for_the_app=self._the_app_answers)
 
-    def test_core_takes_its_place_as_the_app_opens_with_core_ready(self, tmp_path):
+    def test_a_core_ready_at_once_stays_out_of_sight_until_it_is_given_its_place(self, tmp_path):
         config = make_config(tmp_path)
         runner = make_runner(tmp_path, config=config)
         _the_hosted_app_answers(tmp_path)
@@ -2690,10 +2690,11 @@ class TestOpeningOrigenerator:
         runner.activate_origenerator(
             wait_for_the_app=_the_app_takes_each_satellite_asked_of_it(config))
 
-        assert not runner.hand_overs.still_going()
-        assert runner.core_holds_its_place()
-        assert (tmp_path / "origenerator_cmd.txt").read_text(encoding="utf-8").split() == [
-            "portrait_open_slideshow", "landscape_open_slideshow"]
+        assert (runner.core_is_ready(), runner.window_work.core_holds_its_place) == (True, False)
+
+        runner.give_core_its_place()
+
+        assert runner.window_work.core_holds_its_place
 
     def _opened_while_core_waits(self, tmp_path):
         config = make_config(tmp_path)
@@ -2708,7 +2709,7 @@ class TestOpeningOrigenerator:
             runner = self._opened_while_core_waits(tmp_path)
 
         assert not runner.hand_overs.still_going()
-        assert not runner.core_holds_its_place()
+        assert not runner.window_work.core_holds_its_place
         flashed.assert_not_called()
 
     def test_core_takes_its_place_the_moment_it_is_ready(self, tmp_path):
@@ -2717,7 +2718,7 @@ class TestOpeningOrigenerator:
         _the_hosted_app_answers(tmp_path, core_ready="1")
         runner.tick()
 
-        assert runner.core_holds_its_place()
+        assert runner.window_work.core_holds_its_place
         assert runner.answering.state.core_named_last is False
 
     def test_core_ready_during_a_pause_takes_its_place_without_coming_in_front(self, tmp_path):
@@ -2744,12 +2745,12 @@ class TestOpeningOrigenerator:
     def test_core_picked_while_it_waits_still_takes_its_place_once_ready(self, tmp_path):
         runner = self._opened_while_core_waits(tmp_path)
         runner.answering.answer(ORIGENERATOR_ACTIVATE)
-        picked_early = runner.core_holds_its_place()
+        picked_early = runner.window_work.core_holds_its_place
 
         _the_hosted_app_answers(tmp_path, core_ready="1")
         runner.tick()
 
-        assert (picked_early, runner.core_holds_its_place()) == (False, True)
+        assert (picked_early, runner.window_work.core_holds_its_place) == (False, True)
 
     def test_every_setting_the_app_was_left_in_comes_back_with_it(self, tmp_path):
         state_file = tmp_path / "shared_state.ini"
