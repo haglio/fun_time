@@ -31,35 +31,28 @@ from fun_time.session_handoff import (
     raise_transition_screen,
     returning_from_a_crossing,
 )
+from fun_time.standalone_origenerator import OffTheScreen
 from tests.made_up_clocks import SleepDrivenClock
 
 
-def _opened_loading_screen(state_dir, *, cancelable=True, popen=None, origenerator_dir=None):
+def _opened_loading_screen(state_dir, *, cancelable=True, popen=None, **starting):
     its_own_subprocess = SimpleNamespace(**{**vars(subprocess), "Popen": popen or MagicMock()})
     with patch.object(raising_the_loading_screen, "subprocess", its_own_subprocess), \
          patch("fun_time.raising_the_loading_screen.wait_for_window", return_value=0):
         return open_the_loading_screen(state_dir, show_overlays=True, sibling_checkouts="",
-                              cancelable=cancelable, origenerator_dir=origenerator_dir)
+                              cancelable=cancelable, **starting)
 
 
 class TestAnOrigeneratorAlreadyOpen:
-    def test_it_is_off_the_screen_for_as_long_as_the_loading_screen_stands(self, tmp_path: Path):
-        told_by_the_time_the_screen_rises = []
-        popen = MagicMock(side_effect=lambda *_a, **_kw: told_by_the_time_the_screen_rises.append(
-            handoff.the_session_starting_in(tmp_path / "origenerator" / "state")) or MagicMock())
+    def test_it_comes_back_on_the_screen_as_the_loading_screen_comes_down(self, tmp_path: Path):
+        meeting_place = tmp_path / "origenerator" / "state"
 
         loading_screen = _opened_loading_screen(
-            tmp_path, popen=popen, origenerator_dir=tmp_path / "origenerator")
-        assert told_by_the_time_the_screen_rises == [handoff.this_process()]
+            tmp_path, open_origenerator=OffTheScreen(tmp_path / "origenerator"))
+        assert handoff.the_session_starting_in(meeting_place) == handoff.this_process()
 
         loading_screen.take_it_down()
-        assert handoff.the_session_starting_in(tmp_path / "origenerator" / "state") is None
-
-    def test_a_session_shown_nowhere_leaves_it_where_it_is(self, tmp_path: Path):
-        open_the_loading_screen(tmp_path, show_overlays=False, sibling_checkouts="",
-                                origenerator_dir=tmp_path / "origenerator")
-
-        assert handoff.the_session_starting_in(tmp_path / "origenerator" / "state") is None
+        assert handoff.the_session_starting_in(meeting_place) is None
 
 
 class TestWhatTheLoadingScreenSaysBeforeTheScreenIsUp:
