@@ -33,8 +33,7 @@ def publish_satellite(tmp_path: Path, funestra: FunTimeFunestra, *, resting=Fals
                  position_ms=10, touch_ms=None) -> None:
     (tmp_path / f"{funestra.label}_status.txt").write_text(
         f"video=C:\\clip.mp4\nposition_ms={position_ms}\n"
-        "has_funscript=1\n"
-        f"funscript_resting={1 if resting else 0}\n"
+        f"funscript_driving={0 if resting else 1}\n"
         f"handoff_touch_ms={'' if touch_ms is None else touch_ms}\n",
         encoding="utf-8",
     )
@@ -47,8 +46,7 @@ def publish_main_funestra(driver: DeviceArbiter, *, has_funscript=True, resting=
     driver.main_funestra_status_file.write_text(
         "video=C:\\clip.mp4\n"
         f"position_ms={position_ms}\n"
-        f"has_funscript={1 if has_funscript else 0}\n"
-        f"funscript_resting={1 if resting else 0}\n"
+        f"funscript_driving={1 if has_funscript and not resting else 0}\n"
         f"handoff_touch_ms={touch}\n",
         encoding="utf-8",
     )

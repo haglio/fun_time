@@ -18,20 +18,14 @@ from .status_values import read_status_values
 @dataclass(frozen=True)
 class ScriptedStatus(FunestraStatus):
     has_funscript: bool = False
-    funscript_resting: bool = False
-    funscripts_on: bool = True
+    funscript_driving: bool = False
     handoff_touch_ms: int | None = None
-
-    @property
-    def funscript_driving(self) -> bool:
-        return self.has_funscript and self.funscripts_on and not self.funscript_resting
 
 
 def scripted_fields(values: dict[str, str]) -> dict:
     return {
         "has_funscript": _status_bool(values, "has_funscript"),
-        "funscript_resting": _status_bool(values, "funscript_resting"),
-        "funscripts_on": _status_bool(values, "funscripts_on", on_at_rest=True),
+        "funscript_driving": _status_bool(values, "funscript_driving"),
         "handoff_touch_ms": _status_touch(values),
     }
 
@@ -127,8 +121,8 @@ def _status_touch(values: dict) -> int | None:
     return int(raw) if raw.isdigit() else None
 
 
-def _status_bool(values: dict[str, str], key: str, *, on_at_rest: bool = False) -> bool:
-    return values.get(key, "1" if on_at_rest else "0").strip() not in ("0", "false", "")
+def _status_bool(values: dict[str, str], key: str) -> bool:
+    return values.get(key, "0").strip() not in ("0", "false", "")
 
 
 def read_genau_status(path: Path) -> GenauStatus:

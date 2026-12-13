@@ -696,7 +696,7 @@ def test_fun_time_a_satellite_with_the_osr2_drives_it_from_its_videos_funscript(
 
         append_command(portrait.cmd_file, play_file(PlaylistItem(
             video, _script_that_starts_in_ten_hours(tmp_path / "later.funscript"))))
-        s.wait_until(lambda: read_satellite_status(portrait.status_file).funscript_resting,
+        s.wait_until(lambda: not read_satellite_status(portrait.status_file).funscript_driving,
                      description="the Portrait Funestra to reach a stretch with no funscript")
         let_seconds_pass(2.0)
         resting = senders(tcode_heard(sink, seconds=4))

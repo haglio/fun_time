@@ -891,7 +891,7 @@ def test_the_robot_hand_at_work_in_both_modes_takes_its_rate_keys_in_both(tmp_pa
 
 def _set_main_funestra_driving(config, *, driving: bool) -> None:
     config.main_funestra.status_file.write_text(
-        f"has_funscript={'1' if driving else '0'}\nfunscript_resting=0\n",
+        f"funscript_driving={'1' if driving else '0'}\n",
         encoding="utf-8",
     )
 
@@ -1308,7 +1308,7 @@ class TestTakingTheOsr2:
 
     def test_the_bare_nudge_speeds_the_satellite_funestra_whose_script_has_the_osr2(self, tmp_path: Path):
         config = _make_config(tmp_path)
-        config.portrait.status_file.write_text("has_funscript=1\nfunscript_resting=0\n",
+        config.portrait.status_file.write_text("funscript_driving=1\n",
                                                encoding="utf-8")
 
         dispatch_command("speed_up", _make_state(main_mode=MainMode.GENAU,

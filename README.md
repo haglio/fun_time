@@ -433,7 +433,7 @@ Flag file — the Main Funestra's pause channel. Mode switches and OmniPause wri
 
 ### `main_player_status.txt`
 
-Written by the Main Funestra: the current `video`, `position_ms`, `duration_ms`, `has_funscript`, `state`, `paused`, and `speed` (the rate the video plays at). Read by `genaumacher_save` (for the current video/time in Kino mode), by the dashboard, and by the dispatch loop, which sets both satellites to `speed` whenever it changes.
+Written by the Main Funestra: the current `video`, `position_ms`, `duration_ms`, `has_funscript`, `funscript_driving` (whether its funscript drives the OSR2 at this moment, so the Robot Hand drives while it is 0), `state`, `paused`, and `speed` (the rate the video plays at). Read by `genaumacher_save` (for the current video/time in Kino mode), by the dashboard, and by the dispatch loop, which sets both satellites to `speed` whenever it changes.
 
 ### `watch_stats.json`
 
