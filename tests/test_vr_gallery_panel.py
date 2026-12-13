@@ -113,12 +113,13 @@ class TestSayingWhenTheAppHasGoneQuiet:
     def test_a_silence_with_presses_waiting_is_said_once(self, tmp_path):
         panel, _writer = self._panel(tmp_path)
         panel.send(hover_line(1, 1))
+        assert panel.silence_only_the_room_can_report(now=QUIET_S) is None
 
-        said = panel.silence_only_the_room_can_report(now=QUIET_S + 1)
+        said = panel.silence_only_the_room_can_report(now=QUIET_S * 2)
 
         assert said is not None, said
         assert "1 lines" in said, said
-        assert panel.silence_only_the_room_can_report(now=QUIET_S + 2) is None, "it said the same thing twice"
+        assert panel.silence_only_the_room_can_report(now=QUIET_S * 2 + 1) is None, "it said the same thing twice"
 
     def test_the_presses_file_is_not_read_while_the_app_answered_within_the_quiet_spell(
             self, tmp_path, monkeypatch):
@@ -133,6 +134,39 @@ class TestSayingWhenTheAppHasGoneQuiet:
         writer.close()
 
         assert read == []
+
+    def test_a_press_just_sent_to_an_app_whose_screen_had_not_changed_is_not_a_silence(
+            self, tmp_path):
+        panel, _writer = self._panel(tmp_path)
+        assert panel.silence_only_the_room_can_report(now=37.0) is None
+        panel.send(hover_line(1, 1))
+
+        assert panel.silence_only_the_room_can_report(now=37.0) is None
+        assert panel.silence_only_the_room_can_report(now=37.0 + QUIET_S) is not None
+
+    def test_presses_the_app_keeps_reading_are_not_a_silence_however_long_they_go_on(
+            self, tmp_path):
+        panel, _writer = self._panel(tmp_path)
+
+        for second in range(60):
+            panel.send(hover_line(second, 1))
+            assert panel.silence_only_the_room_can_report(now=QUIET_S + second) is None
+            consume_command_file(tmp_path / _INPUT, uppercase=False)
+            assert panel.silence_only_the_room_can_report(now=QUIET_S + second + 0.5) is None
+
+    def test_the_presses_file_is_not_read_again_once_the_app_has_read_every_press(
+            self, tmp_path, monkeypatch):
+        panel, writer = self._panel(tmp_path)
+        panel.send(hover_line(1, 1))
+        read = []
+        monkeypatch.setattr(panel, "_lines_waiting", lambda: read.append(1) or 0)
+
+        for tick in range(30):
+            panel.silence_only_the_room_can_report(now=QUIET_S + tick)
+        panel.close()
+        writer.close()
+
+        assert read == [1]
 
     def test_a_silence_with_nothing_waiting_is_not_a_silence(self, tmp_path):
         panel, _writer = self._panel(tmp_path)

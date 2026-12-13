@@ -39,6 +39,8 @@ class GalleryPanel:
         self._answered_at: float | None = None
         self._looked_since: float | None = None
         self._said_it_went_quiet = False
+        self._sent_since_all_was_read = False
+        self._unread_since: float | None = None
 
     @property
     def size(self) -> tuple[int, int] | None:
@@ -67,13 +69,25 @@ class GalleryPanel:
                     f"is blank")
         if now - self._answered_at < QUIET_S:
             return None
-        waiting = self._lines_waiting()
+        waiting = self._lines_left_unread(now)
         if not waiting:
             return None
         self._said_it_went_quiet = True
         return (f"The hosted app has gone quiet: no new frame for "
                 f"{now - self._answered_at:.0f}s and {waiting} lines of the room's "
                 f"presses unread in {self._input}")
+
+    def _lines_left_unread(self, now: float) -> int:
+        if not self._sent_since_all_was_read:
+            return 0
+        waiting = self._lines_waiting()
+        if not waiting:
+            self._sent_since_all_was_read = False
+            self._unread_since = None
+            return 0
+        if self._unread_since is None:
+            self._unread_since = now
+        return waiting if now - self._unread_since >= QUIET_S else 0
 
     def _lines_waiting(self) -> int:
         try:
@@ -83,6 +97,7 @@ class GalleryPanel:
 
     def send(self, line: str) -> None:
         append_command(self._input, line)
+        self._sent_since_all_was_read = True
 
     def press(self, event: PressEvent) -> None:
         no_frame_has_said_how_big_the_window_is = self._size is None
