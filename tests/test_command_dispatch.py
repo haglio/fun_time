@@ -1140,6 +1140,18 @@ def test_the_funscript_button_turns_funscripts_off_and_on_in_every_funestra_that
     assert ops == [WindowOp(op="message", key="FunScripts on", source="main")]
 
 
+def test_funscripts_said_on_or_off_go_the_way_he_said_whichever_way_they_were(tmp_path: Path):
+    config = _make_config(tmp_path)
+
+    for said, on in (("fun scripts off", False), ("fun scripts off", False),
+                     ("fun script on", True), ("fun scripts on", True)):
+        state, ops = dispatch_command(VOICE_COMMANDS[said], _make_state(), config)
+
+        assert state.funscripts_on is on
+        assert ops == [WindowOp(op="message", key=f"FunScripts {'on' if on else 'off'}",
+                                source="main")]
+
+
 def test_the_max_intensity_clamps_and_ignores_nonsense(tmp_path: Path):
     config = _make_config(tmp_path)
 

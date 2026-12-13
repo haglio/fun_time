@@ -853,7 +853,7 @@ def test_the_osr2_rows_say_the_cruise_control_in_words_and_the_retired_quarter_c
 
 def test_the_osr2s_control_is_one_row_park_and_its_undoing_word():
     osr2 = _section("OSR2")
-    [control] = osr2.groups[0].rows
+    control, funscripts = osr2.groups[0].rows
 
     assert [group.title for group in osr2.groups] == ["", "Robot Hand", "Broker"]
     assert (control.description, control.voice) == (
@@ -861,6 +861,9 @@ def test_the_osr2s_control_is_one_row_park_and_its_undoing_word():
     assert set(control.commands) == {"robot_hand_park", "robot_hand_release"}
     assert "osr2_control_off" not in control.commands
     assert _keys(control) == ()
+    assert (funscripts.description, funscripts.voice) == (
+        "funscripts on / off", ("funscript on", "funscripts on", "funscript off", "funscripts off"))
+    assert set(funscripts.commands) == {"funscripts_on", "funscripts_off"}
 
 
 def test_the_hud_moves_a_row_per_direction_by_key_then_to_a_corner_by_name():
