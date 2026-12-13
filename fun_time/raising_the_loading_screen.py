@@ -30,7 +30,7 @@ from .session_handoff import (
     drop_transition_screen,
     what_esc_offers,
 )
-from .standalone_origenerator import OffTheScreen
+from .standalone_origenerator import NO_OPEN_ORIGENERATOR, OffTheScreen
 from .win32 import find_window_for_process, wait_for_window
 
 logger = logging.getLogger("fun_time.orchestrator.loading_screen")
@@ -69,7 +69,7 @@ def _seconds_the_launch_is_held_for_its_window(*, a_transition_screen_waits_on_i
 
 
 def open_the_loading_screen(state_dir: Path, *, show_overlays: bool, sibling_checkouts: str,
-                   cancelable: bool = True, origenerator_dir: Path | None = None) -> RaisedLoadingScreen:
+                   cancelable: bool = True, open_origenerator: OffTheScreen = NO_OPEN_ORIGENERATOR) -> RaisedLoadingScreen:
     offer = what_esc_offers(state_dir, cancelable=cancelable, arriving_in=DESKTOP, came_from=VR,
                             opening=CANCEL_OPENING_FUN_TIME)
     esc_cancels, turns_back_to, returning = offer.hint, offer.turns_back_to, offer.returning
@@ -80,9 +80,8 @@ def open_the_loading_screen(state_dir: Path, *, show_overlays: bool, sibling_che
         cancel_file.unlink(missing_ok=True)
     if not show_overlays:
         return RaisedLoadingScreen(None, NullProgress(), progress_file, cancel_file, turns_back_to,
-                                   OffTheScreen(None))
+                                   open_origenerator)
 
-    open_origenerator = OffTheScreen(origenerator_dir)
     progress = PhaseProgress(progress_file, cancel_file=cancel_file, hint=esc_cancels)
     progress_file.parent.mkdir(parents=True, exist_ok=True)
     progress.announce(STARTUP_PHASES[0].key)

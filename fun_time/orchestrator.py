@@ -42,6 +42,7 @@ from .single_instance import (
     the_one_sessions_mutex,
     watch_the_startup,
 )
+from .standalone_origenerator import off_the_screen_for_this_start
 from .unlogged_messages import wake_the_dashboard
 from .win32_taskbar import APP_USER_MODEL_ID
 
@@ -214,6 +215,8 @@ def main(argv: list[str] | None = None) -> int:
     state_dir = config.paths.state_dir
     logger = set_up_logging(config)
     log_the_start_up_to_here(logger, "Fun Time")
+    open_origenerator = off_the_screen_for_this_start(
+        config.paths.origenerator_dir, opens_fun_time=not (args.check or env.integration))
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), ANOTHER_COPY_IS_RUNNING, log=logger.info,
@@ -243,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         loading_screen = open_the_loading_screen(
             state_dir, show_overlays=env.show_overlays,
             sibling_checkouts=config.paths.sibling_checkouts_path, cancelable=not args.no_cancel,
-            origenerator_dir=config.paths.origenerator_dir,
+            open_origenerator=open_origenerator,
         )
     startup.reached()
     try:

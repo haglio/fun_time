@@ -93,6 +93,7 @@ from fun_time.shared_state import (
     shared_state_path,
     write_shared_state,
 )
+from fun_time.standalone_origenerator import OffTheScreen
 from fun_time.watched_start import StartupStalled
 from fun_time.windows_bridge_dispatch_loop import build_bridge_config_from_manifest
 from fun_time.windows_bridge_orchestrator import ChildProcess
@@ -739,6 +740,19 @@ def _the_session_main_starts(config, argv: list[str]) -> MagicMock:
     return run_bridge
 
 
+def test_an_open_origenerator_is_told_to_leave_the_screen_before_another_session_is_waited_out(config):
+    told_by_the_claim = []
+    told = MagicMock()
+    with patch.object(orchestrator, "load_config", return_value=config), \
+         patch.object(orchestrator, "set_up_logging"), \
+         patch.object(orchestrator, "off_the_screen_for_this_start", told), \
+         patch.object(orchestrator, "claim_the_session_or_end_the_other",
+                      side_effect=lambda *_a, **_k: told_by_the_claim.append(told.called)):
+        orchestrator.main([])
+
+    assert told_by_the_claim == [True]
+
+
 def test_the_headset_start_waits_for_pcloud_once_the_launcher_has_heard_it_started(config):
     marker = desktop_orchestrator.startup_marker_path(config, orchestrator.VR_STARTUP_MARKER_NAME)
     seen: list[bool] = []
@@ -1165,7 +1179,8 @@ class TestTheHeadsetsLoadingScreen:
 
     def test_an_origenerator_already_open_is_off_the_screen_until_the_loading_screen_is_cleared(
             self, tmp_path):
-        loading_screen = _LoadingScreen(tmp_path, origenerator_dir=tmp_path / "origenerator")
+        loading_screen = _LoadingScreen(
+            tmp_path, open_origenerator=OffTheScreen(tmp_path / "origenerator"))
         told = the_session_starting_in(tmp_path / "origenerator" / "state")
 
         loading_screen.clear()
@@ -1602,7 +1617,6 @@ def _launch_stand_ins(orchestrator, torn_down: list, *, startup=None, **override
         "open_event_log": MagicMock(),
         "log_into_the_hotkey_scripts_log": MagicMock(),
         "reap_orphaned_satellites": MagicMock(),
-        "OffTheScreen": MagicMock(),
         "bring_up_the_hosted_app": MagicMock(return_value=A_LAUNCHED_APP),
         "launch_audio_companion": MagicMock(return_value=MagicMock(pid=101)),
         "launch_vr_funestras": MagicMock(return_value=MagicMock(pid=202)),

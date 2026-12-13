@@ -115,7 +115,11 @@ from fun_time.single_instance import (
     claim_the_session_or_end_the_other,
     the_one_sessions_mutex,
 )
-from fun_time.standalone_origenerator import OffTheScreen
+from fun_time.standalone_origenerator import (
+    NO_OPEN_ORIGENERATOR,
+    OffTheScreen,
+    off_the_screen_for_this_start,
+)
 from fun_time.state_file_names import take_up_the_retired_state_file_names
 from fun_time.unlogged_messages import wake_the_dashboard
 from fun_time.vr_videos import shapes_verb
@@ -257,8 +261,8 @@ HEADSET_CLOSES_ITS_CHANNELS_TIMEOUT_S = 15.0
 
 class _LoadingScreen:
     def __init__(self, state_dir: Path, *, cancelable: bool = True,
-                 origenerator_dir: Path | None = None) -> None:
-        self._open_origenerator = OffTheScreen(origenerator_dir)
+                 open_origenerator: OffTheScreen = NO_OPEN_ORIGENERATOR) -> None:
+        self._open_origenerator = open_origenerator
         offer = what_esc_offers(state_dir, cancelable=cancelable, arriving_in=VR,
                                 came_from=DESKTOP, opening=CANCEL_OPENING_FUN_TIME_VR)
         esc_cancels = offer.hint
@@ -376,7 +380,8 @@ class _Launch:
         return scene_ready_file(self.state_dir)
 
 
-def _prepare_the_launch(config, env: SessionEnvironment, *, cancelable: bool) -> _Launch:
+def _prepare_the_launch(config, env: SessionEnvironment, *, cancelable: bool,
+                        open_origenerator: OffTheScreen) -> _Launch:
     state_dir = config.paths.state_dir
     manifest_path = write_manifest_data(
         build_vr_manifest(config, dashboard_enabled=env.dashboard_enabled),
@@ -404,8 +409,7 @@ def _prepare_the_launch(config, env: SessionEnvironment, *, cancelable: bool) ->
         bridge_config=bridge_config, pids_file=pids_file, ahk_cmd_file=ahk_cmd_file,
         preparing_voice=preparing_voice,
         loading_screen=_LoadingScreen(
-            state_dir, cancelable=cancelable,
-            origenerator_dir=None if env.integration else config.paths.origenerator_dir),
+            state_dir, cancelable=cancelable, open_origenerator=open_origenerator),
     )
 
 
@@ -425,8 +429,10 @@ class _Launched:
             pid=pid, created_at=process_started(pid) or 0)
 
 
-def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True) -> int:
-    launch = _prepare_the_launch(config, env, cancelable=cancelable)
+def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True,
+                  open_origenerator: OffTheScreen = NO_OPEN_ORIGENERATOR) -> int:
+    launch = _prepare_the_launch(
+        config, env, cancelable=cancelable, open_origenerator=open_origenerator)
     launched = _Launched()
     progress = launch.progress
 
@@ -728,6 +734,8 @@ def main(argv: list[str] | None = None) -> int:
     env = SessionEnvironment.from_environ(os.environ)
     config = apply_this_checkouts_overrides(load_config(args.config), integration=env.integration)
     set_up_logging(config)
+    open_origenerator = off_the_screen_for_this_start(
+        config.paths.origenerator_dir, opens_fun_time=not (args.check or env.integration))
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), "Another copy of Fun Time (desktop or VR) is already running.", log=logger.info,
@@ -765,7 +773,8 @@ def main(argv: list[str] | None = None) -> int:
     if ended is not None:
         return ended
     try:
-        exit_code = run_vr_bridge(config, env, cancelable=not args.no_cancel)
+        exit_code = run_vr_bridge(config, env, cancelable=not args.no_cancel,
+                                  open_origenerator=open_origenerator)
     except BaseException:
         put_the_headset_to_sleep(config.paths.state_dir, crossing=False)
         raise

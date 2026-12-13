@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import pytest
 from app_support import origenerator_handoff as handoff
 
 from fun_time.standalone_origenerator import (
     OpenOrigenerator,
     claim_the_osr2,
+    off_the_screen_for_this_start,
     the_open_origenerator,
 )
 from tests.git_checkouts import a_worktree_of
@@ -54,3 +56,13 @@ def test_a_session_hosting_a_worktree_claims_the_osr2_in_its_primary_checkout_to
 
     assert [handoff.a_session_claims_the_osr2(checkout / "state")
             for checkout in (worktree, primary)] == [True, True]
+
+
+@pytest.mark.parametrize("opens_fun_time", [True, False])
+def test_only_a_start_that_opens_fun_time_sends_an_open_app_off_the_screen(tmp_path, opens_fun_time):
+    started = off_the_screen_for_this_start(tmp_path, opens_fun_time=opens_fun_time)
+    told = handoff.the_session_starting_in(tmp_path / "state")
+    started.let_it_back()
+
+    assert told == (handoff.this_process() if opens_fun_time else None)
+    assert handoff.the_session_starting_in(tmp_path / "state") is None

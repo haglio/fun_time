@@ -63,6 +63,7 @@ def _a_launch_with_the_machine_held_off(**overrides):
         "bring_up_pcloud": MagicMock(return_value=True),
         "require_the_library_folders": MagicMock(),
         "open_event_log": MagicMock(),
+        "off_the_screen_for_this_start": MagicMock(),
         "start_loading_the_bridges_code": MagicMock(),
         "open_the_loading_screen": MagicMock(return_value=_a_loading_screen()),
         "stamp_the_users_pin_outside_every_checkout": MagicMock(),
@@ -500,13 +501,20 @@ class TestTheCheckoutsItsOwnCheckoutNames:
 
 
 class TestAnOrigeneratorAlreadyOpen:
-    def test_the_loading_screen_is_given_the_checkout_whose_open_copy_is_to_leave_the_screen(
+    def test_it_is_told_to_leave_the_screen_before_another_session_is_waited_out(
             self, cfg_path: Path):
-        with _a_launch_with_the_machine_held_off() as launch:
+        told_by_the_claim = []
+        told = MagicMock()
+
+        with _a_launch_with_the_machine_held_off(
+            off_the_screen_for_this_start=told,
+            claim_the_session_or_end_the_other=MagicMock(
+                side_effect=lambda *_a, **_k: told_by_the_claim.append(told.called) or 42),
+        ) as launch:
             main(["--config", str(cfg_path)])
 
-        assert (launch.open_the_loading_screen.call_args.kwargs["origenerator_dir"]
-                == load_config(cfg_path).paths.origenerator_dir)
+        assert told_by_the_claim == [True]
+        assert launch.open_the_loading_screen.call_args.kwargs["open_origenerator"] is told.return_value
 
 
 class TestTheWayBackOffersNoEsc:
