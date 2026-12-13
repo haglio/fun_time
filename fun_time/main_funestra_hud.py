@@ -11,7 +11,7 @@ from funestra.hud_place import WORN, HudPlace
 from funestra.hud_title import compilation_name
 from funestra.main_hud import OSR2_CONTROL_UNANSWERED
 from funestra.modes import LengthMode, MainMode, Osr2State
-from funestra.satellite_hud import HudCell, HudModel
+from funestra.satellite_hud import HudCell, HudModel, next_up_waits_for
 
 from .content import fill_height_name, genau_flick_noun
 from .fun_time_funestras import FunTimeFunestra
@@ -151,7 +151,7 @@ def _kinos_nav_map(main_funestra: MainFunestraStatus, thumbnail_of: Callable[[Pa
         "playing": ("corner", 0) if shown.at == 0 else ("seed", shown.at - 1),
         "active_loop": main_funestra.loop,
         "next_up": _next_up(main_funestra.coming, thumbnail_of),
-        "next_up_waits": main_funestra.locked or bool(main_funestra.loop),
+        "next_up_waits": next_up_waits_for(locked=main_funestra.locked, loop=main_funestra.loop),
     }
 
 
@@ -166,4 +166,5 @@ def _place_of(shown, video: Path) -> int:
 
 
 def _genaus_nav_map(genau: GenauStatus, thumbnail_of: Callable[[Path], str]) -> dict:
-    return {"next_up": _next_up(genau.coming, thumbnail_of), "next_up_waits": genau.locked}
+    return {"next_up": _next_up(genau.coming, thumbnail_of),
+            "next_up_waits": next_up_waits_for(locked=genau.locked)}
