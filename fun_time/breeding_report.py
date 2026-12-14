@@ -21,7 +21,7 @@ class BreedingRow:
     completions: int
     skips: int
     locks: int
-    orientation: str
+    geometry: str
     action: str
     seed: str
     prompt: str
@@ -31,7 +31,7 @@ def _norm_text(value: object) -> str:
     return " ".join(str(value or "").split())
 
 
-def _orientation_of(path: str) -> str:
+def _geometry_of(path: str) -> str:
     if "\\portrait\\" in path or "/portrait/" in path:
         return "P"
     if "\\landscape\\" in path or "/landscape/" in path:
@@ -86,7 +86,7 @@ def _ranked(path: str, metadata: dict) -> BreedingRow | None:
         completions=_count(block, "completions"),
         skips=_count(block, "skips"),
         locks=_count(block, "locks"),
-        orientation=_orientation_of(path),
+        geometry=_geometry_of(path),
         action=action,
         seed=seed,
         prompt=prompt,
@@ -108,7 +108,7 @@ def _format_row(rank: int, row: BreedingRow) -> str:
     return (
         f"{rank:>3}  x{row.weight:.2f}  "
         f"{row.completions:>3} {row.locks:>3} {row.skips:>3}  "
-        f"{row.orientation}  "
+        f"{row.geometry}  "
         f"{_video(row.action, 16):<16}  "
         f"{_video(row.seed, 12):<12}  "
         f"{_video(row.prompt, _PROMPT_WIDTH):<{_PROMPT_WIDTH}}  "
@@ -117,7 +117,7 @@ def _format_row(rank: int, row: BreedingRow) -> str:
 
 
 _HEADER = (
-    "  #  WEIGHT   C   L   S  O  "
+    "  #  WEIGHT   C   L   S  G  "
     f"{'ACTION':<16}  {'SEED':<12}  {'PROMPT':<{_PROMPT_WIDTH}}  FILE"
 )
 
@@ -143,7 +143,7 @@ def render_breeding_report(rows: list[BreedingRow], *, top: int) -> str:
     lines = [
         (f"Breeding leaderboard - {len(rows)} clips tracked "
         f"({len(rising)} rising, {len(fading)} fading) | "
-        "C=completions  L=locks  S=skips  O=orientation (P/L)"),
+        "C=completions  L=locks  S=skips  G=geometry (P/L)"),
         "",
     ]
     if rising:
@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None, *, gallery: Gallery | None = None) -> in
             "Watch leaderboard (breeding state). Columns: WEIGHT = the "
             "shuffle-frequency multiplier, C = completions (full watches, one "
             "per repeat loop while locked), L = locks, S = skips, "
-            "O = orientation (P portrait / L landscape)."
+            "G = geometry (P portrait / L landscape)."
         )
     )
     parser.add_argument("--top", type=int, default=15, help="rows per section (default 15)")
