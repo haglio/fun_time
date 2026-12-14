@@ -66,6 +66,7 @@ class BenchScript:
     flaky: bool = False
     stale_map: bool = False
     restart_asked: bool = False
+    run_again_asked: bool = False
     reruns_failing: dict | None = None
     incidents: tuple = ()
     sessions: dict | None = None
@@ -77,7 +78,7 @@ class FakeBench:
         script = script or BenchScript()
         self.head_commit, self.commits, self.broken_from = head, commits, script.broken_from
         self.tests, self.flaky, self.stale_map = list(script.tests), script.flaky, script.stale_map
-        self.restart_asked = script.restart_asked
+        self.restart_asked, self.run_again_asked = script.restart_asked, script.run_again_asked
         self.reruns_failing = {commit: list(fails) for commit, fails in (script.reruns_failing or {}).items()}
         self.earlier, self.sessions = list(script.incidents), dict(script.sessions or {})
         self.pull_requests = dict(script.pull_requests or {})
@@ -139,6 +140,10 @@ class FakeBench:
 
     def take_restart_request(self):
         asked, self.restart_asked = self.restart_asked, False
+        return asked
+
+    def take_run_again_request(self):
+        asked, self.run_again_asked = self.run_again_asked, False
         return asked
 
 
@@ -203,44 +208,56 @@ def test_a_failure_that_passes_when_rerun_is_recorded_as_flaky_and_main_still_mo
 
 
 def a_broken_ledger(tmp_path, runs):
-    at = [0.0]
-    ledger = main_verifier.Ledger(tmp_path / "main_verifier.json", clock=lambda: at[0])
+    ledger = main_verifier.Ledger(tmp_path / "main_verifier.json")
     for _ in range(runs):
         ledger.broke("c3")
-    return ledger, at
+    return ledger
 
 
-def test_a_broken_run_is_tried_again_on_the_same_commit_once_an_hour_has_passed(tmp_path):
-    ledger, at = a_broken_ledger(tmp_path, runs=1)
+def test_a_broken_run_is_tried_again_on_the_same_commit_once_its_fix_session_asks(tmp_path):
+    ledger = a_broken_ledger(tmp_path, runs=1)
 
-    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S - 1
     assert main_verifier.next_step(ledger, "c3") == "wait"
-    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S
-    assert main_verifier.next_step(ledger, "c3") == "verify"
+    assert main_verifier.next_step(ledger, "c3", asked_to_run_again=True) == "verify"
 
 
 def test_a_commit_whose_runs_keep_breaking_is_left_until_main_moves(tmp_path):
-    ledger, at = a_broken_ledger(tmp_path, runs=main_verifier.BROKEN_RUNS_OF_A_COMMIT)
+    ledger = a_broken_ledger(tmp_path, runs=main_verifier.BROKEN_RUNS_OF_A_COMMIT)
 
-    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S * 10
-    assert main_verifier.next_step(ledger, "c3") == "wait"
+    assert main_verifier.next_step(ledger, "c3", asked_to_run_again=True) == "wait"
     assert main_verifier.next_step(ledger, "d4") == "verify"
 
 
 def test_a_commit_that_failed_a_test_after_a_broken_run_is_not_tried_again(tmp_path):
-    ledger, at = a_broken_ledger(tmp_path, runs=1)
+    ledger = a_broken_ledger(tmp_path, runs=1)
     ledger.failed("c3")
 
-    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S
-    assert main_verifier.next_step(ledger, "c3") == "wait"
+    assert main_verifier.next_step(ledger, "c3", asked_to_run_again=True) == "wait"
 
 
 def test_how_often_a_commit_s_runs_broke_survives_a_restart(tmp_path):
-    _, at = a_broken_ledger(tmp_path, runs=1)
-    at[0] = main_verifier.BROKEN_RUN_AGAIN_AFTER_S
-    restarted = main_verifier.Ledger(tmp_path / "main_verifier.json", clock=lambda: at[0])
+    a_broken_ledger(tmp_path, runs=1)
+    restarted = main_verifier.Ledger(tmp_path / "main_verifier.json")
 
-    assert main_verifier.next_step(restarted, "c3") == "verify"
+    assert main_verifier.next_step(restarted, "c3", asked_to_run_again=True) == "verify"
+
+
+def test_the_fix_session_s_request_runs_the_broken_commit_again_at_the_next_look(tmp_path):
+    ledger = a_broken_ledger(tmp_path, runs=1)
+    bench = FakeBench("c3", ["a1", "b2", "c3"], BenchScript(run_again_asked=True))
+
+    assert main_verifier.cycle(ledger, bench) == "passed"
+    assert not bench.run_again_asked
+
+
+def test_a_request_to_run_again_is_spent_when_main_has_moved_on(tmp_path):
+    ledger = a_broken_ledger(tmp_path, runs=1)
+    bench = FakeBench("d4", ["a1", "b2", "c3", "d4"], BenchScript(run_again_asked=True))
+
+    main_verifier.cycle(ledger, bench)
+    bench.head_commit = "c3"
+
+    assert not bench.run_again_asked
 
 
 def test_a_run_that_fails_without_naming_a_test_is_recorded_and_blames_nothing(tmp_path):
@@ -261,6 +278,24 @@ def test_a_broken_run_starts_a_session_to_find_what_stopped_it(tmp_path):
 
     assert bench.fixing == [main_verifier.fixing_a_broken_run("c3", WHOLE_RUN)]
     assert bench.recorded[0]["fix_session"] == "812181fb"
+
+
+def test_the_session_for_a_broken_run_asks_for_the_run_again_when_nothing_in_main_needs_changing():
+    brief = main_verifier.fixing_a_broken_run("c3", WHOLE_RUN).brief
+
+    assert f"state/{main_verifier.RUN_AGAIN_REQUEST_NAME}" in brief
+
+
+def test_a_run_again_is_asked_for_with_a_file_in_the_production_checkouts_state(tmp_path):
+    primary = tmp_path / "fun_time"
+    bench = main_verifier.MachineBench(primary=primary, shell=FakeShell({}))
+    assert not bench.take_run_again_request()
+
+    (primary / "state").mkdir(parents=True)
+    (primary / "state" / main_verifier.RUN_AGAIN_REQUEST_NAME).write_text("", encoding="utf-8")
+
+    assert bench.take_run_again_request()
+    assert not bench.take_run_again_request()
 
 
 def test_a_broken_run_while_a_session_still_looks_into_the_last_one_starts_no_second(tmp_path):
