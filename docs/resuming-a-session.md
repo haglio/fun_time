@@ -43,7 +43,7 @@ a file a new process reads:
 - the sound level is seeded to both audio sinks at startup
   (`fun_time.audio_volume.publish_audio_level`),
 - the OSR2's max intensity, held below full, is seeded at startup to every
-  Funestra that can drive the OSR2 (`fun_time.max_intensity.publish_max_intensity`),
+  Funestra that can drive the OSR2 (`funestra.his_command.tell_the_max_intensity`),
 - Genau's choice between its VR and flat flicks is queued back on Genau's
   command file in the headset (`fun_time_vr.orchestrator.resume_genau_shapes`), because Genau rescans
   its folders whole at every launch; a desktop Genau has only flat flicks, so

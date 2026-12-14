@@ -18,6 +18,7 @@ from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
 from funestra import broker
 from funestra.file_channel import append_command
+from funestra.his_command import tell_the_max_intensity
 from funestra.inclusion_pair import BOTH, Included
 from funestra.program.launch import Asked, launch_command
 from funestra.program.placement import WindowPlacement
@@ -44,7 +45,6 @@ from .kinos_library import kinos_library_args
 from .live_priority import AHEAD_OF_BACKGROUND_WORK
 from .main_list import MainList
 from .manifest import CommandFiles, LaunchManifest
-from .max_intensity import publish_max_intensity
 from .mode_plan import show_verb
 from .modes import source_roots
 from .process_identity import NAMER
@@ -218,10 +218,10 @@ def seed_startup_states(manifest: LaunchManifest, carried: BridgeState) -> None:
              *(manifest.satellite(funestra).cmd_file for funestra in FunTimeFunestra.SATELLITES)),
             on=False)
     if carried.max_intensity < FULL_INTENSITY:
-        publish_max_intensity(
+        tell_the_max_intensity(
             (genau_cmd_file, main_funestra_cmd_file,
              *(manifest.satellite(funestra).cmd_file for funestra in FunTimeFunestra.SATELLITES)),
-            max_intensity=carried.max_intensity)
+            carried.max_intensity)
 
 
 def _wipe_genaus_queue_down_to_a_lone_pause(genau_cmd_file: Path) -> None:
