@@ -33,7 +33,6 @@ from .dashboard_actions import (
     REFERENCE_OPEN_FILENAME,
 )
 from .dashboard_bridge import DashboardSnapshot, DashboardSnapshotWriter, snapshot_word
-from .device_arbiter import DeviceArbiter, who_drives_the_osr2
 from .dispatch_loop_setup import SessionFiles
 from .event_log import MESSAGE, SOURCE_SYSTEM, flash_message
 from .funestra_status import read_main_funestra_status
@@ -54,6 +53,7 @@ from .special_collections import Collection, every_funestra_keeps_only
 from .voice_commands import CommandLine
 from .voice_control import NOTHING_TO_ACCEPT, AppVoice
 from .watch_sampling import WatchSampler
+from .who_drives_the_osr2 import arbiter_for, follow, who_drives_the_osr2
 from .window_work import WINDOW_OPS, WindowWork
 
 logger = logging.getLogger(__name__)
@@ -93,9 +93,8 @@ class CommandAnswering:
                                   satellite_status=config.satellite_status,
                                   genau_status=config.genau_status,
                                   stats_file=watch_stats_path(config.state_dir))
-        self.arbiter = DeviceArbiter(
-            funestras=config.funestras, scripted_status=config.scripted_status, genau=config.genau,
-            device_on=lambda: broker_state.mode(config.broker_state) is not Osr2Mode.OFF)
+        self.arbiter = arbiter_for(
+            config, device_on=lambda: broker_state.mode(config.broker_state) is not Osr2Mode.OFF)
         self.lock_follower = LockFollower(what_the_main_funestra_holds(config))
         self._opening = opening
         self._clock = clock
@@ -175,7 +174,7 @@ class CommandAnswering:
     def take(self, new_state: BridgeState, ops: list[WindowOp]) -> None:
         before, self.state = self.state, new_state
         if who_drives_the_osr2(before) != who_drives_the_osr2(new_state):
-            self.arbiter.follow(new_state)
+            follow(self.arbiter, new_state)
         for op in ops:
             handler = OP_HANDLERS.get(op.op)
             if handler is None:

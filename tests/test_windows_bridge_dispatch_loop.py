@@ -190,10 +190,10 @@ def _mailbox(runner: DispatchLoopRunner) -> list[str]:
 def test_the_loop_holds_genaus_image_out_of_a_park_while_the_osr2_is_quiet(tmp_path):
     runner = make_runner(tmp_path)
 
-    runner.answering.arbiter.sync("genau", paused=False, control=OSR2_PARKED)
+    runner.answering.arbiter.sync(kino_shows=False, paused=False, control=OSR2_PARKED)
     quiet = runner.answering.config.genau.cmd_file.read_text(encoding="utf-8").split("\n")[:-1]
     a_broker_says(runner.answering.config.broker_state, Osr2Mode.CONTROLLED)
-    runner.answering.arbiter.sync("genau", paused=False, control=OSR2_PARKED)
+    runner.answering.arbiter.sync(kino_shows=False, paused=False, control=OSR2_PARKED)
     on = runner.answering.config.genau.cmd_file.read_text(encoding="utf-8").split("\n")[len(quiet):-1]
 
     assert "PARK" not in quiet
@@ -2197,7 +2197,7 @@ class TestKinoModeFunscriptHandoff:
         with patch.object(runner.answering.arbiter, "sync") as sync:
             runner.tick()
 
-        sync.assert_called_once_with("kino", paused=True, control="driving",
+        sync.assert_called_once_with(kino_shows=True, paused=True, control="driving",
                                      holder=FunTimeFunestra.MAIN)
 
     def test_the_tick_tells_the_arbiter_when_a_satellite_funestra_has_the_osr2(self, tmp_path):
