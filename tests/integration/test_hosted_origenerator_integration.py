@@ -330,7 +330,9 @@ root.mainloop()
 def _the_dashboard_raised_over_another_program_brings_the_funestras(session) -> None:
     windows = Win32Windows()
     pids = session.read_child_pids()
-    dashboard = find_window_by_title(APP_TITLE, exact=True, opened_by=pids["dashboard_pid"])
+    dashboard = seen_within(
+        lambda: find_window_by_title(APP_TITLE, exact=True, opened_by=pids["dashboard_pid"]),
+        seconds=START_BUDGET_S)
     funestras = [find_window_by_title(title, exact=True) for title in ("Main Funestra", *_FUNESTRA_TITLES)]
     assert all((dashboard, *funestras))
     session.write_dashboard_command("omnipause_toggle")
