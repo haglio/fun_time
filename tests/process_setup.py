@@ -4,6 +4,8 @@ import tempfile
 from pathlib import Path
 
 from app_support import haglio_settings
+from app_support.measured_margins import RECORD_ENV as BLACK_MARGINS_RECORD_ENV
+from app_support.measured_margins import RECORD_NAME as BLACK_MARGINS_RECORD_NAME
 from hypothesis import settings
 
 from tests.git_isolation import forget_the_enclosing_repository
@@ -23,6 +25,7 @@ for names_the_display, shows_nothing in NO_DISPLAY_UNLESS_A_DEVELOPER_SETS_ONE_T
 os.environ["FUN_TIME_MUTE_AUDIO"] = "1"
 SCRATCH = Path(tempfile.mkdtemp(prefix="fun_time-suite-"))
 haglio_settings.run_on(haglio_settings.example_inside(SCRATCH), SCRATCH, os.environ)
+os.environ[BLACK_MARGINS_RECORD_ENV] = str(SCRATCH / BLACK_MARGINS_RECORD_NAME)
 
 forget_the_enclosing_repository(os.environ)
 

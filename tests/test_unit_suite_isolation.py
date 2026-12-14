@@ -8,6 +8,7 @@ import time
 
 import pytest
 from app_support import haglio_settings
+from funestra.zoom_to_fit import zoom_for_the_library
 
 from fun_time import (
     closing_screen,
@@ -110,3 +111,14 @@ def test_pytests_own_factory_makes_its_folders_outside_the_suites_scratch(
 def test_the_suites_settings_name_no_folder_outside_the_suites_own_scratch():
     assert haglio_settings.reaching_outside(haglio_settings.load(), process_setup.SCRATCH) == []
     assert all(root.is_relative_to(process_setup.SCRATCH) for root in haglio_settings.project_roots())
+
+
+def test_the_funestras_measure_black_margins_into_the_suites_own_record_never_the_librarys(tmp_path):
+    library = tmp_path / "library"
+    video = tmp_path / "video one.mp4"
+    video.write_bytes(b"x")
+
+    zoom_for_the_library(library, measure=lambda _video: None).shown_part_now(video)
+
+    assert (process_setup.SCRATCH / process_setup.BLACK_MARGINS_RECORD_NAME).is_file()
+    assert not (library / "app_data").exists()
