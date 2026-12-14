@@ -133,12 +133,11 @@ def test_the_jump_names_the_script_the_main_funestra_drives_the_osr2_from(tmp_pa
 def test_apply_enter_omnipause_pauses_satellites_and_flags(flow_files):
     result = apply_enter_omnipause(
         omni_paused=False,
-        main_mode=MainMode.GENAU,
         paused=_paused(flow_files),
         broker_cmd_file=flow_files["broker_cmd_file"],
     )
 
-    assert result.next_omni_paused is True
+    assert result.paused is True
     assert flow_files["genau_paused_file"].read_text(encoding="utf-8") == "1"
     assert flow_files["audio_paused_file"].read_text(encoding="utf-8") == "1"
     assert flow_files["main_funestra_paused_file"].read_text(encoding="utf-8") == "1"
@@ -153,7 +152,6 @@ def test_entering_omnipause_tells_the_osr2_to_park_before_any_funestra_hears_of_
 
     apply_enter_omnipause(
         omni_paused=False,
-        main_mode=MainMode.KINO,
         paused=_paused(flow_files),
         broker_cmd_file=flow_files["broker_cmd_file"],
         write_flag=lambda path, _value: happened.append(Path(path).name),
@@ -167,7 +165,6 @@ def test_entering_omnipause_tells_the_osr2_to_park_before_any_funestra_hears_of_
 def test_with_no_broker_omnipause_still_freezes_the_app(flow_files):
     apply_enter_omnipause(
         omni_paused=False,
-        main_mode=MainMode.GENAU,
         paused=_paused(flow_files),
     )
 
@@ -192,7 +189,7 @@ def test_apply_leave_omnipause_in_kino_mode_resumes_main_funestra_and_lifts_the_
 
     result = _leave_omnipause(flow_files, main_mode=MainMode.KINO)
 
-    assert result.next_omni_paused is False
+    assert result.paused is False
     assert flow_files["main_funestra_paused_file"].read_text(encoding="utf-8") == "0"
     assert flow_files["genau_paused_file"].read_text(encoding="utf-8") == "0"
     assert not flow_files["genau_cmd_file"].exists()
