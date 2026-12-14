@@ -7,7 +7,12 @@ from types import MappingProxyType
 
 from funestra.hud_kinds import FILL_HEIGHT_COMMAND
 from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA, aimed_at
-from funestra.said_to_either_app import GENAU_SAID, SAID_TO_EITHER_APP, said_to_genau
+from funestra.said_to_either_app import (
+    FUNSCRIPTS_SAID,
+    GENAU_SAID,
+    SAID_TO_EITHER_APP,
+    said_to_genau,
+)
 from funestra.said_to_the_osr2 import SAID_TO_THE_OSR2
 
 from fun_time.filter_vocab import Said, aimed_each_way, named_first_or_last
@@ -108,6 +113,7 @@ def build_voice_commands(
     flick = (genau_flick_words or genau_flick_noun()).one
     commands: dict[str, str] = {
         **SAID_TO_EITHER_APP,
+        **FUNSCRIPTS_SAID,
         **said_to_genau(flick),
         "enter vr": "enter_vr",
         "enter v r": "enter_vr",

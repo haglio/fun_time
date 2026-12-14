@@ -4,7 +4,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 from typing import ClassVar
 
-from funestra import funestra_verbs
+from funestra import funestra_verbs, funscripts_verb
 from funestra.genau_controls import VERBS as GENAU_VERBS
 from funestra.main_hud import OSR2_PARKED, OSR2_RETRACTED
 from funestra.modes import MainMode
@@ -347,6 +347,11 @@ class TestResumeMainLock:
         assert not main_funestra_cmd.exists()
 
 
+def _answered_verbs() -> set[str]:
+    return {name for module in (funestra_verbs, funscripts_verb)
+            for name, spelled in vars(module).items() if spelled == name}
+
+
 class TestWhatARestartBringsBackOfEachFunestra:
     _KEPT_IN_THE_APPS_STATE: ClassVar[dict] = {
         "SET_SPEED": {"main_speed"}, "SPEED_UP": {"main_speed"},
@@ -366,7 +371,7 @@ class TestWhatARestartBringsBackOfEachFunestra:
     def test_every_verb_a_funestra_answers_comes_back_after_a_restart_or_is_no_setting(self):
         named = (set(self._KEPT_IN_THE_APPS_STATE) | self._NO_SETTING
                  | self._RESENT_EVERY_SECOND_BY_THE_DEVICE_ARBITER)
-        verbs = {name for name, spelled in vars(funestra_verbs).items() if spelled == name}
+        verbs = _answered_verbs()
 
         assert verbs - named == set(), f"say how a restart brings back {sorted(verbs - named)}"
         no_longer = named - verbs - self._NO_LONGER_ANSWERED_FROM_THE_NEXT_FUNESTRA_ON
@@ -387,7 +392,7 @@ class TestWhatARestartBringsBackOfEachFunestra:
             funestra_verbs.SET_FILL_HEIGHT}
         assert {funestra_verbs.SET_SPEED, funestra_verbs.LOCK_OFF, funestra_verbs.SET_VOLUME,
                 funestra_verbs.SET_FILL_HEIGHT} <= {
-            getattr(funestra_verbs, name) for name in self._KEPT_IN_THE_APPS_STATE}
+            name for name in self._KEPT_IN_THE_APPS_STATE if name in _answered_verbs()}
 
     def test_what_the_apps_state_keeps_for_a_funestra_is_remembered(self):
         assert set().union(*self._KEPT_IN_THE_APPS_STATE.values()) <= (
