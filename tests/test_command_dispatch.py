@@ -605,6 +605,17 @@ def test_crowning_the_portrait_funestra_shows_the_main_funestras_whole_videos_ag
         "SET_FILL_HEIGHT 0"]
 
 
+def test_handing_the_main_funestras_crown_away_shows_its_whole_videos_again(tmp_path: Path):
+    config = _make_config(tmp_path)
+
+    new_state, _ops = dispatch_command(
+        "main_crown", _make_state(main_fills_height=True, crowned=Crown.MAIN), config)
+
+    assert (new_state.main_fills_height, new_state.crowned) == (False, Crown.PORTRAIT)
+    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == [
+        "SET_FILL_HEIGHT 0"]
+
+
 def test_crowning_either_funestra_without_the_fill_tells_the_main_funestra_nothing(tmp_path: Path):
     config = _make_config(tmp_path)
 
