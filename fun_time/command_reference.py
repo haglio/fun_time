@@ -508,7 +508,8 @@ _SECTIONS: tuple[_Section, ...] = (
                     "Funestra takes up the majority of the (portrait-oriented) secondary "
                     "monitor when it is displaying portrait-oriented content; the other "
                     "Funestra then either shows landscape content or tiles its portrait "
-                    "content",
+                    "content; crowning the crowned Funestra, or saying it again, gives the "
+                    "crown to the other Funestra",
                     commands=("main_crown", "portrait_crown"),
                     voice_display=("crown main", "crown portrait"),
                 ),

@@ -951,7 +951,8 @@ def test_the_maps_rows_the_loops_and_the_filters_follow_navigation_and_other_com
     assert crown.detail == (
         "the crowned Funestra takes up the majority of the (portrait-oriented) secondary "
         "monitor when it is displaying portrait-oriented content; the other Funestra then "
-        "either shows landscape content or tiles its portrait content")
+        "either shows landscape content or tiles its portrait content; crowning the crowned "
+        "Funestra, or saying it again, gives the crown to the other Funestra")
     assert crown.voice == ("crown main", "crown portrait")
 
 

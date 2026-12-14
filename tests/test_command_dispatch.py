@@ -564,6 +564,14 @@ def test_crowning_the_main_funestra_takes_the_crown_back_from_the_portrait_funes
     assert new_state.crowned is Crown.MAIN
 
 
+def test_crowning_the_crowned_funestra_again_gives_the_crown_to_the_other_funestra(tmp_path: Path):
+    for crown, other in ((Crown.MAIN, Crown.PORTRAIT), (Crown.PORTRAIT, Crown.MAIN)):
+        new_state, _ops = dispatch_command(
+            crown.command, _make_state(crowned=crown), _make_config(tmp_path))
+
+        assert new_state.crowned is other
+
+
 def test_filling_the_main_funestras_height_tells_it_and_takes_the_crown_back(tmp_path: Path):
     config = _make_config(tmp_path)
 
