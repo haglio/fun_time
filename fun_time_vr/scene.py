@@ -95,12 +95,12 @@ def quad_layer_placement(
     )
     # A rotation about +Y by -theta points the quad's +Z (its front face,
     # per the OpenXR quad-layer convention) back at the viewer.
-    orientation = (0.0, math.sin(-theta / 2.0), 0.0, math.cos(theta / 2.0))
+    quaternion = (0.0, math.sin(-theta / 2.0), 0.0, math.cos(theta / 2.0))
     scene = scene_placement_quaternion(scene_yaw_deg, scene_pitch_deg)
     position = _quat_rotate(scene, position)
-    orientation = _quat_multiply(scene, orientation)
+    quaternion = _quat_multiply(scene, quaternion)
     width = 2.0 * half_width(placement.width_deg, radius)
-    return position, orientation, (width, width / aspect)
+    return position, quaternion, (width, width / aspect)
 
 
 @dataclass(frozen=True)

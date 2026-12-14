@@ -151,7 +151,7 @@ from fun_time_vr.loading_screen import (
     SceneReady,
 )
 from fun_time_vr.main_hud import DEG_PER_PX, HUD_WIDTH_PX
-from fun_time_vr.matrices import yaw_of_orientation
+from fun_time_vr.matrices import yaw_of_quaternion
 from fun_time_vr.messages import MessageBoard
 from fun_time_vr.orchestrator import build_vr_manifest
 from fun_time_vr.perf import FramePerf
@@ -905,7 +905,7 @@ class TestAQuadAtItsCopiedSize:
     def test_the_quad_hangs_at_the_aspect_its_swapchain_copied_not_the_frames(self):
         unit = self._unit(shown=lambda _target: False, size=(1000, 1000))
 
-        _position, _orientation, (width, height) = unit.layer_placement()
+        _position, _quaternion, (width, height) = unit.layer_placement()
 
         assert width / height == pytest.approx(16 / 9)
 
@@ -2110,7 +2110,7 @@ class TestArrangingTheRoom:
 
         arranging, _arranged = self._arrange(the_room, views=[_a_view(yaw_deg=30.0)])
 
-        assert arranging.scene_yaw == pytest.approx(yaw_of_orientation(
+        assert arranging.scene_yaw == pytest.approx(yaw_of_quaternion(
             (0.0, math.sin(math.radians(15.0)), 0.0, math.cos(math.radians(15.0)))))
 
     def test_recentering_while_looking_at_the_floor_leaves_the_room_upright(self):

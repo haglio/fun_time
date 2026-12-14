@@ -92,7 +92,7 @@ class TestGenauRunsOnItToo:
         assert outputs["messages"] == "MessageWriter(args.notice)"
         assert flicks["favorites"] == "args.genau_favorites"
         assert flicks["gallery"] == "the_librarys_gallery()"
-        assert flicks["orientations"] == "orientations_from(args.genau_orientations)"
+        assert flicks["geometries"] == "geometries_from(args.genau_geometries)"
         assert channels == {"command": "args.genau_command_file", "paused": "args.genau_paused_file",
                             "status": "args.genau_status_file", "drive": "args.drive"}
 

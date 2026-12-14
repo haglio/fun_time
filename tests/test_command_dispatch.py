@@ -49,7 +49,7 @@ from fun_time.satellite_groups import send_satellite
 from fun_time.shared_state import BridgeState, SatelliteState
 from fun_time.sound_wake import READ_THE_FILES_AGAIN, listen_for_the_session
 from fun_time.voice_commands import VOICE_COMMANDS, build_voice_commands
-from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_orientations
+from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_geometries
 from tests.bridge_configs import made_up_bridge_config
 from tests.hosted_shows import publish_the_show
 from tests.made_up_gallery import a_row
@@ -1954,7 +1954,7 @@ def test_a_length_press_hands_the_rebuild_what_it_left_to_say(tmp_path):
     assert builds.asked[-1].says == "Clips + Full"
 
 
-def test_an_orientation_press_narrows_the_main_funestras_list_and_says_so(tmp_path):
+def test_a_geometry_press_narrows_the_main_funestras_list_and_says_so(tmp_path):
     config, builds = _recording(_make_config(tmp_path))
 
     state, ops = dispatch_command("main_orientation_portrait", _make_state(), config)
@@ -1965,7 +1965,7 @@ def test_an_orientation_press_narrows_the_main_funestras_list_and_says_so(tmp_pa
     assert ops == []
 
 
-def test_an_orientation_press_in_genau_mode_tells_genau_on_the_main_funestras_channel(tmp_path):
+def test_a_geometry_press_in_genau_mode_tells_genau_on_the_main_funestras_channel(tmp_path):
     config, builds = _recording(_make_config(tmp_path))
 
     state, ops = dispatch_command(
@@ -1974,12 +1974,12 @@ def test_an_orientation_press_in_genau_mode_tells_genau_on_the_main_funestras_ch
     assert (state.genau_plays_portrait, state.genau_plays_landscape) == (False, True)
     assert (state.main_plays_portrait, state.main_plays_landscape) == (True, True)
     assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == [
-        "SET_GENAU_ORIENTATIONS landscape"]
+        "SET_GENAU_GEOMETRIES landscape"]
     assert builds.asked == []
     assert ops == []
 
 
-def test_neither_orientation_holds_genaus_flick_as_neither_shape_does(tmp_path, monkeypatch):
+def test_neither_geometry_holds_genaus_flick_as_neither_shape_does(tmp_path, monkeypatch):
     the_flicks_are_called_pips(monkeypatch, tmp_path)
     config = _make_config(tmp_path)
     only_portrait = _make_state(main_mode=MainMode.GENAU, genau_plays_landscape=False)
@@ -1990,7 +1990,7 @@ def test_neither_orientation_holds_genaus_flick_as_neither_shape_does(tmp_path, 
     assert [op.key for op in ops] == ["Including no other pips"]
 
 
-def test_a_narrowed_orientation_is_something_main_reset_puts_back(tmp_path):
+def test_a_narrowed_geometry_is_something_main_reset_puts_back(tmp_path):
     config, builds = _recording(_make_config(tmp_path))
 
     state, _ops = dispatch_command(
@@ -3053,7 +3053,7 @@ def test_genaus_reset_puts_every_setting_it_covers_back_to_how_genau_starts(tmp_
         "SHAPES vr flat", "SHUFFLE", f"FLICK_SECONDS {BridgeState().genau_flick_seconds}",
         "LOCK_ON"]
     assert _lines(config.main_funestra.cmd_file) == [
-        genau_orientations((True, True)), genau_favorites(False)]
+        genau_geometries((True, True)), genau_favorites(False)]
     assert [(op.op, op.key) for op in ops] == [("message", "Reset")]
 
 

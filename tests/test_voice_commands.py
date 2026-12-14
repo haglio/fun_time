@@ -381,7 +381,7 @@ class TestVoiceCommands:
         for retired in ("clips", "full", "mixed", "shorts", "full length"):
             assert retired not in VOICE_COMMANDS, retired
 
-    def test_main_funestra_orientation_phrases_say_it_the_way_the_shapes_are_said(self):
+    def test_main_funestra_geometry_phrases_say_it_the_way_the_shapes_are_said(self):
         assert VOICE_COMMANDS["portrait only"] == "main_orientation_portrait"
         assert VOICE_COMMANDS["landscape only"] == "main_orientation_landscape"
         assert VOICE_COMMANDS["portrait and landscape"] == "main_orientation_both"

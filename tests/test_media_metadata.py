@@ -11,7 +11,7 @@ from fun_time.media_metadata import (
     load_metadata,
     metadata_path_for,
     recorded_for,
-    recorded_orientation,
+    recorded_geometry,
     video_type_of,
 )
 
@@ -183,13 +183,13 @@ def test_a_sidecar_recording_no_kind_and_no_clip_has_no_kind():
     assert video_type_of({"video": {"action": "Alpha"}}) == ""
 
 
-def test_a_video_with_no_recorded_orientation_is_landscape():
-    assert recorded_orientation({}) == "landscape"
+def test_a_video_with_no_recorded_geometry_is_landscape():
+    assert recorded_geometry({}) == "landscape"
 
 
-def test_an_orientation_nobody_knows_is_landscape_too():
-    assert recorded_orientation({"video": {"orientation": "diagonal"}}) == "landscape"
+def test_a_geometry_nobody_knows_is_landscape_too():
+    assert recorded_geometry({"video": {"orientation": "diagonal"}}) == "landscape"
 
 
-def test_a_recorded_portrait_orientation_is_kept():
-    assert recorded_orientation({"video": {"orientation": "portrait"}}) == "portrait"
+def test_a_recorded_portrait_geometry_is_kept():
+    assert recorded_geometry({"video": {"orientation": "portrait"}}) == "portrait"

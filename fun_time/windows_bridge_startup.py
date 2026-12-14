@@ -25,7 +25,7 @@ from funestra.robot_hand import FULL_INTENSITY
 
 from fun_time.vr_videos import shape_words
 from main_funestra.contract import MainChannels
-from main_funestra.genau_verbs import orientation_words
+from main_funestra.genau_verbs import geometry_words
 from satellite.contract import SatelliteChannels
 
 from . import preview_marker
@@ -350,7 +350,7 @@ class GenauStart:
     latest: bool = False
     favorites: bool = False
     enhanced: bool = False
-    orientations: Included = BOTH
+    geometries: Included = BOTH
     shapes: Included = BOTH
 
 
@@ -490,8 +490,8 @@ def launch_main_funestra(
         cmd.append("--genau-favorites")
     if genau.enhanced:
         cmd.append("--genau-enhanced")
-    if genau.orientations != BOTH:
-        cmd += ["--genau-orientations", *orientation_words(genau.orientations)]
+    if genau.geometries != BOTH:
+        cmd += ["--genau-geometries", *geometry_words(genau.geometries)]
     cmd += ["--origenerator-command-file", str(commands.origenerator_cmd_file)]
     cmd += kinos_library_args(m)
     for folder in _the_vr_folders(m):

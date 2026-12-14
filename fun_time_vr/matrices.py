@@ -45,8 +45,8 @@ def quat_to_rotation_matrix(x: float, y: float, z: float, w: float) -> np.ndarra
     ], dtype=np.float32)
 
 
-def yaw_of_orientation(orientation: tuple[float, float, float, float]) -> float:
-    x, y, z, w = orientation
+def yaw_of_quaternion(quaternion: tuple[float, float, float, float]) -> float:
+    x, y, z, w = quaternion
     forward_x = -(2 * (x * z + w * y))
     forward_z = -(1 - 2 * (x * x + y * y))
     return math.atan2(-forward_x, -forward_z)
@@ -74,9 +74,9 @@ def pitch_rotation_matrix(pitch: float) -> np.ndarray:
 
 def pose_to_view_matrix(
     position: tuple[float, float, float],
-    orientation: tuple[float, float, float, float],
+    quaternion: tuple[float, float, float, float],
 ) -> np.ndarray:
-    rot = quat_to_rotation_matrix(*orientation)
+    rot = quat_to_rotation_matrix(*quaternion)
     pos = np.array(position, dtype=np.float32)
 
     mat = np.eye(4, dtype=np.float32)

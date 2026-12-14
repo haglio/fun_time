@@ -637,7 +637,7 @@
       "ruled": "his ruling of 2026-11-12, given while regrouping the Hotkeys & Voice Commands Reference"
     },
     {
-      "id": "orientation",
+      "id": "geometry",
       "thing": "whether a video, a Funestra or the secondary monitor is portrait or landscape, as the HUD's Portrait and Landscape buttons say",
       "screen": [
         "Portrait",
@@ -645,15 +645,23 @@
       ],
       "his_word": "geometry (2026-12-13; before that orientation, 2026-12-05)",
       "code_today": [
-        "orientation"
+        "geometry"
       ],
       "code_word": "geometry",
       "status": "ruled",
       "ruled": "2026-12-13, his ruling: say geometry, never orientation or shape, for portrait or landscape",
       "retired": [
-        "shape"
+        "shape",
+        "orientation"
       ],
       "keep": [
+        "\"orientation\"",
+        "video_orientations",
+        "main_orientation_",
+        ".orientation",
+        "orientation=",
+        "ORIENTATION_VALID_BIT",
+        "ORIENTATION_TRACKED_BIT",
         "message_shape",
         "WaveformShape",
         "keep_shapes",

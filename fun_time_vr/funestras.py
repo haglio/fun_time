@@ -122,7 +122,7 @@ from .loading_screen import (
 from .main_hud import DEG_PER_PX, HUD_WIDTH_PX, hud_hangs_from
 from .matrices import (
     pitch_rotation_matrix,
-    yaw_of_orientation,
+    yaw_of_quaternion,
     yaw_rotation_matrix,
 )
 from .message_drawing import message_bgra, paint_message
@@ -622,7 +622,7 @@ def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, k
             vr.flat_flicks_folders, vr_folders=vr.vr_flicks_folders,
             favorites=resumed.genau_favorites_filter,
             enhanced=resumed.genau_enhanced_filter,
-            orientations=(resumed.genau_plays_portrait, resumed.genau_plays_landscape),
+            geometries=(resumed.genau_plays_portrait, resumed.genau_plays_landscape),
             metadata_root=manifest.regen.metadata_folder,
             gallery=the_librarys_gallery(),
             gallery_names=GalleryNames(gallery_names_file(manifest.runtime.origenerator_dir)),
@@ -1744,7 +1744,7 @@ class Arrangement:
         main_unit = the_room.main_unit
         verbs = main_unit.verbs
         if verbs.recenter.take():
-            self.scene_yaw = yaw_of_orientation(orientation_of(views[0]))
+            self.scene_yaw = yaw_of_quaternion(quaternion_of(views[0]))
             logger.info("Recentered the scene onto heading %.0f°", math.degrees(self.scene_yaw))
         reset = verbs.layout_reset.take()
         if reset:
@@ -1796,9 +1796,9 @@ class Arrangement:
             the_room.keeper.settle()
 
 
-def orientation_of(view) -> tuple[float, float, float, float]:
-    orientation = view.pose.orientation
-    return (orientation.x, orientation.y, orientation.z, orientation.w)
+def quaternion_of(view) -> tuple[float, float, float, float]:
+    quaternion = view.pose.orientation
+    return (quaternion.x, quaternion.y, quaternion.z, quaternion.w)
 
 
 def _position_of(view) -> tuple[float, float, float]:

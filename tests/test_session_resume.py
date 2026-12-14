@@ -485,7 +485,7 @@ class TestResumeGenau:
             RESUMED_FIELDS)
 
     _KEPT_FOR_ITS_LAUNCH: ClassVar[dict] = {"favorites": ("genau_favorites_filter",), "enhanced": ("genau_enhanced_filter",),
-                            "orientations": ("genau_plays_portrait", "genau_plays_landscape")}
+                            "geometries": ("genau_plays_portrait", "genau_plays_landscape")}
 
     def test_every_verb_genau_answers_on_the_main_funestras_channel_comes_back_at_its_launch(self):
         controls = {control.name for control, _ in GENAUS_VERBS_ON_THE_MAIN_FUNESTRA.values()}

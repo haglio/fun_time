@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from app_support import favorites
 from app_support.kino_folder import is_ai_video
 from app_support.mirrored_tree import LIBRARY_DIR_NAME, record_path
-from shared_ui.orientation import LANDSCAPE, ORIENTATIONS
+from shared_ui.geometry import GEOMETRIES, LANDSCAPE
 
 if TYPE_CHECKING:
     from .gallery import Gallery
@@ -51,13 +51,13 @@ def _carved_before_kinds_were_recorded(payload: dict) -> bool:
     return isinstance(payload.get("clip"), dict)
 
 
-ORIENTATION_FIELD = "orientation"
+RECORDED_GEOMETRY_KEY = "orientation"
 
 
-def recorded_orientation(payload: dict) -> str:
+def recorded_geometry(payload: dict) -> str:
     video = payload.get("video")
-    said = video.get(ORIENTATION_FIELD) if isinstance(video, dict) else None
-    return said if said in ORIENTATIONS else LANDSCAPE
+    said = video.get(RECORDED_GEOMETRY_KEY) if isinstance(video, dict) else None
+    return said if said in GEOMETRIES else LANDSCAPE
 
 
 NUMBER_IN_A_DOWNLOADED_SET = re.compile(r"\(\d+\)")

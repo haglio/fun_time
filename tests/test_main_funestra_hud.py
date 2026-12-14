@@ -199,7 +199,7 @@ def test_the_hud_title_in_genau_mode_names_genaus_own_narrowing():
     assert title_filters(_payload(main_mode=MainMode.GENAU, **narrowed).facts) == ("2D",)
 
 
-def test_the_hud_title_names_the_orientation_last_in_either_mode():
+def test_the_hud_title_names_the_geometry_last_in_either_mode():
     assert title_filters(_payload(length_mode=LengthMode.CLIPS, plays_landscape=False).facts) == (
         "Clips", "Portrait")
     assert title_filters(_payload(main_mode=MainMode.GENAU, plays_landscape=False,

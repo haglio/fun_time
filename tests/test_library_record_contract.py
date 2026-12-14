@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from app_support import favorites, video_action, video_ids, watch_weights
 from funestra import video_families
-from shared_ui.orientation import ORIENTATIONS
+from shared_ui.geometry import GEOMETRIES
 
 from fun_time import media_metadata
 from fun_time.gallery import Gallery
@@ -65,12 +65,13 @@ def test_what_a_video_is_called_and_what_it_was_cut_from_are_promised():
     assert "group" in _fields("version")
 
 
-def test_the_orientation_the_portrait_and_landscape_buttons_read_is_promised():
-    every_video_would_count_as_landscape = "an orientation this app cannot read is landscape"
+def test_the_geometry_the_portrait_and_landscape_buttons_read_is_promised():
+    every_video_would_count_as_landscape = "a geometry this app cannot read is landscape"
 
-    assert media_metadata.ORIENTATION_FIELD in _fields("video"), (
+    assert media_metadata.RECORDED_GEOMETRY_KEY in _fields("video"), (
         every_video_would_count_as_landscape)
-    assert set(_record()["video_orientations"]) == set(ORIENTATIONS), (
+    promised = _record()
+    assert set(promised.get("video_geometries", promised.get("video_orientations", ()))) == set(GEOMETRIES), (
         every_video_would_count_as_landscape)
 
 

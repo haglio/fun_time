@@ -9,13 +9,13 @@ from app_support.folder_news import FolderNews
 from funestra.flick_folder import move_to_trash, scan_flicks, trash_folder_for
 from funestra.genau import NarrowSaying, Opening
 from funestra.inclusion_pair import BOTH, Included
-from shared_ui.orientation import PORTRAIT
+from shared_ui.geometry import PORTRAIT
 
 from fun_time import vr_videos
 from fun_time.arrivals import Arrivals, LooksWhenTold
 from fun_time.gallery import Gallery, GalleryFlips
 from fun_time.main_list import has_an_enhanced_version
-from fun_time.media_metadata import RecordsRead, recorded_orientation
+from fun_time.media_metadata import RecordsRead, recorded_geometry
 from fun_time.modes import videos_in
 from fun_time.origenerator_trash import tell_origenerator_it_went
 
@@ -66,7 +66,7 @@ class LibraryFlicks:
         vr_folders: Iterable[Path] = (),
         favorites: bool = False,
         enhanced: bool = False,
-        orientations: Included = BOTH,
+        geometries: Included = BOTH,
         shapes: Included = BOTH,
         metadata_root: Path | None = None,
         gallery: Gallery | None = None,
@@ -79,7 +79,7 @@ class LibraryFlicks:
         self._shapes = shapes
         self._favorites = favorites
         self._enhanced = enhanced
-        self._orientations = orientations
+        self._geometries = geometries
         self._gallery = Gallery([]) if gallery is None else gallery
         self._gallery_names = gallery_names
         self._looks_when_told = looks_when_told
@@ -134,8 +134,8 @@ class LibraryFlicks:
     def keep_enhanced(self, on: bool) -> None:
         self._enhanced = on
 
-    def keep_orientations(self, orientations: Included) -> None:
-        self._orientations = orientations
+    def keep_geometries(self, geometries: Included) -> None:
+        self._geometries = geometries
 
     def keep_shapes(self, plays_vr: bool, plays_flat: bool) -> None:
         self._shapes = (plays_flat, plays_vr)
@@ -151,11 +151,11 @@ class LibraryFlicks:
         return RecordsRead(self.metadata_root, lambda: self._gallery)
 
     def _turned_as_asked(self, flicks: list[Path], records: RecordsRead) -> list[Path]:
-        if self._orientations == BOTH:
+        if self._geometries == BOTH:
             return flicks
-        portrait, landscape = self._orientations
+        portrait, landscape = self._geometries
         return [flick for flick in flicks
-                if (portrait if recorded_orientation(records.of(flick)) == PORTRAIT
+                if (portrait if recorded_geometry(records.of(flick)) == PORTRAIT
                     else landscape)]
 
     def _browsed(self, recent: bool, shuffled: bool) -> list[Path]:

@@ -41,7 +41,7 @@ def test_a_command_that_is_not_about_the_filter_is_left_alone():
         assert _decoded(command) is None
 
 
-def test_bare_act_filters_both_orientation_prefix_scopes_one():
+def test_bare_act_filters_both_geometry_prefix_scopes_one():
     voice = filter_voice_commands(ACTS)
     assert voice["alpha"] == set_command("satellites", "alpha")
     assert voice["portrait alpha"] == set_command("portrait", "alpha")

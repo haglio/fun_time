@@ -10,8 +10,8 @@ from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, set_speed
 from funestra.his_command import tell_a_funestra
 from funestra.hud_title import LATEST_LABEL, SHUFFLE_LABEL
 from funestra.inclusion_pair import (
+    GEOMETRY,
     LENGTH,
-    ORIENTATION,
     PROJECTION,
     Included,
     InclusionPair,
@@ -21,7 +21,7 @@ from funestra.inclusion_pair import (
 from funestra.modes import LengthMode
 from funestra.playback_rate import NORMAL_RATE
 
-from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_orientations
+from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_geometries
 from main_funestra.snippet_controller import SnippetState
 
 from .bridge_records import IN_GENAU_MODE, BridgeConfig, Handler, WindowOp, ignored
@@ -106,8 +106,8 @@ def _tell_genau_its_shapes(config: BridgeConfig, wanted: Included) -> None:
     tell_a_funestra(config.genau.cmd_file, shapes_verb(plays_vr=plays_vr, plays_flat=plays_flat))
 
 
-def _tell_genau_its_orientations(config: BridgeConfig, wanted: Included) -> None:
-    tell_a_funestra(config.main_funestra.cmd_file, genau_orientations(wanted))
+def _tell_genau_its_geometries(config: BridgeConfig, wanted: Included) -> None:
+    tell_a_funestra(config.main_funestra.cmd_file, genau_geometries(wanted))
 
 
 _INCLUSIONS_ON_THE_MAIN_FUNESTRA: dict[InclusionPair, _Inclusions] = {
@@ -122,8 +122,8 @@ _INCLUSIONS_ON_THE_MAIN_FUNESTRA: dict[InclusionPair, _Inclusions] = {
         read=lambda state: lengths_included(state.main_length_mode),
         write=lambda state, wanted: replace(state, main_length_mode=length_mode(wanted)),
         a_compilation_is_left_by_asking_again=True),
-    ORIENTATION: _Inclusions(
-        "orientations",
+    GEOMETRY: _Inclusions(
+        "geometries",
         read=lambda state: (state.main_plays_portrait, state.main_plays_landscape),
         write=lambda state, wanted: replace(
             state, main_plays_portrait=wanted[0], main_plays_landscape=wanted[1])),
@@ -138,12 +138,12 @@ _INCLUSIONS_IN_GENAU: dict[InclusionPair, _Inclusions] = {
             state, genau_plays_flat=wanted[0], genau_plays_vr=wanted[1]),
         offered=_shapes_offered_in_genau,
         tell_genau=_tell_genau_its_shapes),
-    ORIENTATION: _Inclusions(
-        "orientations",
+    GEOMETRY: _Inclusions(
+        "geometries",
         read=lambda state: (state.genau_plays_portrait, state.genau_plays_landscape),
         write=lambda state, wanted: replace(
             state, genau_plays_portrait=wanted[0], genau_plays_landscape=wanted[1]),
-        tell_genau=_tell_genau_its_orientations),
+        tell_genau=_tell_genau_its_geometries),
 }
 
 
@@ -235,7 +235,7 @@ _GENAU_STARTS_WITH = BridgeState()
 
 _GENAUS_SETTINGS = (
     _GenausSetting(("genau_plays_flat", "genau_plays_vr"), _tell_genau_its_shapes),
-    _GenausSetting(("genau_plays_portrait", "genau_plays_landscape"), _tell_genau_its_orientations),
+    _GenausSetting(("genau_plays_portrait", "genau_plays_landscape"), _tell_genau_its_geometries),
     _GenausSetting(("genau_favorites_filter",), lambda config, held: tell_a_funestra(
         config.main_funestra.cmd_file, genau_favorites(*held))),
     _GenausSetting(("genau_enhanced_filter",), lambda config, held: tell_a_funestra(
@@ -296,7 +296,7 @@ def _main_reorder(recent: bool, state: BridgeState, config: BridgeConfig,
 HANDLERS: dict[str, Handler] = {
     **{cmd: partial(_main_reorder, recent) for cmd, recent in _MAIN_REORDER_COMMANDS.items()},
     **{cmd: partial(_include, pair, wanted)
-       for pair in (PROJECTION, LENGTH, ORIENTATION)
+       for pair in (PROJECTION, LENGTH, GEOMETRY)
        for cmd, wanted in pair.asked.items()},
     MAIN_RESET: _main_reset,
     GENAU_RESET: _genau_reset,

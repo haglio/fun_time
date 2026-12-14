@@ -31,7 +31,7 @@ from fun_time.arrivals import LooksWhenTold
 from fun_time.gallery import Gallery
 from fun_time.media_metadata import mark_favorite, metadata_path_for
 from main_funestra.gallery_names import NO_GALLERY_NAMES, GalleryNames
-from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_orientations
+from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_geometries
 from main_funestra.library_flicks import LibraryFlicks
 from tests.looks_fakes import HandToldLooks
 from tests.made_up_gallery import a_row
@@ -74,7 +74,7 @@ class WorldSetup:
     latest: bool = False
     metadata_root: Path | None = None
     turned: tuple = ()
-    orientations: tuple = BOTH
+    geometries: tuple = BOTH
     start_thread: Callable = every_thread_now_but_the_ones_that_run_for_good
     gallery_names: GalleryNames = NO_GALLERY_NAMES
     origenerator_commands: Path | None = None
@@ -96,10 +96,10 @@ class World:
             flick = self.flat_dir / name
             flick.write_bytes(b"flick")
             os.utime(flick, (1_000_000_000 + arrived, 1_000_000_000 + arrived))
-        for name, orientation in turned:
+        for name, geometry in turned:
             sidecar = metadata_path_for(self.flat_dir / name, self.metadata_root)
             sidecar.parent.mkdir(parents=True, exist_ok=True)
-            sidecar.write_text(json.dumps({"video": {"orientation": orientation}}),
+            sidecar.write_text(json.dumps({"video": {"orientation": geometry}}),
                                encoding="utf-8")
         for name in favorites:
             mark_favorite(self.flat_dir / name, self.metadata_root, True)
@@ -115,7 +115,7 @@ class World:
             LibraryFlicks(
                 (self.flicks_folder / "2D",),
                 favorites=setup.favorites_only,
-                orientations=setup.orientations,
+                geometries=setup.geometries,
                 metadata_root=self.metadata_root,
                 gallery=Gallery([a_row(f"gen {name}", name, favorite=int(name in setup.gallery_favorites),
                                        shape=dict(setup.oriented_in_the_gallery).get(name),
@@ -327,7 +327,7 @@ class TestWhatArrivesInItsFolder:
         assert world.genau.top_block().video == "alpha one"
 
     def test_with_landscape_left_out_only_a_portrait_flick_comes_up_next(self, tmp_path):
-        world = World(tmp_path, WorldSetup(latest=True, metadata_root=tmp_path / "metadata", turned=(("alpha one.mp4", "portrait"), ("beta two.mp4", "portrait")), orientations=(True, False)))
+        world = World(tmp_path, WorldSetup(latest=True, metadata_root=tmp_path / "metadata", turned=(("alpha one.mp4", "portrait"), ("beta two.mp4", "portrait")), geometries=(True, False)))
         world.genau.set_showing(True)
 
         (world.flat_dir / "delta four.mp4").write_bytes(b"flick")
@@ -338,11 +338,11 @@ class TestWhatArrivesInItsFolder:
         assert world.genau.top_block().video == "alpha one"
 
 
-class TestAnAiFlicksOrientation:
+class TestAnAiFlicksGeometry:
     def test_with_landscape_left_out_only_the_flicks_the_gallery_calls_portrait_come_up(
             self, tmp_path):
         world = World(tmp_path, WorldSetup(
-            kind="AI", orientations=(True, False), turned=(("alpha one.mp4", "portrait"),),
+            kind="AI", geometries=(True, False), turned=(("alpha one.mp4", "portrait"),),
             oriented_in_the_gallery=(("beta two.mp4", "portrait"), ("gamma three.mp4", "landscape"))))
 
         world.send("NEXT")
@@ -447,7 +447,7 @@ class TestFavorites:
     def test_opening_on_the_favorites_with_none_holds_the_first_flick_turned_as_asked(
             self, tmp_path):
         world = World(tmp_path, WorldSetup(
-            favorites_only=True, orientations=(True, False),
+            favorites_only=True, geometries=(True, False),
             turned=(("alpha one.mp4", "landscape"), ("beta two.mp4", "portrait"))))
 
         assert world.genau.top_block().video == "beta two"
@@ -469,26 +469,26 @@ class TestTurnedAsAsked:
     def test_portrait_only_steps_through_the_portrait_flicks_alone(self, tmp_path):
         world = self._world(tmp_path)
 
-        assert world.genau.apply_command(genau_orientations((True, False))) is True
+        assert world.genau.apply_command(genau_geometries((True, False))) is True
 
         assert set(self._shown(world)) == {"alpha one"}
 
     def test_landscape_only_keeps_the_unmeasured_flicks_too(self, tmp_path):
         world = self._world(tmp_path)
 
-        world.genau.apply_command(genau_orientations((False, True)))
+        world.genau.apply_command(genau_geometries((False, True)))
 
         assert set(self._shown(world, steps=4)) == {"beta two", "gamma three"}
 
-    def test_it_says_which_orientation_it_kept(self, tmp_path):
+    def test_it_says_which_geometry_it_kept(self, tmp_path):
         world = self._world(tmp_path)
 
-        world.genau.apply_command(genau_orientations((True, False)))
+        world.genau.apply_command(genau_geometries((True, False)))
 
         assert world.messages.said[-1] == ("Portrait only", MessageLevel.NORMAL)
 
     def test_it_opens_turned_the_way_the_room_left_it(self, tmp_path):
-        world = self._world(tmp_path, WorldSetup(orientations=(True, False)))
+        world = self._world(tmp_path, WorldSetup(geometries=(True, False)))
 
         assert set(self._shown(world)) == {"alpha one"}
 
@@ -500,14 +500,14 @@ class TestTurnedAsAsked:
         looks = DiskLooks(monkeypatch, under=tmp_path / "metadata")
         the_decode_threads_which_read_a_flip_beside_the_frames.holding = True
 
-        world.genau.apply_command(genau_orientations((False, True)))
+        world.genau.apply_command(genau_geometries((False, True)))
 
         assert looks.made["open"] == len(WorldSetup().flicks)
 
     def test_the_favorites_it_keeps_are_the_ones_turned_as_asked(self, tmp_path):
         world = self._world(tmp_path, WorldSetup(favorites=("alpha one.mp4", "beta two.mp4"), favorites_only=True))
 
-        world.genau.apply_command(genau_orientations((False, True)))
+        world.genau.apply_command(genau_geometries((False, True)))
 
         assert set(self._shown(world)) == {"beta two"}
 

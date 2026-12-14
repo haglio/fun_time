@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from funestra.drive_layout import AMPLITUDE, CENTER, MAX_INTENSITY, SPEED
 from funestra.hud_kinds import HudFacts, HudKind, hud_rows, osr2_button, window_buttons
-from funestra.inclusion_pair import LENGTH, ORIENTATION, PROJECTION
+from funestra.inclusion_pair import GEOMETRY, LENGTH, PROJECTION
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, aim_row, osr2_controls
 from funestra.modes import LengthMode, MainMode
 from funestra.satellite_hud import HudTargets
@@ -203,7 +203,7 @@ def test_every_route_is_reachable_from_some_surface():
 
 
 def test_including_neither_takes_a_deliberate_press_and_no_phrase_or_key():
-    neither = {pair.commands[(False, False)] for pair in (PROJECTION, LENGTH, ORIENTATION)}
+    neither = {pair.commands[(False, False)] for pair in (PROJECTION, LENGTH, GEOMETRY)}
     spoken, _ = _where_a_session_sends_every_phrase()
 
     assert neither <= _console_verbs_in_every_state()

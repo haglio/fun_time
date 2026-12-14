@@ -12,7 +12,7 @@ from funestra.channel_manifest import add_channel_arguments
 from funestra.messages import MessageWriter
 from funestra.play_points import play_points_filename
 from funestra.playlist import PlaylistItem, read_playlist
-from shared_ui.orientation import ORIENTATIONS
+from shared_ui.geometry import GEOMETRIES
 
 from fun_time.modes import source_roots
 from fun_time.vr_videos import SHAPES
@@ -83,8 +83,8 @@ def build_parser(config: dict) -> argparse.ArgumentParser:
                    help="What Genau opens on: where the last session left it")
     p.add_argument("--genau-latest", action="store_true", default=False,
                    help="Browse Genau newest-first from the start")
-    p.add_argument("--genau-orientations", nargs="*", choices=ORIENTATIONS, default=None,
-                   help="The orientations Genau plays; absent is both")
+    p.add_argument("--genau-geometries", nargs="*", choices=GEOMETRIES, default=None,
+                   help="The geometries Genau plays; absent is both")
     p.add_argument("--genau-shapes", nargs="+", choices=SHAPES, default=None,
                    help="The shapes Genau plays, flat or VR; absent is both")
     p.add_argument("--genau-favorites", action="store_true", default=False,
