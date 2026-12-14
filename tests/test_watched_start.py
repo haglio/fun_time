@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import logging
 import threading
 from concurrent.futures import Future
 from pathlib import Path
@@ -12,6 +13,7 @@ from fun_time.watched_start import (
     ESC_IS_LEFT_TO_THE_START_S,
     STALLED_AFTER_S,
     StartupStalled,
+    _where_it_is,
     watched,
 )
 
@@ -102,3 +104,23 @@ def test_a_start_given_up_on_launches_nothing_more_when_its_folder_read_returns(
 
     with pytest.raises(StartupCancelled):
         progress.advance("companions")
+
+
+def test_a_start_given_up_on_logs_where_its_thread_was_stuck(tmp_path, caplog):
+    time = _Time()
+
+    with _a_folder_read_that_never_returns() as stuck:
+        def reading_the_main_list():
+            stuck()
+
+        with caplog.at_level(logging.ERROR, logger="fun_time"), pytest.raises(StartupStalled):
+            watched(reading_the_main_list, _progress(tmp_path), clock=time, wait=time.wait)
+
+    assert "reading_the_main_list" in caplog.text
+
+
+def test_where_a_thread_was_says_when_it_had_already_ended():
+    finished = threading.Thread(target=lambda: None)
+    finished.start()
+    finished.join()
+    assert _where_it_is(finished) == "(the thread had ended)\n"
