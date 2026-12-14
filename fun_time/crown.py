@@ -29,6 +29,10 @@ class Crown(StrEnum):
     def command(self) -> str:
         return crown_command(self)
 
+    @property
+    def other(self) -> Crown:
+        return Crown.PORTRAIT if self is Crown.MAIN else Crown.MAIN
+
 
 CROWNS = {crown.command: crown for crown in Crown}
 
@@ -76,8 +80,9 @@ def _filling_the_height(state: BridgeState, config: BridgeConfig, fills: bool) -
     return replace(state, main_fills_height=fills)
 
 
-def crowned(crown: Crown, state: BridgeState, config: BridgeConfig,
+def crowned(pressed: Crown, state: BridgeState, config: BridgeConfig,
            _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    crown = pressed.other if pressed is state.crowned else pressed
     fills = state.main_fills_height and crown is Crown.MAIN
     return replace(_filling_the_height(state, config, fills), crowned=crown), []
 
