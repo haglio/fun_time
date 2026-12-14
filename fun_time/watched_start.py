@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import logging
-import sys
-import threading
 import time
-import traceback
 from collections.abc import Callable
 from concurrent.futures import Future
 from concurrent.futures import wait as wait_for_futures
+
+from app_support.threading_utils import start_daemon_thread
+from shared_ui.startup_watch import every_threads_stack
 
 from .overlay_progress import ProgressReporter, StartupCancelled, StartupStopped
 
@@ -25,10 +25,6 @@ class StartupStalled(StartupStopped):
 
 
 def in_the_background[T](work: Callable[[], T], *, thread_name: str) -> Future[T]:
-    return _started(work, thread_name)[0]
-
-
-def _started[T](work: Callable[[], T], thread_name: str) -> tuple[Future[T], threading.Thread]:
     done: Future[T] = Future()
 
     def do_it() -> None:
@@ -37,14 +33,8 @@ def _started[T](work: Callable[[], T], thread_name: str) -> tuple[Future[T], thr
         except Exception as error:
             done.set_exception(error)
 
-    thread = threading.Thread(target=do_it, daemon=True, name=thread_name)
-    thread.start()
-    return done, thread
-
-
-def _where_it_is(thread: threading.Thread) -> str:
-    frame = sys._current_frames().get(thread.ident)
-    return "".join(traceback.format_stack(frame)) if frame else "(the thread had ended)\n"
+    start_daemon_thread(target=do_it, name=thread_name)
+    return done
 
 
 def _wait_a_moment(work: Future) -> None:
@@ -55,7 +45,7 @@ def watched[T](start: Callable[[], T], progress: ProgressReporter, *,
                clock: Callable[[], float] = time.monotonic,
                wait: Callable[[Future], None] = _wait_a_moment) -> T:
     said, said_at, esc_at = progress.saying, clock(), None
-    work, thread = _started(start, "startup")
+    work = in_the_background(start, thread_name="startup")
     with progress.loading_screen_kept_up():
         while not work.done():
             wait(work)
@@ -70,8 +60,8 @@ def watched[T](start: Callable[[], T], progress: ProgressReporter, *,
                 progress.give_up()
                 raise StartupCancelled
             if now - said_at >= STALLED_AFTER_S:
-                logger.error("The start gave up on %r while its thread was here:\n%s",
-                             said, _where_it_is(thread))
+                logger.error("The start gave up on %r while its threads were here:\n%s",
+                             said, every_threads_stack())
                 progress.give_up()
                 raise StartupStalled(said)
     return work.result()
