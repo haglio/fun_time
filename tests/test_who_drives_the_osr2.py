@@ -15,7 +15,7 @@ from tests.bridge_configs import made_up_bridge_config
 def _publish_a_driving_funscript(status_file: Path) -> None:
     status_file.parent.mkdir(parents=True, exist_ok=True)
     status_file.write_text("video=C:\\video one.mp4\nposition_ms=10\nhas_funscript=1\n"
-                           "funscript_resting=0\nhandoff_touch_ms=\n", encoding="utf-8")
+                           "funscript_driving=1\nhandoff_touch_ms=\n", encoding="utf-8")
 
 
 def _told(path: Path) -> list[str]:
