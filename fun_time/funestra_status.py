@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from app_support.file_channel import read_key_values
+from funestra import genau_status
 from funestra.genau_status import GenauStatus, genau_status_from
 from funestra.modes import read_mode
 from funestra.osr2_turns import ScriptedStatus, scripted_fields
@@ -109,11 +110,7 @@ def read_genau_status(path: Path) -> GenauStatus:
 
 
 def published_genau_status(path: Path) -> GenauStatus | None:
-    try:
-        values = read_status_values(path)
-        return genau_status_from(values) if "locked" in values else None
-    except (OSError, ValueError):
-        return None
+    return genau_status.published_genau_status(path, read=read_status_values)
 
 
 CORE_READY = "core_ready"

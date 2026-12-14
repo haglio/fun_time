@@ -7,6 +7,7 @@ from functools import partial
 
 from funestra.flick_folder import no_other_flicks
 from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, set_speed
+from funestra.genau_controls import FLICK_SECONDS
 from funestra.his_command import tell_a_funestra
 from funestra.hud_title import LATEST_LABEL, SHUFFLE_LABEL
 from funestra.inclusion_pair import (
@@ -32,7 +33,6 @@ from .main_list import MainListSettings, new_shuffle_seed
 from .main_list_builds import MainListBuild
 from .mode_plan import kino_shows
 from .modes import VideoShapes
-from .session_resume import FLICK_SECONDS
 from .shared_state import BridgeState
 from .vr_videos import shapes_verb
 

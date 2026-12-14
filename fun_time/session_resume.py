@@ -9,6 +9,7 @@ from app_support.file_channel import read_flag
 from funestra.file_channel import append_command
 from funestra.flick_advance import FlickAdvanceState
 from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, set_fill_height, set_speed, set_volume
+from funestra.genau_controls import FLICK_SECONDS
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.playback_rate import NORMAL_RATE
 from funestra.playlist import read_playlist, write_playlist
@@ -32,7 +33,6 @@ from .shared_state import (
 
 logger = logging.getLogger(__name__)
 
-FLICK_SECONDS = "FLICK_SECONDS"
 
 _STARTUP_CLEARS_IT_BEFORE_THE_FUNESTRAS_LAUNCH = frozenset({"omni_paused"})
 _A_KEYBOARD_SELECTION_ENDS_WITH_ITS_SESSION = frozenset({"active_funestra", "core_named_last"})
