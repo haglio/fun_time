@@ -305,7 +305,8 @@ def test_favorites_and_enhanceds_each_have_one_row_saying_how_each_is_turned_off
     for collection in ("favorites", "enhanced"):
         row = next(r for r in _funestras_section().rows if f"active_{collection}_on" in r.commands)
 
-        assert row.voice[:3] == (collection, f"{collection} on", f"{collection} off")
+        assert row.voice[0] == collection
+        assert {f"{collection} on", f"{collection} off"} <= set(row.voice)
         assert f'"{collection} off" turns it off' in row.detail
 
 

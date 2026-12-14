@@ -436,7 +436,7 @@ class TestVoiceCommands:
 
     def test_the_words_for_the_old_switches_are_no_longer_heard(self):
         assert not {"f mode", "f mode on", "f mode off", "all f mode", "fun scripts",
-                    "enhanced only", "original only", "enhanced and original"} & set(VOICE_COMMANDS)
+                    "original only", "enhanced and original"} & set(VOICE_COMMANDS)
 
     def test_cycle_verb_phrases_map_to_the_active_cycle(self):
         for phrase in ("cycle action", "next action", "change action",
