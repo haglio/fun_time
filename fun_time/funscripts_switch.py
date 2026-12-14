@@ -5,7 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from funestra.funestra_verbs import SET_FUNSCRIPTS_ON
+from funestra.funscripts_verb import SET_FUNSCRIPTS_ON
 from funestra.his_command import tell_a_funestra
 from funestra.main_hud import FUNSCRIPTS_ON_OFF
 from funestra.said_to_either_app import FUNSCRIPTS_OFF, FUNSCRIPTS_ON
