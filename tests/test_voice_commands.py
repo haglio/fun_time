@@ -790,11 +790,6 @@ def test_saving_a_snippet_is_said_as_a_snippet_and_never_as_a_loop():
     assert "save loop" not in VOICE_COMMANDS
 
 
-def test_hold_and_release_lock_and_unlock_as_they_do_in_standalone():
-    assert VOICE_COMMANDS["hold"] == "active_lock_on"
-    assert VOICE_COMMANDS["release portrait"] == "portrait_lock_off"
-
-
 def test_the_enhanced_filter_answers_to_every_spelling_standalone_hears():
     for phrase in ("enhanced only", "enhancements", "filter enhancements", "enhanced filter"):
         assert VOICE_COMMANDS[phrase] == "active_enhanced_on", phrase

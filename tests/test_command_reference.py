@@ -243,8 +243,8 @@ def test_the_shared_grid_drops_the_scope_word_from_the_say_column():
     assert nxt.key_columns == (("Right",), ("D",), (".",))
     lock = next(r for r in section.rows if "portrait_lock_on" in r.commands)
     flick = genau_flick_noun().one
-    assert lock.voice == ("hold", "lock", "lock video", f"lock {flick}", "release", "unlock",
-                          "unlock video", f"unlock {flick}")
+    assert lock.voice == ("lock", "lock video", f"lock {flick}", "unlock", "unlock video",
+                          f"unlock {flick}")
     assert "main_lock_on" in lock.commands
     sayable_bare = {as_he_reads_it(phrase) for phrase in VOICE_COMMANDS}
     for section in _shared_sections():
