@@ -8,6 +8,7 @@ from funestra.as_he_reads_it import as_he_reads_it
 from funestra.hud_placement import HudCorner
 from funestra.said_to_a_funestra import SPEEDS_SET
 from funestra.said_to_either_app import AMP, CENTER, GENAU_SAID, level_words_shown
+from funestra.said_to_the_osr2 import speed_steps_shown, speeds_shown
 from shared_ui.reference import (
     HOTKEY_HEADER,
     CommandRef,
@@ -256,11 +257,10 @@ _SECTIONS: tuple[_Section, ...] = (
                     "drives the OSR2; Robot Hand can stand in for OSR2",
                     (),
                     ("osr2_speed_up", "osr2_speed_down"),
-                    voice_display=("OSR2 speed up", "Robot Hand speed up", "OSR2 slow down",
-                                   "OSR2 speed down"),
+                    voice_display=speed_steps_shown(),
                 ),
                 _Row("set the OSR2's speed — only while the Robot Hand drives it", (), (),
-                     ("OSR2 min speed", "OSR2 max speed", "OSR2 speed 0\u2013100")),
+                     speeds_shown()),
                 _Row("previous waveform shape", (), ("robot_hand_cycle_shape_prev",)),
                 _Row("next waveform shape", ("I",), ("robot_hand_cycle_shape",)),
                 _Row(

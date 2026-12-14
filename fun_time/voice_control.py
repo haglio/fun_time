@@ -14,7 +14,7 @@ from funestra.file_channel import append_command
 from funestra.missed_words import DID_NOT_CATCH_IT, Miss, miss_in
 from funestra.omnipause import DURING_OMNIPAUSE as THE_SHARED_OMNIPAUSE
 from funestra.omnipause import VoiceHold, VoiceHolds
-from funestra.said_to_either_app import GENAU_SAID
+from funestra.said_to_either_app import said_in
 from shared_ui.message_shape import answering_what_he_said
 from voice_core.commands import CommandRules
 from voice_core.listener import CommandListener, ListenerEvents, ListenerSettings, engines_for
@@ -94,10 +94,6 @@ def _written(phrase: str) -> str | None:
     return friendly if friendly != phrase else None
 
 
-def _said_in(phrase: str) -> str | None:
-    return "de" if any(said in phrase for said in GENAU_SAID) else None
-
-
 def command_rules(commands: Mapping[str, str], *, confidence_threshold: float,
                   confirm_commands: bool) -> CommandRules:
     too_urgent_for_a_second_opinion = frozenset(
@@ -109,7 +105,7 @@ def command_rules(commands: Mapping[str, str], *, confidence_threshold: float,
         stands_alone=(too_urgent_for_a_second_opinion if confirm_commands
                       else frozenset(commands)).__contains__,
         written=_written,
-        said_in=_said_in,
+        said_in=said_in,
     )
 
 

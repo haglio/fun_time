@@ -6,7 +6,12 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from funestra.hud_kinds import FILL_HEIGHT_COMMAND
-from funestra.said_to_a_funestra import SAID_TO_A_FUNESTRA, aimed_at
+from funestra.said_to_a_funestra import (
+    EVERY_SATELLITE,
+    SAID_TO_A_FUNESTRA,
+    SAID_TO_EVERY_FUNESTRA,
+    aimed_at,
+)
 from funestra.said_to_either_app import (
     FUNSCRIPTS_SAID,
     GENAU_SAID,
@@ -71,15 +76,10 @@ def _stamp_off(line: str, separator: str) -> tuple[str, float | None]:
 
 
 _SATELLITE_NAMES = tuple(funestra.label for funestra in FunTimeFunestra.SATELLITES)
-_SATELLITE_WORDS = (*_SATELLITE_NAMES, "satellites")
-SPECIAL_COLLECTIONS = ("favorites", "enhanced")
+_SATELLITE_WORDS = (*_SATELLITE_NAMES, EVERY_SATELLITE)
 
 
-_ANSWERED_BY_ALL: Mapping[str, str] = MappingProxyType({
-    **{verb: verb for collection in SPECIAL_COLLECTIONS
-       for verb in (f"{collection}_on", f"{collection}_off")},
-    "reset": "all_reset",
-})
+_ANSWERED_BY_ALL: Mapping[str, str] = MappingProxyType({"reset": "all_reset"})
 _BARE_ON_THE_MAIN = "cycle_version"
 
 
@@ -91,8 +91,8 @@ def _said_to_a_funestra(commands: dict[str, str]) -> None:
             commands.update(dict.fromkeys(aimed_at(satellite, phrase), f"{satellite}_{verb}"))
         if on_the_main is not None:
             commands.update(dict.fromkeys(aimed_at("main", phrase), on_the_main))
-        if verb in _ANSWERED_BY_ALL:
-            commands.update(named_first_or_last("all", phrase, _ANSWERED_BY_ALL[verb]))
+    commands.update({phrase: _ANSWERED_BY_ALL.get(verb, verb)
+                     for phrase, verb in SAID_TO_EVERY_FUNESTRA.items()})
 
 
 def _crown_phrases(commands: dict[str, str]) -> None:
