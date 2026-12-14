@@ -576,11 +576,10 @@ class TheRunsOsr2:
     def __init__(self) -> None:
         self._heard: queue.Queue[tuple[float, float, str, str]] = queue.Queue()
         self._wall: Callable[[], float] = run_clock.now
+        self._timing = threading.Lock()
         self._slot = Osr2Slot(port=0, logger=logging.getLogger(__name__),
                               start_thread=start_daemon_thread)
-        self._slot.write_through(
-            lambda sender, line: self._heard.put(
-                (run_clock.now(), self._wall(), sender, line)))
+        self._slot.write_through(self._hear)
         self._slot.start()
         self.port = self._slot.address[1]
 
@@ -590,8 +589,14 @@ class TheRunsOsr2:
     def take(self) -> list[tuple[float, str, str]]:
         return [(at, sender, line) for at, _wall, sender, line in self._take_all()]
 
+    def _hear(self, sender: str, line: str) -> None:
+        with self._timing:
+            self._heard.put((run_clock.now(), self._wall(), sender, line))
+
     def time_lines_on(self, wall: Callable[[], float]) -> None:
-        self._wall = wall
+        with self._timing:
+            self._wall = wall
+            self._take_all()
 
     def take_on_the_wall(self) -> list[tuple[float, str, str]]:
         return [(wall, sender, line) for _at, wall, sender, line in self._take_all()]

@@ -249,7 +249,6 @@ _SLACK_IN_WHEN_A_LINE_IS_HEARD = 0.01
 
 def _moves_heard_on_time_while_next_is_clicked_rapidly(
         s: FunTimeIntegrationSession, osr2) -> dict[str, list[float]]:
-    osr2.take()
     with OnTimeClock(slack_s=_SLACK_IN_WHEN_A_LINE_IS_HEARD) as on_time:
         osr2.time_lines_on(on_time.wall)
         try:

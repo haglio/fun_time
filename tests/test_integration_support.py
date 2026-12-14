@@ -603,6 +603,24 @@ def test_the_runs_osr2_tells_when_on_the_wall_it_heard_each_line_for_timing_the_
     assert heard[0] == (42.0, "main", "L05000I100")
 
 
+def test_the_runs_osr2_forgets_what_it_heard_on_another_clock_once_told_to_time_lines_on_a_wall():
+    osr2 = TheRunsOsr2()
+    sender = Osr2Sender("main", port=osr2.port)
+    sender.want(True)
+    try:
+        wait_until(lambda: sender.send("L01000I100"))
+        wait_until(lambda: not osr2._heard.empty())
+        osr2.time_lines_on(lambda: 42.0)
+        sender.send("L02000I100")
+        heard = []
+        wait_until(lambda: heard.extend(osr2.take_on_the_wall()) or heard)
+    finally:
+        sender.close()
+        osr2.close()
+
+    assert heard == [(42.0, "main", "L02000I100")]
+
+
 def test_the_runs_osr2_reports_itself_switched_on_to_the_session_as_a_powered_osr2_does(tmp_path):
     osr2 = TheRunsOsr2()
     try:
