@@ -22,13 +22,13 @@ from .funestras import (
     Arrangement,
     LoadingScreenUnit,
     TheRoom,
-    orientation_of,
+    quaternion_of,
 )
 from .loading_screen import CLEAR_THAT_LEAVES_NO_RING_AROUND_THE_PANEL
 from .matrices import (
     fov_to_projection_matrix,
     pose_to_view_matrix,
-    yaw_of_orientation,
+    yaw_of_quaternion,
     yaw_rotation_matrix,
 )
 from .perf import UPLOADED, FrameClock, FramePerf, UploadedBytes
@@ -58,7 +58,7 @@ class Headset(NamedTuple):
 class QuadLayer:
     swapchain_index: int
     position: tuple[float, float, float]
-    orientation: tuple[float, float, float, float]
+    quaternion: tuple[float, float, float, float]
     size: tuple[float, float]
 
 
@@ -72,15 +72,15 @@ def refresh_quad_layer(headset: Headset, index: int, unit, arranged: Arranged) -
         unit.layer_rect = (unit.target.width, unit.target.height)
     if unit.layer_rect is None:
         return None
-    position, orientation, size = unit.layer_placement(
+    position, quaternion, size = unit.layer_placement(
         math.degrees(arranged.scene_yaw), arranged.scene_pitch_deg)
     return QuadLayer(
-        swapchain_index=index, position=position, orientation=orientation, size=size,
+        swapchain_index=index, position=position, quaternion=quaternion, size=size,
     )
 
 
 def _view_from_the_spheres_center(view) -> np.ndarray:
-    return pose_to_view_matrix((0.0, 0.0, 0.0), orientation_of(view))
+    return pose_to_view_matrix((0.0, 0.0, 0.0), quaternion_of(view))
 
 
 def draw_eyes(
@@ -113,7 +113,7 @@ def draw_eyes(
 def draw_loading_screen(headset: Headset, loading_screen: LoadingScreenUnit, views) -> None:
     was_held = loading_screen.anchor.held
     heading = loading_screen.anchor.heading(
-        yaw_of_orientation(orientation_of(views[0])),
+        yaw_of_quaternion(quaternion_of(views[0])),
         has_been_in_front_of_him=loading_screen.seen_by_the_frame_loop.anchor_settled)
     if was_held is None and loading_screen.anchor.held is not None:
         logger.info("Loading screen placed at heading %.0f°", math.degrees(heading))

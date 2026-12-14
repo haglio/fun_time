@@ -14,7 +14,7 @@ def _mi(x: int, y: int, w: int, h: int) -> MonitorInfo:
     return MonitorInfo(x=x, y=y, width=w, height=h)
 
 
-class TestOrientationCorrection:
+class TestGeometryCorrection:
     def test_landscape_primary_portrait_secondary_keeps_assignment(self):
         monitors = [_mi(0, 0, 2560, 1392), _mi(2560, 0, 1440, 3440)]
         primary, secondary = get_logical_monitor_rects(monitors, configured_primary_number=1, configured_secondary_number=2)

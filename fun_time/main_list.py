@@ -12,7 +12,7 @@ from app_support.video_names import is_processed_stem, stable_title
 from app_support.vr_videos import in_a_vr_folder
 from funestra.modes import LengthMode
 from funestra.video_groups import normalize_path_key
-from shared_ui.orientation import PORTRAIT
+from shared_ui.geometry import PORTRAIT
 
 from .gallery import Gallery, the_gallery_in
 from .media_metadata import (
@@ -20,7 +20,7 @@ from .media_metadata import (
     FULL_LENGTH,
     SHORT,
     RecordsRead,
-    recorded_orientation,
+    recorded_geometry,
     video_type_of,
 )
 from .modes import (
@@ -139,7 +139,7 @@ class MainList:
         kind = video_type_of(record) or FULL_LENGTH
         if narrows_length and kind not in _KINDS_OF_LENGTH.get(settings.length, frozenset()):
             return False
-        portrait = recorded_orientation(record) == PORTRAIT
+        portrait = recorded_geometry(record) == PORTRAIT
         return settings.plays_portrait if portrait else settings.plays_landscape
 
     def _what_evolver_recorded_of(self, video: str, records: RecordsRead) -> Mapping:

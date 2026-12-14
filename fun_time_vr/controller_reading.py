@@ -62,10 +62,10 @@ def _aim(controllers: ControllerActions, hand: str, path: Any, when_and_where: t
     location = controllers.runtime.locate_space(controllers.aim_spaces[hand], space, display_time)
     if location.location_flags & _LOCATED != _LOCATED:
         return None
-    position, orientation = location.pose.position, location.pose.orientation
+    position, quaternion = location.pose.position, location.pose.orientation
     return (
         (position.x, position.y, position.z),
-        (orientation.x, orientation.y, orientation.z, orientation.w),
+        (quaternion.x, quaternion.y, quaternion.z, quaternion.w),
     )
 
 

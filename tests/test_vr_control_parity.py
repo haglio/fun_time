@@ -31,7 +31,7 @@ from funestra.testing import (
     FakeSink,
     every_thread_now_but_the_ones_that_run_for_good,
 )
-from shared_ui.orientation import PORTRAIT
+from shared_ui.geometry import PORTRAIT
 
 from fun_time.bridge_records import Op
 from fun_time.command_answering import AHK_PASSTHROUGH_OPS, HANDOFF_COMMANDS
@@ -221,7 +221,7 @@ def _a_whole_line(verb: str) -> str:
 
 
 _WORDS_FOR = {SHOW: MAIN_KINO_MODE,
-              genaus_verbs_on_the_main_funestra.SET_GENAU_ORIENTATIONS: PORTRAIT}
+              genaus_verbs_on_the_main_funestra.SET_GENAU_GEOMETRIES: PORTRAIT}
 
 
 _VERBS_REFUSED_WHEN_SENT_BARE = frozenset(

@@ -41,8 +41,8 @@ def write_settings_naming_genau(folder: Path, genau: Path, audio: Path, *,
 
 def made_up_kino(root: Path) -> Path:
     kino = root / "kino"
-    for orientation in ("portrait", "landscape"):
-        (kino_folder.upscales_in(kino) / orientation).mkdir(parents=True, exist_ok=True)
+    for geometry in ("portrait", "landscape"):
+        (kino_folder.upscales_in(kino) / geometry).mkdir(parents=True, exist_ok=True)
     kino_folder.trash_folder_in(kino).mkdir(parents=True, exist_ok=True)
     return kino
 

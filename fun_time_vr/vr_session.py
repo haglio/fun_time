@@ -359,7 +359,7 @@ class VRSession(SessionStates):
                 eye_visibility=xr.EyeVisibility.BOTH,
                 sub_image=_whole_image_never_a_sub_rect(self._quads[quad.swapchain_index]),
                 pose=xr.Posef(
-                    orientation=xr.Quaternionf(*quad.orientation),
+                    orientation=xr.Quaternionf(*quad.quaternion),
                     position=xr.Vector3f(*quad.position),
                 ),
                 size=xr.Extent2Df(*quad.size),

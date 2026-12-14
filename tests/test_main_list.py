@@ -74,7 +74,7 @@ class TestFavorites:
         assert MainListSettings().favorites is False
         assert len(the_list.videos(MainListSettings())) == 2
 
-    def test_favorites_and_an_orientation_together_read_each_videos_record_once(
+    def test_favorites_and_a_geometry_together_read_each_videos_record_once(
             self, tmp_path, monkeypatch):
         the_list, videos = _recorded_library(tmp_path, {
             f"video {number}": {"favorite": number % 2 == 0, "video": {"orientation": "landscape"}}
@@ -202,7 +202,7 @@ class TestLength:
         assert (full, clips) == ([str(vr_video)], [])
 
 
-class TestOrientation:
+class TestGeometry:
     def _turned(self, tmp_path):
         return _recorded_library(tmp_path, {
             "tall": {"video": {"orientation": "portrait", "type": "short"}},
@@ -225,13 +225,13 @@ class TestOrientation:
 
         assert sorted(kept) == sorted(videos[name] for name in ("wide", "unmeasured"))
 
-    def test_neither_orientation_lets_no_video_through(self, tmp_path):
+    def test_neither_geometry_lets_no_video_through(self, tmp_path):
         the_list, _videos_named = self._turned(tmp_path)
 
         assert the_list.videos(MainListSettings(plays_portrait=False,
                                                 plays_landscape=False)) == []
 
-    def test_an_orientation_and_a_length_narrow_together(self, tmp_path):
+    def test_a_geometry_and_a_length_narrow_together(self, tmp_path):
         the_list, videos = self._turned(tmp_path)
 
         kept = the_list.videos(MainListSettings(plays_landscape=False, length=LengthMode.CLIPS))

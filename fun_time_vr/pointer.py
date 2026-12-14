@@ -51,14 +51,14 @@ def _facing(rotation: np.ndarray) -> np.ndarray:
 def _scene_pose(
     aim: AimPose, *, head: Vec3, scene_rotation: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    position, orientation = aim
+    position, quaternion = aim
     unturn = _unturned(scene_rotation)
     origin = unturn @ (np.array(position, dtype=np.float64) - np.array(head, dtype=np.float64))
-    return origin, unturn @ quat_to_rotation_matrix(*orientation)
+    return origin, unturn @ quat_to_rotation_matrix(*quaternion)
 
 
-def _pointing(orientation: Quat, scene_rotation: np.ndarray) -> np.ndarray:
-    return _facing(_unturned(scene_rotation) @ quat_to_rotation_matrix(*orientation))
+def _pointing(quaternion: Quat, scene_rotation: np.ndarray) -> np.ndarray:
+    return _facing(_unturned(scene_rotation) @ quat_to_rotation_matrix(*quaternion))
 
 
 def _bearing_deg(direction: np.ndarray) -> tuple[float, float]:

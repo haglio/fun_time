@@ -512,7 +512,7 @@ class TestQuadLayers:
         quad = refresh_quad_layer(_a_headset(session, renderer), 1, unit, _UNARRANGED)
 
         assert quad == QuadLayer(swapchain_index=1, position=(0.0, 1.0, -2.0),
-                                 orientation=(0.0, 0.0, 0.0, 1.0), size=(1.6, 0.9))
+                                 quaternion=(0.0, 0.0, 0.0, 1.0), size=(1.6, 0.9))
         assert session.framebuffers == [("quad", 1, 640, 360)]
         assert renderer.copied == [11]
         assert (unit.layer_dirty, unit.layer_rect) == (False, (640, 360))

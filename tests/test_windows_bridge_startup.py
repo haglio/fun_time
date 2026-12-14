@@ -816,7 +816,7 @@ _MANIFEST_FIELDS_OF_A_MAIN_FUNESTRA = {
 }
 _GENAU_STARTS = {"genau_start_flick": "start_flick", "genau_latest": "latest",
                  "genau_favorites": "favorites", "genau_enhanced": "enhanced",
-                 "genau_orientations": "orientations", "genau_shapes": "shapes"}
+                 "genau_geometries": "geometries", "genau_shapes": "shapes"}
 
 
 def _a_main_funestra_launch(tmp_path: Path, **overrides) -> dict:
@@ -955,18 +955,18 @@ def test_genau_on_the_desktop_is_launched_with_its_vr_flicks_and_the_shape_it_wa
         None, ["flat"], ["vr"]]
 
 
-def test_the_launch_names_genaus_orientations_only_for_a_session_left_narrowed(tmp_path: Path):
-    def named(orientations) -> list[str]:
-        command = _launched_main_funestra(tmp_path, genau_orientations=orientations)
-        if "--genau-orientations" not in command:
+def test_the_launch_names_genaus_geometries_only_for_a_session_left_narrowed(tmp_path: Path):
+    def named(geometries) -> list[str]:
+        command = _launched_main_funestra(tmp_path, genau_geometries=geometries)
+        if "--genau-geometries" not in command:
             return []
-        at = command.index("--genau-orientations") + 1
-        return ["--genau-orientations", *[word for word in command[at:at + 2]
+        at = command.index("--genau-geometries") + 1
+        return ["--genau-geometries", *[word for word in command[at:at + 2]
                                            if word in ("portrait", "landscape")]]
 
     assert named((True, True)) == []
-    assert named((True, False)) == ["--genau-orientations", "portrait"]
-    assert named((False, False)) == ["--genau-orientations"]
+    assert named((True, False)) == ["--genau-geometries", "portrait"]
+    assert named((False, False)) == ["--genau-geometries"]
 
 
 def test_the_main_funestra_is_handed_where_its_messages_are_read(tmp_path: Path):

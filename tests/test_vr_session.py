@@ -49,7 +49,7 @@ def test_a_fully_tracked_view_is_renderable():
     assert views_are_renderable(flags) is True
 
 
-def test_a_dim_room_that_loses_position_still_draws_from_orientation():
+def test_a_dim_room_that_loses_position_still_draws_from_its_quaternion():
     assert views_are_renderable(xr.ViewStateFlags.ORIENTATION_VALID_BIT) is True
 
 
@@ -589,7 +589,7 @@ def test_a_frame_with_a_quad_submits_it_and_lets_old_quads_retire():
     session, runtime, _scene = _a_session_drawing()
     session.ensure_quad_swapchain(0, 100, 100)
     session.ensure_quad_swapchain(0, 200, 100)
-    quad = SimpleNamespace(swapchain_index=0, orientation=(0, 0, 0, 1), position=(0, 0, 0),
+    quad = SimpleNamespace(swapchain_index=0, quaternion=(0, 0, 0, 1), position=(0, 0, 0),
                            size=(1, 1))
     swapchains_while_both_live = runtime.kinds_living().count("Swapchain")
 

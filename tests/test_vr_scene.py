@@ -95,9 +95,9 @@ class TestSurfaceVertices:
 
 class TestQuadLayerPlacement:
     def test_the_quad_is_the_very_rectangle_the_eye_pass_draws(self):
-        position, orientation, (width, height) = quad_layer_placement(_A_SATELLITE, aspect=16 / 9)
-        right = np.array(_rotate_by_quat(orientation, (1.0, 0.0, 0.0)))
-        up = np.array(_rotate_by_quat(orientation, (0.0, 1.0, 0.0)))
+        position, quaternion, (width, height) = quad_layer_placement(_A_SATELLITE, aspect=16 / 9)
+        right = np.array(_rotate_by_quat(quaternion, (1.0, 0.0, 0.0)))
+        up = np.array(_rotate_by_quat(quaternion, (0.0, 1.0, 0.0)))
         corners = [np.array(position) + right * width * (u - 0.5) + up * height * (v - 0.5)
                    for u, v in ((0.0, 1.0), (0.0, 0.0), (1.0, 1.0), (1.0, 0.0))]
 
@@ -105,7 +105,7 @@ class TestQuadLayerPlacement:
             surface_vertices(_A_SATELLITE, aspect=16 / 9)[:, :3], corners, atol=1e-5)
 
     def test_center_sits_where_the_screen_centers(self):
-        position, _orientation, _size = quad_layer_placement(_A_SATELLITE, aspect=16 / 9)
+        position, _quaternion, _size = quad_layer_placement(_A_SATELLITE, aspect=16 / 9)
         assert _azimuth_deg(position[0], position[2]) == pytest.approx(
             _A_SATELLITE.azimuth_deg, abs=1e-5)
         assert math.hypot(position[0], position[2]) == pytest.approx(RADIUS_M, rel=1e-6)
@@ -116,28 +116,28 @@ class TestQuadLayerPlacement:
     def test_quad_faces_the_viewer(self):
         # The OpenXR quad convention shows the +Z face, so the pose's +Z must
         # point from the screen's center back at the origin.
-        position, orientation, _size = quad_layer_placement(
+        position, quaternion, _size = quad_layer_placement(
             Placement(-38.0, 0.0, 28.0), aspect=1.0)
-        front = _rotate_by_quat(orientation, (0.0, 0.0, 1.0))
+        front = _rotate_by_quat(quaternion, (0.0, 0.0, 1.0))
         toward_viewer = (-position[0] / RADIUS_M, 0.0, -position[2] / RADIUS_M)
         assert front == pytest.approx(toward_viewer, abs=1e-6)
 
     def test_quad_subtends_the_screen_width(self):
-        _position, _orientation, (width, _height) = quad_layer_placement(
+        _position, _quaternion, (width, _height) = quad_layer_placement(
             Placement(0.0, 0.0, MAIN_WIDTH_DEG), aspect=16 / 9,
         )
         subtended = 2 * math.degrees(math.atan((width / 2) / RADIUS_M))
         assert subtended == pytest.approx(MAIN_WIDTH_DEG, abs=1e-6)
 
     def test_height_follows_the_aspect_ratio(self):
-        _position, _orientation, (width, height) = quad_layer_placement(
+        _position, _quaternion, (width, height) = quad_layer_placement(
             Placement(0.0, 0.0, 36.0), aspect=9 / 16,
         )
         assert height == pytest.approx(width / (9 / 16), rel=1e-6)
 
     def test_a_lifted_screens_quad_does_not_lean_back(self):
-        _position, orientation, _size = quad_layer_placement(_A_SATELLITE, aspect=16 / 9)
-        x, y, z, w = orientation
+        _position, quaternion, _size = quad_layer_placement(_A_SATELLITE, aspect=16 / 9)
+        x, y, z, w = quaternion
         assert x == 0.0
         assert z == 0.0
         assert math.hypot(y, w) == pytest.approx(1.0, rel=1e-9)
@@ -148,20 +148,20 @@ class TestQuadLayerPlacement:
 
     def test_tilting_lifts_the_quad_and_keeps_it_facing_the_viewer(self):
         pitch = 30.0
-        position, orientation, _size = quad_layer_placement(
+        position, quaternion, _size = quad_layer_placement(
             Placement(0.0, 0.0, MAIN_WIDTH_DEG), aspect=16 / 9, scene_pitch_deg=pitch,
         )
         assert position == pytest.approx(
             (0.0, RADIUS_M * math.sin(math.radians(pitch)),
              -RADIUS_M * math.cos(math.radians(pitch))), abs=1e-6,
         )
-        front = _rotate_by_quat(orientation, (0.0, 0.0, 1.0))
+        front = _rotate_by_quat(quaternion, (0.0, 0.0, 1.0))
         toward_viewer = tuple(-c / RADIUS_M for c in position)
         assert front == pytest.approx(toward_viewer, abs=1e-6)
 
     def test_the_quad_lands_where_the_eye_pass_would_draw_the_screen(self):
         yaw, pitch = 40.0, -25.0
-        position, _orientation, _size = quad_layer_placement(
+        position, _quaternion, _size = quad_layer_placement(
             _A_SATELLITE, aspect=16 / 9, scene_yaw_deg=yaw, scene_pitch_deg=pitch,
         )
         untilted, _o, _s = quad_layer_placement(_A_SATELLITE, aspect=16 / 9)

@@ -10,7 +10,7 @@ from fun_time_vr.matrices import (
     fov_to_projection_matrix,
     pitch_rotation_matrix,
     pose_to_view_matrix,
-    yaw_of_orientation,
+    yaw_of_quaternion,
     yaw_rotation_matrix,
 )
 
@@ -60,14 +60,14 @@ class TestPoseToViewMatrix:
 
 
 class TestYaw:
-    def test_identity_orientation_has_zero_yaw(self):
-        assert yaw_of_orientation((0.0, 0.0, 0.0, 1.0)) == pytest.approx(0.0)
+    def test_identity_quaternion_has_zero_yaw(self):
+        assert yaw_of_quaternion((0.0, 0.0, 0.0, 1.0)) == pytest.approx(0.0)
 
     def test_a_pure_yaw_quaternion_reports_its_own_angle(self):
         for degrees in (-135.0, -30.0, 45.0, 90.0, 170.0):
             half = math.radians(degrees) / 2
             quat = (0.0, math.sin(half), 0.0, math.cos(half))
-            assert yaw_of_orientation(quat) == pytest.approx(
+            assert yaw_of_quaternion(quat) == pytest.approx(
                 math.radians(degrees), abs=1e-6
             )
 
@@ -84,7 +84,7 @@ class TestYaw:
             w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
             w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
         )
-        assert yaw_of_orientation(combined) == pytest.approx(math.radians(60.0), abs=1e-6)
+        assert yaw_of_quaternion(combined) == pytest.approx(math.radians(60.0), abs=1e-6)
 
     def test_rotation_matrix_carries_forward_onto_the_yaw_heading(self):
         yaw = math.radians(75.0)
@@ -97,7 +97,7 @@ class TestYaw:
     def test_round_trip_scene_lands_where_the_head_looks(self):
         half = math.radians(-100.0) / 2
         head = (0.0, math.sin(half), 0.0, math.cos(half))
-        mat = yaw_rotation_matrix(yaw_of_orientation(head))
+        mat = yaw_rotation_matrix(yaw_of_quaternion(head))
         moved = mat @ np.array([0.0, 0.0, -1.0, 1.0], dtype=np.float32)
         heading = math.atan2(-moved[0], -moved[2])
         assert heading == pytest.approx(math.radians(-100.0), abs=1e-6)

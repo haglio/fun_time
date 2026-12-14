@@ -297,7 +297,7 @@ class TestAReorganizedLibrary:
         assert cfg.paths.main_funestra_library_dirs == (library / "items/enhanced/videos",
                                                         library / "items/originals/videos")
 
-    def test_the_satellites_play_the_enhanced_flat_videos_of_their_orientation(
+    def test_the_satellites_play_the_enhanced_flat_videos_of_their_geometry(
             self, cfg_path: Path, library: Path):
         cfg = load_config(cfg_path)
 

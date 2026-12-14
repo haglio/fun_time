@@ -41,7 +41,7 @@ from .cli import (
 )
 from .contract import MainChannels
 from .gallery_names import GalleryNames
-from .genau_verbs import orientations_from, shapes_from
+from .genau_verbs import geometries_from, shapes_from
 from .library_flicks import LibraryFlicks
 from .loading import LoadingCanceled, LoadingScreen
 
@@ -72,7 +72,7 @@ def _genau(args, zoom: ZoomToFit | ZoomsNothing):
             vr_folders=args.genau_vr_folders,
             favorites=args.genau_favorites,
             enhanced=args.genau_enhanced,
-            orientations=orientations_from(args.genau_orientations),
+            geometries=geometries_from(args.genau_geometries),
             shapes=shapes_from(args.genau_shapes),
             metadata_root=Path(args.metadata_dir) if args.metadata_dir else None,
             gallery=the_librarys_gallery(),
