@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from app_support import state_files
+from funestra.osr2_turns import ScriptedStatus
 from funestra.osr2_visualizer import DriveHud, read_drive
 
 from .config import FunestraChannel, RegenConfig, SatelliteChannel
@@ -15,7 +16,6 @@ from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import (
     GenauStatus,
     MainFunestraStatus,
-    ScriptedStatus,
     published_genau_status,
     read_genau_status,
     read_main_funestra_status,

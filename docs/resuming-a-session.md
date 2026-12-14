@@ -56,7 +56,7 @@ a file a new process reads:
   it, since that browses the new order from its top and would throw away the
   flick just resumed. The headset's Genau is handed the same two at construction,
 - the OSR2's control state is carried out by the device arbiter
-  (`fun_time.device_arbiter`) on the new session's first tick and every tick
+  (`funestra.osr2_turns`, which `fun_time.who_drives_the_osr2` follows) on the new session's first tick and every tick
   after, exactly as it is after a press. Startup sends the device home first,
   which is where the switch's off leaves it anyway.
 

@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from funestra.osr2_turns import ScriptedStatus, scripted_fields
 from funestra.status import parse_status
 
-from .funestra_status import ScriptedStatus, scripted_fields
 from .status_values import read_status_values
 
 

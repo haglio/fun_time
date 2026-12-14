@@ -18,6 +18,7 @@ from funestra.hud_title import ENHANCED_LABEL, FAVORITES_LABEL
 from funestra.inclusion_pair import GEOMETRY
 from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.modes import LengthMode, MainMode
+from funestra.osr2_turns import TCODE_OFF
 from funestra.playlist import PlaylistItem
 from shared_ui.message_shape import answering_his_command, answering_what_he_said
 
@@ -26,7 +27,6 @@ from fun_time.command_dispatch import dispatch_command
 from fun_time.command_value import parse_command, say_command
 from fun_time.content import load_content
 from fun_time.crown import Crown
-from fun_time.device_arbiter import TCODE_OFF
 from fun_time.event_log import FAVORITE, MESSAGE, SOURCE_LANDSCAPE, SOURCE_MAIN, SOURCE_PORTRAIT
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_status import GenauStatus

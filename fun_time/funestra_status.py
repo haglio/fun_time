@@ -7,28 +7,13 @@ from pathlib import Path
 from app_support.file_channel import read_key_values
 from funestra.genau_status import GenauStatus, genau_status_from
 from funestra.modes import read_mode
+from funestra.osr2_turns import ScriptedStatus, scripted_fields
 from funestra.status import FunestraStatus, parse_status
 
 from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
 
 from .status_values import read_status_values
-
-
-@dataclass(frozen=True)
-class ScriptedStatus(FunestraStatus):
-    has_funscript: bool = False
-    funscript_driving: bool = False
-    handoff_touch_ms: int | None = None
-
-
-def scripted_fields(values: dict[str, str]) -> dict:
-    return {
-        "has_funscript": _status_bool(values, "has_funscript"),
-        "funscript_driving": _status_bool(values, "funscript_driving"),
-        "handoff_touch_ms": _status_touch(values),
-    }
-
 
 MAIN_FUNESTRA_OPENS_LOCKED = True
 
@@ -114,15 +99,6 @@ def kinos_nav_map_from(text: str) -> KinoNavMap:
 def _status_count(values: dict, key: str) -> int:
     raw = values.get(key, "").strip()
     return int(raw) if raw.isdigit() else 0
-
-
-def _status_touch(values: dict) -> int | None:
-    raw = values.get("handoff_touch_ms", "").strip()
-    return int(raw) if raw.isdigit() else None
-
-
-def _status_bool(values: dict[str, str], key: str) -> bool:
-    return values.get(key, "0").strip() not in ("0", "false", "")
 
 
 def read_genau_status(path: Path) -> GenauStatus:

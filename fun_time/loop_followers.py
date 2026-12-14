@@ -28,6 +28,7 @@ from .satellite_speeds import SatelliteSpeeds
 from .shared_state import BridgeState, read_shared_state, write_shared_state
 from .text_field_clicks import TypingWatch
 from .voice_commands import parse_command_line
+from .who_drives_the_osr2 import follow
 from .windows_together import WindowsTogether
 
 logger = logging.getLogger(__name__)
@@ -181,7 +182,7 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
     return (
         EachTick(lambda now, answering: messages.flash_new(answering.config.news)),
         WhatTheSessionRemembers(parts.opening),
-        EachTick(lambda now, answering: answering.arbiter.follow(answering.state)),
+        EachTick(lambda now, answering: follow(answering.arbiter, answering.state)),
         parts.dashboard_commands,
         ClicksIntoATextField(parts.typing),
         EachTick(lambda now, answering: answering.window_work.windows.flush_pending_hides()),
