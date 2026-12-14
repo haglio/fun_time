@@ -6,6 +6,7 @@ from functools import partial
 from funestra.funestra_verbs import NEXT, TRASH
 from funestra.genau_buttons import ABOUT_GENAUS_FLICK, GENAU_VALUED, GENAU_VERBS, TRASH_FLICK
 from funestra.his_command import tell_a_funestra
+from funestra.robot_hand_presses import ROBOT_HAND_LEVELS, ROBOT_HAND_PRESSES
 
 from .bridge_records import BridgeConfig, Handler, Route, WindowOp
 from .command_value import Command
@@ -17,38 +18,14 @@ from .shared_state import BridgeState
 logger = logging.getLogger(__name__)
 
 
-_THE_MOTION_READOUTS_OWN_PLUS_AND_MINUS = {
-    "robot_hand_speed_down": "SPEED_DOWN",
-    "robot_hand_speed_up": "SPEED_UP",
-}
-
-
-_SENT_TO_THE_HAND_IN_EITHER_MODE = {
-    "robot_hand_amplitude_down": "AMPLITUDE_DOWN",
-    "robot_hand_amplitude_up": "AMPLITUDE_UP",
-    "robot_hand_center_down": "CENTER_DOWN",
-    "robot_hand_center_up": "CENTER_UP",
-    "robot_hand_cycle_shape": "CYCLE_SHAPE",
-    "robot_hand_cycle_shape_prev": "CYCLE_SHAPE_PREV",
-    "robot_hand_toggle_learned": "TOGGLE_LEARNED",
-    "robot_hand_learned_on": "LEARNED_ON",
-    "robot_hand_learned_off": "LEARNED_OFF",
-    "robot_hand_off": "ROBOT_HAND_OFF",
-    **_THE_MOTION_READOUTS_OWN_PLUS_AND_MINUS,
-    **GENAU_VERBS,
-}
+_SENT_TO_THE_HAND_IN_EITHER_MODE = {**ROBOT_HAND_PRESSES, **GENAU_VERBS}
 
 
 def about_genaus_flick(command: Command) -> bool:
     return command.action in ABOUT_GENAUS_FLICK
 
 
-_NUMERIC_COMMANDS = {
-    "robot_hand_amp": "AMP",
-    "robot_hand_center": "CENTER",
-    "robot_hand_speed": "SPEED",
-    **GENAU_VALUED,
-}
+_NUMERIC_COMMANDS = {**ROBOT_HAND_LEVELS, **GENAU_VALUED}
 
 
 def _forward_to_genau(verb: str, state: BridgeState, config: BridgeConfig,
@@ -76,7 +53,7 @@ def _numeric(keyword: str, command: Command, state: BridgeState, config: BridgeC
 
 def robot_hand_speed_step(way: str, state: BridgeState, config: BridgeConfig,
                           target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    verb = _THE_MOTION_READOUTS_OWN_PLUS_AND_MINUS[f"robot_hand_speed_{way}"]
+    verb = ROBOT_HAND_PRESSES[f"robot_hand_speed_{way}"]
     return _forward_to_genau(verb, state, config, target_path)
 
 
