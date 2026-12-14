@@ -142,8 +142,11 @@ class OnTimeClock:
                  nap: Callable[[float], None] = time.sleep,
                  wall: Callable[[], float] = time.perf_counter,
                  waiting: Callable[[], set[int]] | None = None) -> None:
+        self.slack_s = slack_s
+        self._wall = wall
         self._seconds = 0.0
         self._held = False
+        self._held_stretches: list[tuple[float, float]] = []
         self._stopped = threading.Event()
         self._threads = _ThisProcessesThreads() if waiting is None else None
         self._thread = threading.Thread(
@@ -162,7 +165,9 @@ class OnTimeClock:
             since = {thread: since.get(thread, now) for thread in waiting()}
             self._held = (now - last > nap_s + slack_s
                           or any(now - began > slack_s for began in since.values()))
-            if not self._held:
+            if self._held:
+                self._held_stretches.append((last, now))
+            else:
                 self._seconds += now - last
             last = now
 
@@ -171,6 +176,12 @@ class OnTimeClock:
 
     def held(self) -> bool:
         return self._held
+
+    def wall(self) -> float:
+        return self._wall()
+
+    def held_between(self, start: float, end: float) -> bool:
+        return any(began < end and ended > start for began, ended in list(self._held_stretches))
 
     def __enter__(self) -> OnTimeClock:
         return self

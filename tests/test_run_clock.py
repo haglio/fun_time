@@ -231,6 +231,19 @@ def test_a_stretch_the_runs_thread_waited_longer_than_the_slack_for_is_not_on_ti
     assert _after((0.001, set()), (0.4, set()), (0.001, set())).seconds() == pytest.approx(0.002)
 
 
+def test_an_on_time_clock_says_whether_the_run_was_held_at_any_moment_between_two_readings_of_its_wall():
+    clock = _after((0.001, set()), (0.4, set()), (0.001, set()))
+
+    assert clock.held_between(0.1, 0.2)
+    assert clock.held_between(0.0, 0.002)
+    assert not clock.held_between(0.401, 0.402)
+    assert not clock.held_between(0.0, 0.001)
+
+
+def test_an_on_time_clock_reads_its_wall_for_timing_what_the_run_hears_against_its_held_stretches():
+    assert _after((0.001, set()), (0.4, set())).wall() == pytest.approx(0.401)
+
+
 def test_a_stretch_in_which_another_thread_of_the_run_waited_longer_than_the_slack_is_not_on_time():
     clock = _after((0.002, set()), (0.002, {7}), (0.010, {7}), (0.010, {7}), (0.002, set()))
 

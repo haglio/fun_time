@@ -18,7 +18,6 @@ from funestra.funestra_verbs import LOCK_OFF, RELOAD_PLAYLIST, SET_SPEED, play_f
 from funestra.genau import ROBOT_HAND
 from funestra.playlist import PlaylistItem
 from funestra.robot_hand import travel_cap
-from funestra.testing import FakeOsr2
 
 from fun_time.config import SatelliteChannel
 from fun_time.fun_time_funestras import FunTimeFunestra
@@ -40,6 +39,7 @@ from fun_time.windows_bridge_sequencer import _resolve_satellite_hwnds
 from main_funestra.snippet_controller import SnippetState
 from tests.made_up_genau import made_up_genau, point_the_shared_settings_at
 
+from . import run_clock
 from .integration_support import (
     COMMAND_BUDGET_S,
     QUIT_BUDGET_S,
@@ -56,7 +56,8 @@ from .integration_support import (
     the_runs_osr2,
     video_of_a_test_pattern,
 )
-from .run_clock import Budget
+from .osr2_moves_heard import moves_heard_on_time
+from .run_clock import Budget, OnTimeClock
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32",
@@ -241,15 +242,25 @@ def test_fun_time_the_max_intensity_holds_a_funscript_down_through_its_gaps_too(
     assert _osr2_still(still_after), still_after
 
 
-def _fastest_moves(lines: list[tuple[float, str, str]]) -> dict[str, float]:
-    osr2 = FakeOsr2()
-    fastest: dict[str, float] = {}
-    for heard_before, (at, sender, line) in enumerate(lines):
-        osr2.fastest = 0.0
-        osr2.at(at).send(line.strip())
-        if heard_before:
-            fastest[sender] = max(fastest.get(sender, 0.0), osr2.fastest)
-    return fastest
+_MOVES_TO_JUDGE = 10
+_ROUNDS_OF_CLICKING_AT_MOST = 8
+_SLACK_IN_WHEN_A_LINE_IS_HEARD = 0.01
+
+
+def _moves_heard_on_time_while_next_is_clicked_rapidly(
+        s: FunTimeIntegrationSession, osr2) -> dict[str, list[float]]:
+    osr2.take()
+    with OnTimeClock(slack_s=_SLACK_IN_WHEN_A_LINE_IS_HEARD) as on_time:
+        osr2.time_lines_on(on_time.wall)
+        try:
+            for command in ("main_next", "main_funestra_next_funscripted") * 10:
+                s.write_dashboard_command(command)
+                let_seconds_pass(0.4)
+            let_seconds_pass(2.0)
+            heard = osr2.take_on_the_wall()
+        finally:
+            osr2.time_lines_on(run_clock.now)
+    return moves_heard_on_time(heard, on_time)
 
 
 def test_fun_time_clicking_next_rapidly_never_moves_the_osr2_faster_than_the_max_intensity(
@@ -265,17 +276,18 @@ def test_fun_time_clicking_next_rapidly_never_moves_the_osr2_faster_than_the_max
         s.write_dashboard_command("main_funestra_next_funscripted")
         s.wait_until(lambda: main in senders(tcode_heard(osr2.port, seconds=1)),
                      description="the Main Funestra's funscript to drive the OSR2")
-        osr2.take()
-        for command in ("main_next", "main_funestra_next_funscripted") * 10:
-            s.write_dashboard_command(command)
-            let_seconds_pass(0.4)
-        let_seconds_pass(2.0)
-        fastest = _fastest_moves(osr2.take())
+        judged: list[float] = []
+        for _round in range(_ROUNDS_OF_CLICKING_AT_MOST):
+            judged += _moves_heard_on_time_while_next_is_clicked_rapidly(s, osr2).get(main, [])
+            if len(judged) >= _MOVES_TO_JUDGE:
+                break
     finally:
         s.write_dashboard_command("max_intensity_100")
 
-    print(f"cap {travel_cap(37):.0f}, fastest moves {fastest}")
-    assert 0 < fastest[main] < travel_cap(37) * 1.5, fastest
+    print(f"cap {travel_cap(37):.0f}, {len(judged)} moves heard on time, "
+          f"fastest {max(judged, default=0):.0f}")
+    assert len(judged) >= _MOVES_TO_JUDGE, judged
+    assert max(judged) < travel_cap(37) * 1.5, judged
 
 
 def test_fun_time_mode_switch_keeps_the_one_main_funestra_window_up_and_topmost(

@@ -574,11 +574,13 @@ def _free_tcp_port() -> int:
 
 class TheRunsOsr2:
     def __init__(self) -> None:
-        self._heard: queue.Queue[tuple[float, str, str]] = queue.Queue()
+        self._heard: queue.Queue[tuple[float, float, str, str]] = queue.Queue()
+        self._wall: Callable[[], float] = run_clock.now
         self._slot = Osr2Slot(port=0, logger=logging.getLogger(__name__),
                               start_thread=start_daemon_thread)
         self._slot.write_through(
-            lambda sender, line: self._heard.put((run_clock.now(), sender, line)))
+            lambda sender, line: self._heard.put(
+                (run_clock.now(), self._wall(), sender, line)))
         self._slot.start()
         self.port = self._slot.address[1]
 
@@ -586,6 +588,15 @@ class TheRunsOsr2:
         a_broker_says(session_state_dir, Osr2Mode.CONTROLLED)
 
     def take(self) -> list[tuple[float, str, str]]:
+        return [(at, sender, line) for at, _wall, sender, line in self._take_all()]
+
+    def time_lines_on(self, wall: Callable[[], float]) -> None:
+        self._wall = wall
+
+    def take_on_the_wall(self) -> list[tuple[float, str, str]]:
+        return [(wall, sender, line) for _at, wall, sender, line in self._take_all()]
+
+    def _take_all(self) -> list[tuple[float, float, str, str]]:
         lines = []
         while True:
             try:

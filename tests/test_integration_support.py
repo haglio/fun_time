@@ -19,6 +19,7 @@ import pytest
 from app_support import broker_state, haglio_settings
 from app_support.flick_folder import flat_flicks_in
 from app_support.osr2_device import Osr2Mode
+from app_support.osr2_slot import Osr2Sender
 from app_support.threading_utils import wait_until
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
 from funestra.genau_settings import GenauSettings
@@ -584,6 +585,22 @@ def test_the_runs_slot_listens_so_the_runs_senders_have_somewhere_to_connect(iso
 
     with socket.create_connection(("127.0.0.1", config["osr2_slot_port"]), timeout=5.0):
         pass
+
+
+def test_the_runs_osr2_tells_when_on_the_wall_it_heard_each_line_for_timing_the_moves_it_was_sent():
+    osr2 = TheRunsOsr2()
+    osr2.time_lines_on(lambda: 42.0)
+    sender = Osr2Sender("main", port=osr2.port)
+    sender.want(True)
+    heard = []
+    try:
+        wait_until(lambda: sender.send("L05000I100"))
+        wait_until(lambda: heard.extend(osr2.take_on_the_wall()) or heard)
+    finally:
+        sender.close()
+        osr2.close()
+
+    assert heard[0] == (42.0, "main", "L05000I100")
 
 
 def test_the_runs_osr2_reports_itself_switched_on_to_the_session_as_a_powered_osr2_does(tmp_path):
