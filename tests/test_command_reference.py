@@ -960,7 +960,7 @@ def test_the_fill_sits_after_the_crown_and_is_said_with_the_overlays_phrases():
 
     assert fill.detail == (
         "a landscape video on the Main Funestra takes most of the secondary monitor in "
-        "portrait orientation, its sides cut off equally, and the Main Funestra takes the crown; "
+        "portrait geometry, its sides cut off equally, and the Main Funestra takes the crown; "
         "crowning the Portrait Funestra, or saying it again, shows whole videos again")
     assert fill.voice == tuple(load_content()["fill_height_phrases"])
 
@@ -971,7 +971,7 @@ def test_the_main_funestras_own_rows_are_kinos_then_genaus():
 
 def test_the_included_lengths_and_shapes_are_said_as_what_they_include():
     included = _group("Funestras", "Included video types")
-    lengths, shapes, orientations = included.rows
+    lengths, shapes, geometries = included.rows
 
     assert lengths.description == "included video types (duration)"
     assert lengths.voice == ("clips only", "full only", "clips and full", "full and clips")
@@ -980,8 +980,8 @@ def test_the_included_lengths_and_shapes_are_said_as_what_they_include():
     assert shapes.description == "included video types (projection)"
     assert set(shapes.voice) == {"flat only", "2D only", "VR only", "flat and VR", "VR and flat",
                                  "VR and 2D", "2D and VR"}
-    assert orientations.description == "included video types (orientation)"
-    assert orientations.voice == ("portrait only", "landscape only", "portrait and landscape",
+    assert geometries.description == "included video types (geometry)"
+    assert geometries.voice == ("portrait only", "landscape only", "portrait and landscape",
                                   "landscape and portrait")
     assert not [row for row in _section("Main Funestra").rows
                 if row.description.startswith("included")]

@@ -643,13 +643,13 @@
         "Portrait",
         "Landscape"
       ],
-      "his_word": "orientation (2026-12-05)",
+      "his_word": "geometry (2026-12-13; before that orientation, 2026-12-05)",
       "code_today": [
         "orientation"
       ],
-      "code_word": "orientation",
+      "code_word": "geometry",
       "status": "ruled",
-      "ruled": "2026-12-05, his ruling: say orientation, never shape, for portrait or landscape",
+      "ruled": "2026-12-13, his ruling: say geometry, never orientation or shape, for portrait or landscape",
       "retired": [
         "shape"
       ],
@@ -693,7 +693,7 @@
         "_LOOKS_TO_BELIEVE[shape]",
         "on_shape(video, shape)",
         "\"shapes\",",
-        "every length, shape and orientation",
+        "every length, shape and geometry",
         "    shape: str",
         "_no_verb_names_outright(shape",
         "if shape not in shapes",

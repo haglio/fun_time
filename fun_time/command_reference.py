@@ -422,7 +422,7 @@ _SECTIONS: tuple[_Section, ...] = (
                               "main_projection_both", "main_projection_none"),
                 ),
                 _Row(
-                    "included video types (orientation) — the videos in Kino mode, "
+                    "included video types (geometry) — the videos in Kino mode, "
                     f"Genau's {_FLICK.many} in Genau mode: \"portrait only\", \"landscape only\", "
                     "or \"portrait and landscape\"; its HUD's own pair of buttons reaches a "
                     "fourth state, neither, which holds what is on screen",
@@ -482,7 +482,7 @@ _SECTIONS: tuple[_Section, ...] = (
                 _Row(
                     "reset — back to every default: no filter, no lock, no loop, no "
                     "Favorites, no Enhanceds, normal speed, shuffled from the top; the Main "
-                    "Funestra's every length, shape and orientation too (leaving any "
+                    "Funestra's every length, shape and geometry too (leaving any "
                     "compilation)",
                     commands=_every_funestra("reset"),
                 ),
@@ -514,7 +514,7 @@ _SECTIONS: tuple[_Section, ...] = (
                 ),
                 _Row(
                     f"{fill_height_name()} — a landscape video on the Main Funestra takes "
-                    "most of the secondary monitor in portrait orientation, its sides cut off "
+                    "most of the secondary monitor in portrait geometry, its sides cut off "
                     "equally, and the Main Funestra takes the crown; crowning the Portrait "
                     "Funestra, or saying it again, shows whole videos again",
                     commands=("main_fill_height",),

@@ -16,8 +16,8 @@ def _library(tmp_path: Path, names: list[str]) -> tuple[Path, dict[str, str]]:
     media_root = tmp_path / "videos" / "videos"
     paths: dict[str, str] = {}
     for name in names:
-        orientation = "portrait" if not name.startswith("wide_") else "landscape"
-        video = kino_folder.upscales_in(media_root / "kino") / orientation / "provider" / f"{name}_topaz.mp4"
+        geometry = "portrait" if not name.startswith("wide_") else "landscape"
+        video = kino_folder.upscales_in(media_root / "kino") / geometry / "provider" / f"{name}_topaz.mp4"
         video.parent.mkdir(parents=True, exist_ok=True)
         video.write_text("x", encoding="utf-8")
         paths[name] = str(video)
@@ -47,9 +47,9 @@ def test_build_breeding_rows_ranks_ai_videos_by_the_weight_their_gallery_counts_
     assert [row.path for row in rows] == [paths["loved"], paths["wide_meh"], paths["hated_bare"]]
     assert rows[0] == BreedingRow(
         path=paths["loved"], weight=weight_for({"completions": 6, "skips": 0, "locks": 1}),
-        completions=6, skips=0, locks=1, orientation="P", action="Alpha", seed="111",
+        completions=6, skips=0, locks=1, geometry="P", action="Alpha", seed="111",
         prompt="two cute dolls, rainbow bedroom")
-    assert rows[1].orientation == "L"
+    assert rows[1].geometry == "L"
     assert (rows[-1].action, rows[-1].seed, rows[-1].prompt) == ("", "", "")
 
 
@@ -73,7 +73,7 @@ def test_a_video_outside_the_ai_folders_is_ranked_by_its_own_record(tmp_path: Pa
         "watch": {"completions": 2, "skips": 1, "locks": 0, "weight": 1.5}}), encoding="utf-8")
 
     assert build_breeding_rows([str(video)], metadata_root, Gallery([])) == [BreedingRow(
-        path=str(video), weight=1.5, completions=2, skips=1, locks=0, orientation="?",
+        path=str(video), weight=1.5, completions=2, skips=1, locks=0, geometry="?",
         action="Alpha", seed="9", prompt="")]
 
 
@@ -90,7 +90,7 @@ def test_render_breeding_report_shows_rising_and_fading_sections(tmp_path: Path)
     assert "C=completions" in first_line
     assert "L=locks" in first_line
     assert "S=skips" in first_line
-    assert "O=orientation (P/L)" in first_line
+    assert "G=geometry (P/L)" in first_line
     assert "Rising" in report
     assert "Fading" in report
     lines = report.splitlines()
@@ -107,7 +107,7 @@ def test_render_breeding_report_limits_rows_and_handles_empty():
         (
             BreedingRow(
                 path=f"c:\\clips\\clip{i:02}.mp4", weight=1.0 + i, completions=i, skips=0,
-                locks=0, orientation="?", action="", seed="", prompt="",
+                locks=0, geometry="?", action="", seed="", prompt="",
             )
             for i in range(20)
         ),
