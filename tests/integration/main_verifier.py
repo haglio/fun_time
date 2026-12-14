@@ -43,10 +43,10 @@ from .session_lock import FOR_PRODUCTION_ENV, SingleInstanceLock
 REPO = "haglio/fun_time"
 ONE_COPY = r"Global\fun_time_main_verifier"
 POLL_S = 300
-BROKEN_RUN_AGAIN_AFTER_S = 3600
 BROKEN_RUNS_OF_A_COMMIT = 3
 UNREACHABLE_NOTED_AFTER_S = 3600
 RESTART_REQUEST_NAME = "main_verifier.restart"
+RUN_AGAIN_REQUEST_NAME = "main_verifier.run_again"
 VERIFIER_VENV = "main_verifier_venv"
 INSTALLED_FROM = "installed_from_pyproject.toml"
 _ASKED_EVERY_S = 5
@@ -67,8 +67,8 @@ def seconds_now() -> float:
 
 
 class Ledger:
-    def __init__(self, path: Path, clock: Callable[[], float] = seconds_now) -> None:
-        self._path, self._clock = path, clock
+    def __init__(self, path: Path) -> None:
+        self._path = path
         try:
             saved = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -76,7 +76,6 @@ class Ledger:
         self.verified: str | None = saved.get("verified")
         self.failed_head: str | None = saved.get("failed_head")
         self.broken_runs: int = saved.get("broken_runs", 0)
-        self.broke_at: float = saved.get("broke_at", 0.0)
 
     def passed(self, commit: str) -> None:
         self.verified, self.failed_head, self.broken_runs = commit, None, 0
@@ -88,23 +87,22 @@ class Ledger:
 
     def broke(self, commit: str) -> None:
         self.broken_runs = self.broken_runs + 1 if commit == self.failed_head else 1
-        self.failed_head, self.broke_at = commit, self._clock()
+        self.failed_head = commit
         self._save()
 
     @property
-    def owes_another_run(self) -> bool:
-        return (0 < self.broken_runs < BROKEN_RUNS_OF_A_COMMIT
-                and self._clock() - self.broke_at >= BROKEN_RUN_AGAIN_AFTER_S)
+    def may_run_again(self) -> bool:
+        return 0 < self.broken_runs < BROKEN_RUNS_OF_A_COMMIT
 
     def _save(self) -> None:
         write_whole(self._path, json.dumps({"verified": self.verified, "failed_head": self.failed_head,
-                                            "broken_runs": self.broken_runs, "broke_at": self.broke_at}, indent=1))
+                                            "broken_runs": self.broken_runs}, indent=1))
 
 
-def next_step(ledger: Ledger, head: str) -> str:
+def next_step(ledger: Ledger, head: str, asked_to_run_again: bool = False) -> str:
     if head == ledger.verified:
         return "nothing"
-    if head == ledger.failed_head and not ledger.owes_another_run:
+    if head == ledger.failed_head and not (asked_to_run_again and ledger.may_run_again):
         return "wait"
     return "verify"
 
@@ -160,6 +158,7 @@ class Bench(Protocol):
     def coverage_map_is_stale(self) -> bool: ...
     def measure_coverage(self, commit: str) -> None: ...
     def take_restart_request(self) -> bool: ...
+    def take_run_again_request(self) -> bool: ...
 
 
 class RestartRequested(Exception):
@@ -220,6 +219,14 @@ def _use_the_installed_siblings(checkout: Path) -> None:
     (overrides / SIBLING_CHECKOUTS_OVERRIDE_NAME).write_text("", encoding="utf-8")
 
 
+def _take(request: Path) -> bool:
+    try:
+        request.unlink()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 class MachineBench:
     def __init__(self, primary: Path, shell=run_command, suite=_run_suite, claude: str | None = None,
                  base_python: str = str(Path(sys._base_executable).with_name("python.exe"))) -> None:
@@ -230,16 +237,16 @@ class MachineBench:
         self.venv = self.state / VERIFIER_VENV
         self.python = self.venv / "Scripts" / "python.exe"
         self.restart_request = self.state / RESTART_REQUEST_NAME
+        self.run_again_request = self.state / RUN_AGAIN_REQUEST_NAME
 
     def asked_to_restart(self) -> bool:
         return self.restart_request.exists()
 
     def take_restart_request(self) -> bool:
-        try:
-            self.restart_request.unlink()
-        except FileNotFoundError:
-            return False
-        return True
+        return _take(self.restart_request)
+
+    def take_run_again_request(self) -> bool:
+        return _take(self.run_again_request)
 
     def install_for(self, commit: str) -> None:
         self._check_out(commit)
@@ -494,6 +501,11 @@ def fixing_a_broken_run(head: str, log: Path) -> FixSession:
         ("4. If your fix changes nothing he would see, ship it the way this repo's CLAUDE.md says, without "
          "asking him. If it does change something he would see, do not ship it: open it as a draft pull "
          "request, say in your reply what he would see differently, and stop."),
+        (f"5. If what stopped the run needed nothing changed in Fun Time (a drive that stopped answering, say) "
+         f"and it is cleared now, create the empty file state/{RUN_AGAIN_REQUEST_NAME} in the production "
+         f"checkout, the checkout this worktree belongs to. The verifier then runs {head[:8]} again within five "
+         f"minutes, so his production Fun Time need not wait for the next change to ship. A fix you ship needs "
+         f"no such file: the verifier runs main again once it moves."),
     ]))
 
 
@@ -553,7 +565,7 @@ def keep_verifying(ledger: Ledger, bench: Bench, nap: Callable[[float], None] = 
 
 def cycle(ledger: Ledger, bench: Bench) -> str:
     head = bench.head()
-    outcome = next_step(ledger, head)
+    outcome = next_step(ledger, head, asked_to_run_again=bench.take_run_again_request())
     if outcome == "verify":
         outcome = _verify(ledger, bench, head)
     _log.info("main at %s: %s", head, outcome)
