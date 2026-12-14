@@ -12,7 +12,7 @@ from funestra.funestra_verbs import LOCK_OFF, LOCK_ON, set_fill_height, set_spee
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.playback_rate import NORMAL_RATE
 from funestra.playlist import read_playlist, write_playlist
-from funestra.robot_hand import RobotHandState, WaveformShape
+from funestra.robot_hand_settings import RobotHandSettings, lines_putting_back
 
 from main_funestra.snippet_verbs import SET_SNIPPET
 
@@ -32,13 +32,7 @@ from .shared_state import (
 
 logger = logging.getLogger(__name__)
 
-HAND_SPEED = "SPEED"
-HAND_AMPLITUDE = "AMP"
-HAND_CENTER = "CENTER"
 FLICK_SECONDS = "FLICK_SECONDS"
-CYCLE_SHAPE = "CYCLE_SHAPE"
-LEARNED_ON = "LEARNED_ON"
-ROBOT_HAND_OFF = "ROBOT_HAND_OFF"
 
 _STARTUP_CLEARS_IT_BEFORE_THE_FUNESTRAS_LAUNCH = frozenset({"omni_paused"})
 _A_KEYBOARD_SELECTION_ENDS_WITH_ITS_SESSION = frozenset({"active_funestra", "core_named_last"})
@@ -92,27 +86,12 @@ def _resend_a_lock_left_other_than_it_opens(
         append_command(Path(command_file), LOCK_ON if locked else LOCK_OFF)
 
 
-def _cycles_to_the_shape_no_verb_names_outright(shape: str) -> list[str]:
-    shapes = [kind.value for kind in WaveformShape]
-    if shape not in shapes:
-        return []
-    opens_on = shapes.index(RobotHandState().shape.value)
-    return [CYCLE_SHAPE] * ((shapes.index(shape) - opens_on) % len(shapes))
-
-
 def resume_genau(genau_cmd_file: Path, carried: BridgeState) -> None:
-    hand, advance = RobotHandState(), FlickAdvanceState()
-    verbs = [f"{verb} {value}" for verb, value, opens_at in (
-        (HAND_SPEED, carried.genau_speed, hand.speed),
-        (HAND_AMPLITUDE, carried.genau_amplitude, hand.amplitude),
-        (HAND_CENTER, carried.genau_center, hand.center),
-        (FLICK_SECONDS, carried.genau_flick_seconds, advance.interval),
-    ) if value != opens_at]
-    verbs += _cycles_to_the_shape_no_verb_names_outright(carried.genau_shape)
-    if carried.genau_robot_hand_off:
-        verbs.append(ROBOT_HAND_OFF)
-    elif carried.genau_learned:
-        verbs.append(LEARNED_ON)
+    verbs = lines_putting_back(RobotHandSettings(
+        speed=carried.genau_speed, amplitude=carried.genau_amplitude, center=carried.genau_center,
+        waveform=carried.genau_shape, learned=carried.genau_learned, off=carried.genau_robot_hand_off))
+    if carried.genau_flick_seconds != FlickAdvanceState().interval:
+        verbs.append(f"{FLICK_SECONDS} {carried.genau_flick_seconds}")
     if not carried.genau_locked:
         verbs.append(LOCK_OFF)
     for verb in verbs:
