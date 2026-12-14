@@ -8,7 +8,7 @@ from functools import cache
 from pathlib import Path
 from types import MappingProxyType
 
-from app_support.video_names import stable_title, strip_processing_suffixes
+from app_support.video_names import is_processed_stem, stable_title
 from app_support.vr_videos import in_a_vr_folder
 from funestra.modes import LengthMode
 from funestra.video_groups import normalize_path_key
@@ -83,15 +83,11 @@ def _family_of(video: str) -> tuple[Path, str]:
     return path.parent, stable_title(path.stem)
 
 
-def _made_by_an_upscaler(stem: str) -> bool:
-    return strip_processing_suffixes(stem) != stem
-
-
 def has_an_enhanced_version(every: list[str]) -> Callable[[str], bool]:
     enhanced: dict[tuple[Path, str], bool] = {}
     for video in every:
         family = _family_of(video)
-        enhanced[family] = enhanced.get(family, False) or _made_by_an_upscaler(Path(video).stem)
+        enhanced[family] = enhanced.get(family, False) or is_processed_stem(Path(video).stem)
     return lambda video: enhanced[_family_of(video)]
 
 
