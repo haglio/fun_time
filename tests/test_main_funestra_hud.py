@@ -319,7 +319,6 @@ class TestKinosNavMap:
     def test_the_map_takes_over_from_the_compilation_and_full_scene_buttons(self):
         model = _kino(nav_map=KinoNavMap(row=(_CLIP_ONE,)))
 
-        assert model.facts.kino_nav_map is True
         commands = {button.command for row in model.rows for button in row}
         assert "main_funestra_compilation" not in commands
 

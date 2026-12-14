@@ -94,7 +94,6 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
             length_mode=inputs.length_mode,
             compilation=main_funestra.compilation,
             other_versions=main_funestra.other_versions,
-            kino_nav_map=True,
             longer_than_a_step=longer_than_a_step(main_funestra.duration_ms),
             image=main_funestra.image,
             nothing_to_reset=inputs.nothing_to_reset,
