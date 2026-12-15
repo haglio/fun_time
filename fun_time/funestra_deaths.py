@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from app_support.file_size import size_if_still_there
 from app_support.win32 import process_started
 
 from fun_time.child_launch import marks_a_launch
@@ -31,15 +32,8 @@ class LogFromLaunch:
                 if line.strip() and not marks_a_launch(line)]
 
 
-def _length(path: Path) -> int:
-    try:
-        return path.stat().st_size
-    except OSError:
-        return 0
-
-
 def logs_as_they_stand(*paths: Path) -> tuple[LogFromLaunch, ...]:
-    return tuple(LogFromLaunch(path, _length(path)) for path in paths)
+    return tuple(LogFromLaunch(path, size_if_still_there(path)) for path in paths)
 
 
 @dataclass(frozen=True)

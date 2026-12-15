@@ -1,42 +1,27 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
-from app_support.video_names import stable_title
-
-_TOKEN = re.compile(r"[a-z0-9]+")
-
-
-def _tokens(text: str) -> set[str]:
-    return set(_TOKEN.findall(text.lower()))
-
-
-def _size_if_still_there(video: Path) -> int:
-    try:
-        return video.stat().st_size
-    except OSError:
-        return 0
-
+from app_support.file_size import size_if_still_there
+from app_support.video_names import names_the_performer, stable_title, words_of
 
 _STOPWORDS = frozenset({"the", "and", "for", "of", "a", "an", "in", "to", "my", "it", "on"})
 _LONGEST_FRAGMENT = 2
 
 
 def _source_words_beyond_the_performer(source: str, performer: str) -> set[str]:
-    perf = _tokens(performer)
-    return {t for t in _tokens(source) - perf if len(t) > _LONGEST_FRAGMENT and t not in _STOPWORDS}
+    perf = words_of(performer)
+    return {t for t in words_of(source) - perf if len(t) > _LONGEST_FRAGMENT and t not in _STOPWORDS}
 
 
-def _matches(meta: dict, text: set[str]) -> bool:
-    perf = _tokens(str(meta.get("performer", "")))
-    if not perf or not perf <= text:
+def _matches(meta: dict, name: str) -> bool:
+    if not names_the_performer(name, str(meta.get("performer", ""))):
         return False
     words = _source_words_beyond_the_performer(str(meta.get("source", "")), str(meta.get("performer", "")))
-    return bool(words) and bool(words & text)
+    return bool(words & words_of(name))
 
 
 @dataclass(frozen=True)
@@ -121,8 +106,7 @@ class ClipNav:
         matched_by_frames = self._clips_by_the_family_cut_from.get(self._family(video), [])
         if matched_by_frames:
             return _one_per_title(matched_by_frames)
-        text = _tokens(video.stem)
-        named = [v for v, m in self._clips.items() if v != video and _matches(m, text)]
+        named = [v for v, m in self._clips.items() if v != video and _matches(m, video.stem)]
         if named:
             return _one_per_title(named)
         candidates = [
@@ -136,16 +120,11 @@ class ClipNav:
 
 
 def could_be_cut_from(meta: dict, scene: Path) -> bool:
-    performer = _performer_of(meta)
-    return bool(performer) and performer <= _tokens(scene.stem)
-
-
-def _performer_of(meta: dict) -> set[str]:
-    return _tokens(str(meta.get("performer", "")))
+    return names_the_performer(scene.stem, str(meta.get("performer", "")))
 
 
 def _largest(candidates: list[Path]) -> Path | None:
-    return max(candidates, key=_size_if_still_there) if candidates else None
+    return max(candidates, key=size_if_still_there) if candidates else None
 
 
 def _the_one_the_playlist_would_show(versions_of_one_video: list[Path]) -> Path | None:
@@ -178,7 +157,7 @@ def _her_only_scene(meta: dict, scenes: Iterable[Path]) -> Path | None:
 
 
 def _resolve(meta: dict, candidates: list[Path]) -> Path | None:
-    named = _largest([c for c in candidates if _matches(meta, _tokens(c.stem))])
+    named = _largest([c for c in candidates if _matches(meta, c.stem)])
     if named is not None:
         return named
     return _her_only_scene(meta, candidates)
