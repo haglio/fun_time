@@ -5,6 +5,7 @@ import threading
 from dataclasses import replace
 from pathlib import Path
 
+from app_support.recorded_geometry import RECORDED_GEOMETRY
 from funestra.funestra_verbs import play_next
 from funestra.modes import MainMode
 from funestra.playlist import PlaylistItem
@@ -101,7 +102,7 @@ class TestTheMainFunestraPlayingItsLatestList:
         portrait, _landscape = _video(videos, "feature two.mp4"), _video(videos, "feature three.mp4")
         sidecar = metadata_path_for(Path(portrait), metadata)
         sidecar.parent.mkdir(parents=True, exist_ok=True)
-        sidecar.write_text(json.dumps({"video": {"orientation": "portrait"}}), encoding="utf-8")
+        sidecar.write_text(json.dumps({"video": {RECORDED_GEOMETRY: "portrait"}}), encoding="utf-8")
         arrivals.look()
 
         arrivals.deliver(replace(MAIN_LATEST, main_plays_landscape=False))

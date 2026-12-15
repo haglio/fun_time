@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+from app_support.recorded_geometry import RECORDED_GEOMETRY
 from funestra.drive_testing import DiskLooks, files_that_never_answer
 from funestra.modes import LengthMode
 
@@ -77,7 +78,7 @@ class TestFavorites:
     def test_favorites_and_a_geometry_together_read_each_videos_record_once(
             self, tmp_path, monkeypatch):
         the_list, videos = _recorded_library(tmp_path, {
-            f"video {number}": {"favorite": number % 2 == 0, "video": {"orientation": "landscape"}}
+            f"video {number}": {"favorite": number % 2 == 0, "video": {RECORDED_GEOMETRY: "landscape"}}
             for number in range(5)})
         looks = DiskLooks(monkeypatch, under=tmp_path / "videos" / "metadata")
 
@@ -205,9 +206,9 @@ class TestLength:
 class TestGeometry:
     def _turned(self, tmp_path):
         return _recorded_library(tmp_path, {
-            "tall": {"video": {"orientation": "portrait", "type": "short"}},
-            "tall whole": {"video": {"orientation": "portrait", "type": "full_length"}},
-            "wide": {"video": {"orientation": "landscape", "type": "short"}},
+            "tall": {"video": {RECORDED_GEOMETRY: "portrait", "type": "short"}},
+            "tall whole": {"video": {RECORDED_GEOMETRY: "portrait", "type": "full_length"}},
+            "wide": {"video": {RECORDED_GEOMETRY: "landscape", "type": "short"}},
             "unmeasured": None,
         })
 
