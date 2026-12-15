@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from funestra.as_he_reads_it import as_he_reads_it
+from funestra.inclusion_pair import GEOMETRY
 
 from fun_time.command_value import FILTER, SAY, parse_command, say_command
 from fun_time.content import Noun, genau_flick_noun
@@ -382,10 +383,10 @@ class TestVoiceCommands:
             assert retired not in VOICE_COMMANDS, retired
 
     def test_main_funestra_geometry_phrases_say_it_the_way_the_shapes_are_said(self):
-        assert VOICE_COMMANDS["portrait only"] == "main_orientation_portrait"
-        assert VOICE_COMMANDS["landscape only"] == "main_orientation_landscape"
-        assert VOICE_COMMANDS["portrait and landscape"] == "main_orientation_both"
-        assert VOICE_COMMANDS["landscape and portrait"] == "main_orientation_both"
+        assert VOICE_COMMANDS["portrait only"] == GEOMETRY.commands[(True, False)]
+        assert VOICE_COMMANDS["landscape only"] == GEOMETRY.commands[(False, True)]
+        assert VOICE_COMMANDS["portrait and landscape"] == GEOMETRY.commands[(True, True)]
+        assert VOICE_COMMANDS["landscape and portrait"] == GEOMETRY.commands[(True, True)]
 
     def test_end_compilation_leaves_without_naming_a_length(self):
         assert VOICE_COMMANDS["end compilation"] == "main_funestra_end_compilation"

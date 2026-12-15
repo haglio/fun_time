@@ -6,6 +6,7 @@ from types import MappingProxyType
 
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.hud_placement import HudCorner
+from funestra.inclusion_pair import GEOMETRY
 from funestra.said_to_a_funestra import SPEEDS_SET
 from funestra.said_to_either_app import AMP, CENTER, GENAU_SAID, level_words_shown
 from funestra.said_to_the_osr2 import speed_steps_shown, speeds_shown
@@ -426,8 +427,7 @@ _SECTIONS: tuple[_Section, ...] = (
                     f"Genau's {_FLICK.many} in Genau mode: \"portrait only\", \"landscape only\", "
                     "or \"portrait and landscape\"; its HUD's own pair of buttons reaches a "
                     "fourth state, neither, which holds what is on screen",
-                    commands=("main_orientation_portrait", "main_orientation_landscape",
-                              "main_orientation_both", "main_orientation_none"),
+                    commands=tuple(GEOMETRY.commands.values()),
                     voice_display=("portrait only", "landscape only", "portrait and landscape",
                                    "landscape and portrait"),
                 ),

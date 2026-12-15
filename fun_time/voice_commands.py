@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from funestra.hud_kinds import FILL_HEIGHT_COMMAND
+from funestra.inclusion_pair import GEOMETRY
 from funestra.said_to_a_funestra import (
     EVERY_SATELLITE,
     SAID_TO_A_FUNESTRA,
@@ -144,12 +145,12 @@ def build_voice_commands(
         "vr and flat": "main_projection_both",
         "two d and vr": "main_projection_both",
         "vr and two d": "main_projection_both",
-        "portrait only": "main_orientation_portrait",
-        "only portrait": "main_orientation_portrait",
-        "landscape only": "main_orientation_landscape",
-        "only landscape": "main_orientation_landscape",
-        "portrait and landscape": "main_orientation_both",
-        "landscape and portrait": "main_orientation_both",
+        "portrait only": GEOMETRY.commands[(True, False)],
+        "only portrait": GEOMETRY.commands[(True, False)],
+        "landscape only": GEOMETRY.commands[(False, True)],
+        "only landscape": GEOMETRY.commands[(False, True)],
+        "portrait and landscape": GEOMETRY.commands[(True, True)],
+        "landscape and portrait": GEOMETRY.commands[(True, True)],
         "compilation": "main_funestra_compilation",
         "end compilation": "main_funestra_end_compilation",
         "full video": "main_funestra_full_vid",

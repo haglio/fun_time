@@ -15,6 +15,7 @@ from funestra.funestra_verbs import play_file
 from funestra.hud_place import HudPlace
 from funestra.hud_placement import HudCorner, HudEdge
 from funestra.hud_title import ENHANCED_LABEL, FAVORITES_LABEL
+from funestra.inclusion_pair import GEOMETRY
 from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.modes import LengthMode, MainMode
 from funestra.playlist import PlaylistItem
@@ -1957,7 +1958,7 @@ def test_a_length_press_hands_the_rebuild_what_it_left_to_say(tmp_path):
 def test_a_geometry_press_narrows_the_main_funestras_list_and_says_so(tmp_path):
     config, builds = _recording(_make_config(tmp_path))
 
-    state, ops = dispatch_command("main_orientation_portrait", _make_state(), config)
+    state, ops = dispatch_command(GEOMETRY.commands[(True, False)], _make_state(), config)
 
     assert (state.main_plays_portrait, state.main_plays_landscape) == (True, False)
     assert builds.asked[-1].settings.plays_landscape is False
@@ -1969,7 +1970,7 @@ def test_a_geometry_press_in_genau_mode_tells_genau_on_the_main_funestras_channe
     config, builds = _recording(_make_config(tmp_path))
 
     state, ops = dispatch_command(
-        "main_orientation_landscape", _make_state(main_mode=MainMode.GENAU), config)
+        GEOMETRY.commands[(False, True)], _make_state(main_mode=MainMode.GENAU), config)
 
     assert (state.genau_plays_portrait, state.genau_plays_landscape) == (False, True)
     assert (state.main_plays_portrait, state.main_plays_landscape) == (True, True)
@@ -1984,7 +1985,7 @@ def test_neither_geometry_holds_genaus_flick_as_neither_shape_does(tmp_path, mon
     config = _make_config(tmp_path)
     only_portrait = _make_state(main_mode=MainMode.GENAU, genau_plays_landscape=False)
 
-    _state, ops = dispatch_command("main_orientation_none", only_portrait, config)
+    _state, ops = dispatch_command(GEOMETRY.commands[(False, False)], only_portrait, config)
 
     assert config.genau.cmd_file.read_text(encoding="utf-8").splitlines() == ["LOCK_ON"]
     assert [op.key for op in ops] == ["Including no other pips"]

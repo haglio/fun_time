@@ -71,7 +71,7 @@ def test_the_geometry_the_portrait_and_landscape_buttons_read_is_promised():
     assert media_metadata.RECORDED_GEOMETRY_KEY in _fields("video"), (
         every_video_would_count_as_landscape)
     promised = _record()
-    assert set(promised.get("video_geometries", promised.get("video_orientations", ()))) == set(GEOMETRIES), (
+    assert set(promised["video_geometries"]) == set(GEOMETRIES), (
         every_video_would_count_as_landscape)
 
 
