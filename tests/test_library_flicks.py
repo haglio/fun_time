@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from app_support.file_channel import append_command
 from app_support.flick_folder import trash_folder_in
+from app_support.recorded_geometry import RECORDED_GEOMETRY
 from funestra.drive_testing import DiskLooks
 from funestra.flick_folder import no_other_flicks
 from funestra.genau import Genau, GenauOutputs
@@ -99,7 +100,7 @@ class World:
         for name, geometry in turned:
             sidecar = metadata_path_for(self.flat_dir / name, self.metadata_root)
             sidecar.parent.mkdir(parents=True, exist_ok=True)
-            sidecar.write_text(json.dumps({"video": {"orientation": geometry}}),
+            sidecar.write_text(json.dumps({"video": {RECORDED_GEOMETRY: geometry}}),
                                encoding="utf-8")
         for name in favorites:
             mark_favorite(self.flat_dir / name, self.metadata_root, True)

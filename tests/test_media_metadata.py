@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from app_support.recorded_geometry import RECORDED_GEOMETRY
 
 from fun_time.media_metadata import (
     EXCERPT,
@@ -188,8 +189,8 @@ def test_a_video_with_no_recorded_geometry_is_landscape():
 
 
 def test_a_geometry_nobody_knows_is_landscape_too():
-    assert recorded_geometry({"video": {"orientation": "diagonal"}}) == "landscape"
+    assert recorded_geometry({"video": {RECORDED_GEOMETRY: "diagonal"}}) == "landscape"
 
 
 def test_a_recorded_portrait_geometry_is_kept():
-    assert recorded_geometry({"video": {"orientation": "portrait"}}) == "portrait"
+    assert recorded_geometry({"video": {RECORDED_GEOMETRY: "portrait"}}) == "portrait"

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from app_support import bell, haglio_settings
+from app_support.recorded_geometry import RECORDED_GEOMETRY
 
 from fun_time.gallery import (
     CONTRACT_FILE,
@@ -138,7 +139,7 @@ def test_an_ai_video_made_from_a_start_image_carries_that_images_record(tmp_path
 
     assert record["source_image"] == {"positive_prompt": "made up still",
                                       "negative_prompt": "made up not", "seed": 42}
-    assert (record["video"]["prompt"], record["video"]["action"], record["video"]["orientation"]) \
+    assert (record["video"]["prompt"], record["video"]["action"], record["video"][RECORDED_GEOMETRY]) \
         == ("made up motion", "Made Up Act", "portrait")
 
 

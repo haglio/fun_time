@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from app_support import favorites, video_action, video_ids, watch_weights
+from app_support.recorded_geometry import geometry_recorded_in
 from funestra import video_families
 from shared_ui.geometry import GEOMETRIES
 
@@ -68,7 +69,7 @@ def test_what_a_video_is_called_and_what_it_was_cut_from_are_promised():
 def test_the_geometry_the_portrait_and_landscape_buttons_read_is_promised():
     every_video_would_count_as_landscape = "a geometry this app cannot read is landscape"
 
-    assert media_metadata.RECORDED_GEOMETRY_KEY in _fields("video"), (
+    assert any(geometry_recorded_in({"video": {field: "portrait"}}) for field in _fields("video")), (
         every_video_would_count_as_landscape)
     promised = _record()
     assert set(promised["video_geometries"]) == set(GEOMETRIES), (
