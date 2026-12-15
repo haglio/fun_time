@@ -12,6 +12,7 @@ from funestra.hud_place import HudPlace
 from funestra.main_hud import OSR2_DRIVING
 from funestra.modes import LengthMode, MainMode, read_mode
 from funestra.robot_hand import FULL_INTENSITY, RobotHandState
+from funestra.robot_hand_settings import RobotHandSettings
 
 from .audio_volume import MAX_VOLUME
 from .crown import Crown
@@ -92,6 +93,18 @@ class BridgeState:
         if FunTimeFunestra(funestra) is FunTimeFunestra.PORTRAIT:
             return replace(self, portrait=satellite)
         return replace(self, landscape=satellite)
+
+    @property
+    def robot_hand(self) -> RobotHandSettings:
+        return RobotHandSettings(
+            speed=self.genau_speed, amplitude=self.genau_amplitude, center=self.genau_center,
+            waveform=self.genau_shape, learned=self.genau_learned, off=self.genau_robot_hand_off)
+
+    def with_robot_hand(self, settings: RobotHandSettings) -> BridgeState:
+        return replace(
+            self, genau_speed=settings.speed, genau_amplitude=settings.amplitude,
+            genau_center=settings.center, genau_shape=settings.waveform,
+            genau_learned=settings.learned, genau_robot_hand_off=settings.off)
 
 
 SHARED_STATE_FILENAME = "shared_bridge_state.ini"

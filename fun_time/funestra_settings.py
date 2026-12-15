@@ -61,15 +61,11 @@ def with_what_the_funestras_report(state: BridgeState, reports: FunestraReports)
             continue
         if status.volume is not None and status.muted is not None:
             state = state.with_satellite(funestra, volume=status.volume, muted=status.muted)
+    state = state.with_robot_hand(state.robot_hand.having_heard(reports.genau_drive, reports.genau))
     if reports.genau_drive is not None:
-        drive = reports.genau_drive
-        state = replace(state, genau_speed=drive.speed, genau_amplitude=drive.amplitude,
-                        genau_center=drive.center, genau_shape=drive.shape,
-                        genau_flick_seconds=drive.advance_interval)
+        state = replace(state, genau_flick_seconds=reports.genau_drive.advance_interval)
     if reports.genau is not None:
-        state = replace(state, genau_learned=reports.genau.learned_active,
-                        genau_robot_hand_off=reports.genau.robot_hand_off,
-                        genau_locked=reports.genau.locked)
+        state = replace(state, genau_locked=reports.genau.locked)
     if reports.headset_layout is not None:
         state = replace(state, headset_layout=reports.headset_layout)
     return state

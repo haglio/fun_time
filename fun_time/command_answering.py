@@ -12,10 +12,10 @@ from pathlib import Path
 from app_support import broker_state
 from app_support.bell import ring as ring_the_bell
 from app_support.file_channel import read_flag
-from app_support.osr2_device import Osr2Mode
 from funestra import broker
 from funestra.file_channel import append_command
 from funestra.main_hud import BROKER_PRESS, kino_shows
+from funestra.modes import device_is_on
 from funestra.omnipause import ignored
 from funestra.watch_stats import watch_stats_path
 from shared_ui.message_shape import answering_his_command
@@ -93,7 +93,7 @@ class CommandAnswering:
                                   genau_status=config.genau_status,
                                   stats_file=watch_stats_path(config.state_dir))
         self.arbiter = arbiter_for(
-            config, device_on=lambda: broker_state.mode(config.broker_state) is not Osr2Mode.OFF)
+            config, device_on=lambda: device_is_on(broker_state.mode(config.broker_state)))
         self.lock_follower = LockFollower(what_the_main_funestra_holds(config))
         self._opening = opening
         self._clock = clock
