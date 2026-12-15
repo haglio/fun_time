@@ -4,6 +4,7 @@ import json
 import logging
 import sqlite3
 import subprocess
+import time
 from collections.abc import Callable
 from pathlib import Path, PurePath
 
@@ -29,6 +30,7 @@ CONTRACT_FILE = "origenerator_gallery_contract.json"
 VERSION_GROUP = "version_group"
 CUT_FROM = "trimmed_from"
 _COLUMNS = ("prompt_id", "output_files")
+ASKED_FOR_S = 20.0
 _OPTIONAL = (*(column for column in RECORD_COLUMNS if column not in _COLUMNS), CUT_FROM)
 
 
@@ -153,12 +155,15 @@ def what_fun_time_reads(db_path: Path | None) -> tuple | None:
 class GalleryKeptOffTheLoop:
     def __init__(self, db_path: Path | None, *,
                  read: Callable[[Path | None], Gallery] = Gallery.read,
-                 what_it_reads: Callable[[Path | None], object] = what_fun_time_reads) -> None:
+                 what_it_reads: Callable[[Path | None], object] = what_fun_time_reads,
+                 clock: Callable[[], float] = time.monotonic) -> None:
         self._db_path = db_path
         self._read = read
         self._what_it_reads = what_it_reads
         self._kept: Gallery | None = None
         self._read_what: object = None
+        self._clock = clock
+        self._asked_for: dict[Path, tuple[bool, float]] = {}
 
     def listen(self, tell: Callable[[], None]) -> ListeningBell:
         return ListeningBell(str(self._db_path), on_ring=tell)
@@ -169,6 +174,13 @@ class GalleryKeptOffTheLoop:
             self.look()
             kept = self._kept
         return kept
+
+    def asked_for(self, video: str | Path, favorite: bool) -> None:
+        self._asked_for[Path(video)] = favorite, self._clock()
+
+    def is_favorite(self, video: str | Path) -> bool:
+        favorite, asked_at = self._asked_for.get(Path(video), (False, float("-inf")))
+        return favorite if self._clock() - asked_at < ASKED_FOR_S else self.latest().is_favorite(video)
 
     def look(self) -> None:
         what = self._what_it_reads(self._db_path)

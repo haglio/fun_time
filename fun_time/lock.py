@@ -48,6 +48,7 @@ def _lock_held(item: str, state: BridgeState, config: BridgeConfig,
 
 def _favorite_it(video: str, config: BridgeConfig) -> None:
     favorite_in_the_gallery(video, config.librarys_origenerator)
+    config.favorite_asked_for(video, True)
 
 
 def _favorite_what_origenerator_has_not(video: str, config: BridgeConfig) -> None:
@@ -57,9 +58,10 @@ def _favorite_what_origenerator_has_not(video: str, config: BridgeConfig) -> Non
 
 
 def unfavorited(item: str, config: BridgeConfig) -> bool:
-    if not item or not config.gallery().is_favorite(item):
+    if not item or not config.is_favorite(item):
         return False
     unfavorite_in_the_gallery(item, config.librarys_origenerator)
+    config.favorite_asked_for(item, False)
     return True
 
 

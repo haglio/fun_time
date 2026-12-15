@@ -6,7 +6,8 @@ from unittest.mock import call, patch
 from app_support import library_layout
 from funestra.watch_stats import load_watch_stats, watch_stats_path
 
-from fun_time.lock import a_hosted_lock_holds, a_lock_holds, go_to_line
+from fun_time.gallery import GalleryKeptOffTheLoop
+from fun_time.lock import a_hosted_lock_holds, a_lock_holds, go_to_line, unfavorited
 from fun_time.shared_state import BridgeState
 from tests.made_up_gallery import FavoritesInTheGallery
 from tests.test_windows_bridge_dispatch_loop import make_config
@@ -29,6 +30,18 @@ def test_a_lock_makes_the_item_a_favorite_in_the_gallery_and_writes_no_record(tm
 
     assert favorites.kept == {video}
     assert not config.regen_metadata_root.exists()
+
+
+def test_a_video_just_locked_or_unfavorited_counts_so_before_the_gallery_has_written_it(tmp_path, monkeypatch):
+    config = make_config(tmp_path, kept_gallery=GalleryKeptOffTheLoop(None))
+    monkeypatch.setattr("fun_time.gallery._ask_the_gallery", lambda *_asked, **_kw: None)
+    video = str(tmp_path / "videos" / "alpha" / "abc_123.mp4")
+
+    a_lock_holds(video, BridgeState(), config)
+    assert config.is_favorite(video)
+
+    assert unfavorited(video, config)
+    assert not config.is_favorite(video)
 
 
 def _in_the_library(root: Path, *, made_by_a_model: bool) -> Path:

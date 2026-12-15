@@ -53,7 +53,7 @@ class HudFeed:
         self._hosted_huds: dict[FunTimeFunestra, HudModel | None] = {}
         self._last_worn_hosted: dict[FunTimeFunestra, HudModel | None] = {}
         self._osr2_told: dict[FunTimeFunestra, bool] = {}
-        self._shown_favorite = ShownFavorite(gallery=config.gallery)
+        self._shown_favorite = ShownFavorite(is_favorite=config.is_favorite)
 
     def publish_due(self, state: BridgeState, *, now: float) -> None:
         if (now - self._last_publish < PUBLISH_INTERVAL_S and not self._a_hosted_hud_moved()
