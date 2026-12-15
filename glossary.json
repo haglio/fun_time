@@ -656,8 +656,6 @@
       ],
       "keep": [
         "\"orientation\"",
-        "video_orientations",
-        "main_orientation_",
         ".orientation",
         "orientation=",
         "ORIENTATION_VALID_BIT",

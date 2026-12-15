@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from funestra.inclusion_pair import GEOMETRY
+
 from fun_time.command_reference import build_reference_sections
 from fun_time.voice_commands import VOICE_COMMANDS
 
@@ -221,10 +223,6 @@ EXPECTED_COMMAND_IDS = (*IDS_POSTED_OFF_ONE_SURFACE_ALONE,
     "main_next",
     "main_nudge_next",
     "main_nudge_prev",
-    "main_orientation_both",
-    "main_orientation_landscape",
-    "main_orientation_none",
-    "main_orientation_portrait",
     "main_prev",
     "main_projection_both",
     "main_projection_flat",
@@ -392,7 +390,7 @@ def _reference_ids() -> set[str]:
 def test_the_ids_the_hotkey_script_and_the_huds_post_by_spelling_are_exactly_these():
     surfaced = set(VOICE_COMMANDS.values()) | _ahk_ids() | _reference_ids()
     surfaced |= set(IDS_POSTED_OFF_ONE_SURFACE_ALONE)
-    expected = set(EXPECTED_COMMAND_IDS) | _expected_numeric_ids()
+    expected = {*EXPECTED_COMMAND_IDS, *GEOMETRY.commands.values(), *_expected_numeric_ids()}
     unexpected = surfaced - expected
     missing = expected - surfaced
     assert not unexpected, f"command ids not in the snapshot: {sorted(unexpected)}"
