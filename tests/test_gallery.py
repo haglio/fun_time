@@ -10,6 +10,7 @@ from app_support import bell, haglio_settings
 from app_support.recorded_geometry import RECORDED_GEOMETRY
 
 from fun_time.gallery import (
+    ASKED_FOR_S,
     CONTRACT_FILE,
     Gallery,
     GalleryFlips,
@@ -97,6 +98,19 @@ def test_a_gallery_kept_off_the_loop_reads_it_at_once_when_asked_before_its_firs
     kept = GalleryKeptOffTheLoop(database)
 
     assert kept.latest().is_favorite(_kino_copy(tmp_path, "alpha_00007__topaz.mp4"))
+
+
+def test_a_favorite_the_gallery_never_wrote_stops_counting_after_a_while(tmp_path):
+    database = made_up_gallery(tmp_path, a_row("gen-1", "alpha_00007_.mp4", favorite=0))
+    now = [0.0]
+    kept = GalleryKeptOffTheLoop(database, clock=lambda: now[0])
+    video = _kino_copy(tmp_path, "alpha_00007__topaz.mp4")
+
+    kept.asked_for(video, True)
+
+    assert kept.is_favorite(video)
+    now[0] = ASKED_FOR_S
+    assert not kept.is_favorite(video)
 
 
 def test_a_write_to_the_gallery_is_heard_the_moment_origenerator_rings_for_it(tmp_path):

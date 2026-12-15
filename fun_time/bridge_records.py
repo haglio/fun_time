@@ -20,7 +20,7 @@ from .funestra_status import (
     read_genau_status,
     read_main_funestra_status,
 )
-from .gallery import Gallery, the_gallery_in
+from .gallery import the_gallery_in
 from .hosted_contract import NOT_TOLD_WHEN, WhenSaid
 from .loopback_server import LOOPBACK_PORT
 from .main_list import MainList
@@ -86,10 +86,13 @@ class BridgeConfig:
                         vr_dirs=self.vr_library_dirs, metadata_root=self.regen_metadata_root,
                         origenerator=self.librarys_origenerator)
 
-    def gallery(self) -> Gallery:
+    def is_favorite(self, item: str) -> bool:
+        kept = self.kept_gallery or the_gallery_in(self.librarys_origenerator)
+        return kept.is_favorite(item)
+
+    def favorite_asked_for(self, item: str, favorite: bool) -> None:
         if self.kept_gallery is not None:
-            return self.kept_gallery.latest()
-        return the_gallery_in(self.librarys_origenerator)
+            self.kept_gallery.asked_for(item, favorite)
 
     @property
     def broker_state(self) -> Path:

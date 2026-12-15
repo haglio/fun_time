@@ -26,7 +26,8 @@ class Galleries:
 
 
 def _shown(galleries: Galleries | None = None, clock: Clock | None = None) -> ShownFavorite:
-    return ShownFavorite(gallery=galleries or Galleries(), clock=clock or Clock())
+    read = galleries or Galleries()
+    return ShownFavorite(is_favorite=lambda item: read().is_favorite(item), clock=clock or Clock())
 
 
 @pytest.mark.parametrize("made_by", ["AI", "non_AI"])
