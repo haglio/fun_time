@@ -53,7 +53,6 @@ from fun_time.funestra_status import (
     read_main_funestra_status,
 )
 from fun_time.loopback_server import LOOPBACK_PORT
-from fun_time.media_metadata import is_favorite, mark_favorite
 from fun_time.modes import (
     build_mirrored_funscript_path,
     matching_funscript,
@@ -426,9 +425,6 @@ class FunTimeIntegrationSession:
     def write_dashboard_command(self, action: str) -> None:
         press_as_the_dashboard_does(self.dashboard_cmd_file, action)
 
-    def is_favorite(self, path: Path) -> bool:
-        return is_favorite(path, self.config.regen.metadata_root)
-
     def messages_flashed_from_the_log(self) -> list[EventRecord]:
         records, _offset = read_events(event_log_path(self.config.paths.state_dir))
         return [record for record in records if is_announcement(record)]
@@ -748,8 +744,6 @@ def build_integration_config(tmp_path: Path) -> Path:
     landscape_paths = _link_sample_files(real.paths.landscape_dirs, landscape_dir, count=2,
                                          kept=_kept_samples_of_this_machine("landscape"))
 
-    _every_satellite_sample_starts_as_a_favorite([*portrait_paths, *landscape_paths], metadata_root)
-
     config = json.loads(real.config_path.read_text(encoding="utf-8"))
     config["paths"]["main_player_library_dirs"] = [str(primary_dir)]
     config["paths"]["state_dir"] = str(state_dir)
@@ -1043,11 +1037,6 @@ def readable_at_speed(path, *, budget_s: float = 2.0, size: int = 16 << 20, read
 def _read_head(path, size: int) -> None:
     with open(path, "rb") as fh:
         fh.read(size)
-
-
-def _every_satellite_sample_starts_as_a_favorite(samples: list[Path], metadata_root: Path) -> None:
-    for path in samples:
-        mark_favorite(path.resolve(), metadata_root, True)
 
 
 def _kept_copies_of_this_machine() -> KeptCopies:

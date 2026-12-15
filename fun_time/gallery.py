@@ -51,9 +51,9 @@ def gallery_database_in(checkout: Path | None) -> Path | None:
     return Path(checkout) / kept_at if checkout is not None and isinstance(kept_at, str) else None
 
 
-def favorite_in_the_gallery(video: str | Path, checkout: Path | None, *,
+def favorite_in_the_gallery(video: str | Path, checkout: Path | None, *, page: str = "",
                             popen: Callable[..., object] = subprocess.Popen) -> None:
-    _ask_the_gallery(checkout, "favorite", video, True, popen=popen)
+    _ask_the_gallery(checkout, "favorite", video, True, *(("--page", page) if page else ()), popen=popen)
 
 
 def unfavorite_in_the_gallery(video: str | Path, checkout: Path | None, *,
@@ -61,7 +61,7 @@ def unfavorite_in_the_gallery(video: str | Path, checkout: Path | None, *,
     _ask_the_gallery(checkout, "favorite", video, False, popen=popen)
 
 
-def _ask_the_gallery(checkout: Path | None, verb: str, video: str | Path, on: bool, *,
+def _ask_the_gallery(checkout: Path | None, verb: str, video: str | Path, on: bool, *more: str,
                      popen: Callable[..., object]) -> None:
     command = _published_by(checkout).get("records_command")
     if checkout is None or not isinstance(command, list) or not command:
@@ -71,7 +71,7 @@ def _ask_the_gallery(checkout: Path | None, verb: str, video: str | Path, on: bo
     interpreter, *module = command
     try:
         popen([str(Path(checkout) / interpreter), *module, verb, "--video", str(video),
-               "--on" if on else "--off"],
+               "--on" if on else "--off", *more],
               cwd=str(checkout), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
               stderr=subprocess.DEVNULL, **hidden_subprocess_kwargs())
     except OSError as error:
@@ -101,7 +101,7 @@ class Gallery:
             return cls(gallery_rows.rows(_COLUMNS, db_path=db_path, optional=_OPTIONAL),
                        checkout=checkout)
         except (FileNotFoundError, sqlite3.Error) as error:
-            logger.warning("Could not read Origenerator's gallery at %s (%s), so no AI video "
+            logger.warning("Could not read Origenerator's gallery at %s (%s), so no video "
                            "is known to it", db_path, error)
             return cls([], checkout=checkout)
 

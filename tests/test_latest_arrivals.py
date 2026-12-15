@@ -13,6 +13,7 @@ from funestra.playlist import PlaylistItem
 from fun_time.latest_arrivals import LatestArrivals
 from fun_time.media_metadata import metadata_path_for
 from fun_time.shared_state import BridgeState
+from tests.made_up_gallery import a_row, made_up_origenerator
 from tests.test_windows_bridge_dispatch_loop import make_config
 
 MAIN_LATEST = replace(BridgeState(), main_latest=True)
@@ -84,11 +85,10 @@ class TestTheMainFunestraPlayingItsLatestList:
     def test_with_favorites_puts_up_only_a_video_marked_a_favorite(self, tmp_path):
         library = tmp_path / "library"
         videos, metadata = library / "videos" / "videos", library / "videos" / "metadata"
-        arrivals, config = _watching(tmp_path, main_sources=str(videos), regen_metadata_root=metadata)
+        arrivals, config = _watching(tmp_path, main_sources=str(videos), regen_metadata_root=metadata,
+                                     librarys_origenerator=made_up_origenerator(
+                                         tmp_path, a_row("gen one", "feature two.mp4", favorite=1)))
         liked, _passed_over = _video(videos, "feature two.mp4"), _video(videos, "feature three.mp4")
-        sidecar = metadata_path_for(Path(liked), metadata)
-        sidecar.parent.mkdir(parents=True, exist_ok=True)
-        sidecar.write_text(json.dumps({"favorite": True}), encoding="utf-8")
         arrivals.look()
 
         arrivals.deliver(replace(MAIN_LATEST, main_favorites_filter=True))

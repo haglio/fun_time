@@ -28,7 +28,6 @@ from funestra.testing import (
 )
 
 from fun_time.gallery import Gallery
-from fun_time.media_metadata import mark_favorite
 from main_funestra.genau_verbs import genau_favorites
 from main_funestra.library_flicks import LibraryFlicks
 from tests.looks_fakes import HandToldLooks
@@ -261,8 +260,7 @@ class TestWhatArrivesInItsFolders:
 class TestFMode:
     def test_it_keeps_the_favorites_of_the_shape_kept(self, tmp_path):
         world = World(tmp_path, WorldSetup(flat_flicks=("delta.mp4", "epsilon.mp4"),
-                                           gallery_favorites=("epsilon.mp4",)))
-        mark_favorite(world.vr_dir / "beta_180.mp4", world.metadata_root, True)
+                                           gallery_favorites=("epsilon.mp4", "beta_180.mp4")))
         world.send("SHAPES flat")
 
         world.genau.apply_command(genau_favorites(True))

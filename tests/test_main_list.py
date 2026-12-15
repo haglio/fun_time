@@ -10,6 +10,7 @@ from funestra.modes import LengthMode
 
 from fun_time.main_list import MainList, MainListSettings, WrittenList
 from fun_time.media_metadata import metadata_path_for
+from tests.made_up_gallery import a_row, made_up_origenerator
 
 
 def _videos(folder: Path, *names: str) -> list[Path]:
@@ -24,7 +25,8 @@ def _the_list(tmp_path: Path, sources: str, **where) -> MainList:
     return MainList(sources=sources, state_dir=tmp_path / "state", **where)
 
 
-def _recorded_library(tmp_path, records: dict[str, dict | None]) -> tuple[MainList, dict[str, str]]:
+def _recorded_library(tmp_path, records: dict[str, dict | None], *,
+                      favorites: tuple[str, ...] = ()) -> tuple[MainList, dict[str, str]]:
     root = tmp_path / "videos" / "videos" / "main"
     metadata_root = tmp_path / "videos" / "metadata"
     videos = {}
@@ -35,7 +37,9 @@ def _recorded_library(tmp_path, records: dict[str, dict | None]) -> tuple[MainLi
             sidecar = metadata_path_for(video, metadata_root)
             sidecar.parent.mkdir(parents=True, exist_ok=True)
             sidecar.write_text(json.dumps(record), encoding="utf-8")
-    return _the_list(tmp_path, str(root), metadata_root=metadata_root), videos
+    return _the_list(tmp_path, str(root), metadata_root=metadata_root,
+                     origenerator=made_up_origenerator(tmp_path, *(
+                         a_row(f"gen {name}", f"{name}.mp4", favorite=1) for name in favorites))), videos
 
 
 class TestEnhanceds:
@@ -62,7 +66,7 @@ class TestEnhanceds:
 class TestFavorites:
     def test_on_it_keeps_only_the_videos_marked_a_favorite(self, tmp_path):
         the_list, videos = _recorded_library(tmp_path, {
-            "liked": {"favorite": True}, "passed over": {"favorite": False}, "never seen": None})
+            "liked": {}, "passed over": {"favorite": True}, "never seen": None}, favorites=("liked",))
 
         kept = the_list.videos(MainListSettings(favorites=True))
 
@@ -70,7 +74,7 @@ class TestFavorites:
 
     def test_off_is_the_default_and_keeps_everything(self, tmp_path):
         the_list, _videos = _recorded_library(tmp_path, {
-            "liked": {"favorite": True}, "never seen": None})
+            "liked": {}, "never seen": None}, favorites=("liked",))
 
         assert MainListSettings().favorites is False
         assert len(the_list.videos(MainListSettings())) == 2
@@ -78,8 +82,8 @@ class TestFavorites:
     def test_favorites_and_a_geometry_together_read_each_videos_record_once(
             self, tmp_path, monkeypatch):
         the_list, videos = _recorded_library(tmp_path, {
-            f"video {number}": {"favorite": number % 2 == 0, "video": {RECORDED_GEOMETRY: "landscape"}}
-            for number in range(5)})
+            f"video {number}": {"video": {RECORDED_GEOMETRY: "landscape"}} for number in range(5)},
+            favorites=("video 0", "video 2", "video 4"))
         looks = DiskLooks(monkeypatch, under=tmp_path / "videos" / "metadata")
 
         kept = the_list.videos(MainListSettings(favorites=True, plays_portrait=False))
@@ -89,12 +93,12 @@ class TestFavorites:
 
     def test_with_enhanceds_it_keeps_only_the_favorites_with_an_upscale(self, tmp_path):
         the_list, videos = _recorded_library(tmp_path, {
-            "Jane Doe - scene one": {"favorite": True}, "Jane Doe - scene one_topaz": None,
-            "Jane Doe - scene two": {"favorite": True}})
+            "Jane Doe - scene one": None, "Jane Doe - scene one_topaz": None,
+            "Jane Doe - scene two": None}, favorites=("Jane Doe - scene one", "Jane Doe - scene two"))
 
         kept = the_list.videos(MainListSettings(favorites=True, enhanced=True))
 
-        assert kept == [videos["Jane Doe - scene one"]]
+        assert sorted(kept) == sorted([videos["Jane Doe - scene one"], videos["Jane Doe - scene one_topaz"]])
 
 
 class TestAReorganizedLibrary:

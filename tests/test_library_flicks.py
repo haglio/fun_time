@@ -30,7 +30,7 @@ from funestra.testing import (
 
 from fun_time.arrivals import LooksWhenTold
 from fun_time.gallery import Gallery
-from fun_time.media_metadata import mark_favorite, metadata_path_for
+from fun_time.media_metadata import metadata_path_for
 from main_funestra.gallery_names import NO_GALLERY_NAMES, GalleryNames
 from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_geometries
 from main_funestra.library_flicks import LibraryFlicks
@@ -70,7 +70,6 @@ def _frames(count: int = 8, width: int = 16, height: int = 8) -> list[np.ndarray
 @dataclass(frozen=True)
 class WorldSetup:
     flicks: tuple = ("alpha one.mp4", "beta two.mp4", "gamma three.mp4")
-    favorites: tuple = ()
     favorites_only: bool = False
     latest: bool = False
     metadata_root: Path | None = None
@@ -80,7 +79,7 @@ class WorldSetup:
     gallery_names: GalleryNames = NO_GALLERY_NAMES
     origenerator_commands: Path | None = None
     kind: str = "non_AI"
-    gallery_favorites: tuple = ()
+    favorites: tuple = ()
     oriented_in_the_gallery: tuple = ()
     flipped: tuple = ()
 
@@ -88,7 +87,7 @@ class WorldSetup:
 class World:
     def __init__(self, tmp_path: Path, setup: WorldSetup | None = None) -> None:
         setup = setup or WorldSetup()
-        flicks, favorites, turned = setup.flicks, setup.favorites, setup.turned
+        flicks, turned = setup.flicks, setup.turned
         self.metadata_root = tmp_path / "metadata" if setup.metadata_root is None else setup.metadata_root
         self.flicks_folder = tmp_path / "flicks"
         self.flat_dir = self.flicks_folder / "2D" / setup.kind
@@ -102,8 +101,6 @@ class World:
             sidecar.parent.mkdir(parents=True, exist_ok=True)
             sidecar.write_text(json.dumps({"video": {RECORDED_GEOMETRY: geometry}}),
                                encoding="utf-8")
-        for name in favorites:
-            mark_favorite(self.flat_dir / name, self.metadata_root, True)
         state = tmp_path / "state"
         state.mkdir()
         self.channels = GenauChannels(
@@ -118,10 +115,10 @@ class World:
                 favorites=setup.favorites_only,
                 geometries=setup.geometries,
                 metadata_root=self.metadata_root,
-                gallery=Gallery([a_row(f"gen {name}", name, favorite=int(name in setup.gallery_favorites),
+                gallery=Gallery([a_row(f"gen {name}", name, favorite=int(name in setup.favorites),
                                        shape=dict(setup.oriented_in_the_gallery).get(name),
                                        genau_flipped=int(name in setup.flipped))
-                                 for name in {*setup.gallery_favorites, *dict(setup.oriented_in_the_gallery), *setup.flipped}]),
+                                 for name in {*setup.favorites, *dict(setup.oriented_in_the_gallery), *setup.flipped}]),
                 gallery_names=setup.gallery_names,
                 origenerator_commands=setup.origenerator_commands,
                 looks_when_told=self.looks,
@@ -391,9 +388,8 @@ class TestAnAiFlicksFlip:
 
 
 class TestFavorites:
-    def test_an_ai_flicks_favorite_is_kept_in_the_gallery_never_in_its_record(self, tmp_path):
-        world = World(tmp_path, WorldSetup(kind="AI", gallery_favorites=("beta two.mp4",),
-                                           favorites=("gamma three.mp4",)))
+    def test_an_ai_flicks_favorite_is_kept_in_the_gallery_too(self, tmp_path):
+        world = World(tmp_path, WorldSetup(kind="AI", favorites=("beta two.mp4",)))
 
         world.genau.apply_command(genau_favorites(True))
         world.send("NEXT")
@@ -401,8 +397,7 @@ class TestFavorites:
         assert world.genau.top_block().video == "beta two"
 
     def test_it_keeps_only_the_favorites(self, tmp_path):
-        world = World(tmp_path)
-        mark_favorite(world.flat_dir / "gamma three.mp4", world.metadata_root, True)
+        world = World(tmp_path, WorldSetup(favorites=("gamma three.mp4",)))
 
         assert world.genau.apply_command(genau_favorites(True)) is True
         world.send("NEXT")
@@ -410,8 +405,7 @@ class TestFavorites:
         assert world.genau.top_block().video == "gamma three"
 
     def test_off_it_brings_every_flick_back_and_keeps_the_one_on_screen(self, tmp_path):
-        world = World(tmp_path)
-        mark_favorite(world.flat_dir / "gamma three.mp4", world.metadata_root, True)
+        world = World(tmp_path, WorldSetup(favorites=("gamma three.mp4",)))
         world.genau.apply_command(genau_favorites(True))
 
         world.genau.apply_command(genau_favorites(False))

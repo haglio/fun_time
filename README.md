@@ -303,9 +303,9 @@ The alternative was worse than it sounds: a Funestra that closed itself left the
 
 Favorites (the green star) and Enhanceds are **per Funestra** — the Main Funestra, portrait and landscape each have their own — and work the same way as each other: on, a Funestra plays only what is in that collection; off, it plays everything. They stand together on every HUD, Enhanceds first, after the inclusion pairs and apart from the lock and the trash. Setting the Main Funestra's rebuilds its playlist immediately, rather than waiting for the next advance, then sends it `RELOAD_PLAYLIST`; a Satellite's is passed to the hosted Origenerator as its own button's press (`portrait_favorites_on`, `landscape_enhanced_off`). What each keeps:
 
-- Favorites on the Main Funestra in Kino mode keeps only the videos marked a favorite — a lock marks the video it holds (see "Favorites" below), and an AI video is a favorite when Origenerator's gallery holds it as one
+- Favorites on the Main Funestra in Kino mode keeps only the videos marked a favorite — a lock makes the video it holds one (see "Favorites" below), and Origenerator's gallery is the one place a favorite is kept
 - Enhanceds on the Main Funestra in Kino mode keeps only the videos that have an upscaled version beside them, which leaves out the videos Evolver has yet to upscale
-- Favorites on Genau, which has the Main Funestra in Genau mode, keeps only the flicks marked a favorite on their sidecar, and is told over `SET_GENAU_FAVORITES`, since Genau rescans its own folder rather than playing a list; Genau's Favorites are its own, apart from Kino's, the way its browse order is
+- Favorites on Genau, which has the Main Funestra in Genau mode, keeps only the flicks Origenerator's gallery holds as favorites, and is told over `SET_GENAU_FAVORITES`, since Genau rescans its own folder rather than playing a list; Genau's Favorites are its own, apart from Kino's, the way its browse order is
 - Enhanceds on Genau keeps only the upscaled flicks, which leaves out the ones Genaumacher cut from non-AI videos, and is told over `SET_GENAU_ENHANCED`; like its Favorites, it is Genau's own, apart from Kino's
 
 The dashboard's star button and the `F` key reach all three Funestras' Favorites at once — they turn it **on** unless every Funestra is already on it, so the whole-app gesture can never leave half Fun Time narrowed — and the dashboard's star lights off every Funestra's. Spoken, the bare word turns it on and the word with "off" after it turns it off: "favorites" / "favorites off" and "enhanced" / "enhanced off" reach the Funestra last addressed, a Funestra's name before or after reaches that one ("portrait favorites", "enhanced off main"), and "all" reaches every Funestra ("all favorites", "all enhanced off").
@@ -337,7 +337,7 @@ Fun Time records how you treat each satellite video (`fun_time/watch_stats.py`, 
 - pressing next/prev (or cycling action/seed) early in a video counts a **skip**
 - **locking** a video is the strongest positive signal
 
-Warm Gun, on the phone, records the same three for what it plays. Evolver's Watch Weights stage sums the two onto every library video's metadata sidecar as a `watch` block — the counts and a playback weight, `2^((completions + 3·locks − skips)/3)` clamped to between ⅛× and 8×. A favorite is the `favorite` mark on the video's sidecar, the one place Fun Time, Evolver and the phone all read it; the same stage applies a favorite made or taken back on the phone to that mark.
+Warm Gun, on the phone, records the same three for what it plays. Evolver's Watch Weights stage sums the two onto every library video's metadata sidecar as a `watch` block — the counts and a playback weight, `2^((completions + 3·locks − skips)/3)` clamped to between ⅛× and 8×. A favorite is kept in Origenerator's gallery, whoever made the video; the same stage passes a favorite made or taken back on the phone to it.
 
 Check the current standings any time with the leaderboard (from the project root):
 
@@ -349,11 +349,11 @@ It ranks every stamped video in the configured library by that weight — "Risin
 
 ## Favorites
 
-Every lock marks the item it holds a favorite on its metadata sidecar, through
+Every lock makes the item it holds a favorite in Origenerator's gallery, through
 one routine (`fun_time.lock.a_lock_holds`), however it was asked for:
 
 - the Main Funestra's lock in Kino mode, and Genau's in Genau mode
-- a Satellite's lock, once the hosted Origenerator says which item it holds (`lock_held`), for an item that has a metadata sidecar
+- a Satellite's lock, once the hosted Origenerator says which item it holds (`lock_held`), for a library video no model made; Origenerator keeps its own items' favorites itself
 
 The Main Funestra and Genau decide what a press holds, so their item is the one
 each reports holding once it has read the press (`fun_time.lock_follower`). The
@@ -364,11 +364,10 @@ A lock also counts as a lock in the watch stats, and opens where more of the
 item is made: every favorite is offered to the hosted Origenerator as
 `GO_TO|<file>`, and Core goes to the item in its folder in the Gallery.
 
-The mark is the sidecar's top-level `favorite: true`, written through
-`app_support.favorites` beside `web_url`, the page a website's item came from,
-which Evolver bookmarks. An item with no
-sidecar yet gets one at its mirrored path. If an item is later discarded, the
-mark comes off.
+The favorite is written by Origenerator's own records command
+(`fun_time.gallery.favorite_in_the_gallery`), with the page a website's item
+came from. Nothing about it is kept in the sidecars. If an item is later
+discarded, it stops being a favorite.
 
 ## Runtime files in `state/`
 
