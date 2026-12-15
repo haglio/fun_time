@@ -10,7 +10,7 @@ DATABASE = "state/origenerator.db"
 COLUMNS = ("prompt_id", "output_files", "positive_prompt", "negative_prompt", "seed", "params_json",
            "source", "favorite", "evolver_upscale", "web_url", "watch_completions", "watch_skips",
            "watch_locks", "recipe_category", "combined_labels", "shape", "video_seconds",
-           "genau_flipped")
+           "genau_flipped", "trimmed_from")
 
 
 def made_up_origenerator(root: Path, *rows: dict) -> Path:

@@ -58,12 +58,8 @@ def test_every_field_an_ai_videos_identity_is_built_from_is_in_the_record_the_ga
     assert set(video_families.IMAGE_IDENTITY_FIELDS) <= set(record["source_image"])
 
 
-def test_what_a_video_is_called_and_what_it_was_cut_from_are_promised():
-    record = _record()
-
-    assert "title" in record["top_level_keys"]
+def test_who_is_in_a_cut_and_where_it_was_cut_from_are_promised():
     assert {"performer", "source"} <= _fields("clip")
-    assert "group" in _fields("version")
 
 
 def test_the_geometry_the_portrait_and_landscape_buttons_read_is_promised():
@@ -86,9 +82,8 @@ def test_the_favorite_mark_favorites_keeps_is_the_mark_evolver_promises():
         "and the HUD's star stays dark")
 
 
-def test_the_id_this_app_counts_by_and_writes_and_the_scene_a_clip_names_are_promised():
+def test_the_id_this_app_counts_by_and_writes_is_promised():
     record = _record()
 
     assert video_ids.ID_KEY in record["top_level_keys"]
     assert video_ids.ID_KEY in record["top_level_written_by_the_reader"]
-    assert "full_video_id" in _fields("clip")

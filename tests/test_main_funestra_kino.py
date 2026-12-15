@@ -26,6 +26,7 @@ class FakeSource:
         self.entries = entries
         self.version_index = version_index or {}
         self.metadata_root = metadata_root
+        self.gallery = None
 
     @property
     def records(self) -> dict[Path, dict]:
@@ -207,12 +208,12 @@ class TestItsPassEachFrame:
 
 
 class TestWhatItSays:
-    def test_the_main_hud_leads_with_the_librarys_title_and_the_place_in_the_list(self, tmp_path):
+    def test_the_main_hud_leads_with_the_videos_name_and_the_place_in_the_list(self, tmp_path):
         world = World(tmp_path)
 
         hud = world.kino.top_block()
 
-        assert hud.video == "Jane Doe - scene 1"
+        assert hud.video == "Jane Doe - Scene One"
         assert (hud.position, hud.total) == (1, 2)
 
     def test_the_main_hud_counts_the_list_without_copying_it(self, tmp_path, monkeypatch):

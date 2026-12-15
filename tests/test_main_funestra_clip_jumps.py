@@ -81,9 +81,6 @@ class CountingNav:
     def clip_of(self, video):
         return self._walk_the_library("clip_of", video)
 
-    def title_of(self, video):
-        return self._walk_the_library("title_of", video)
-
     def compilation_playlist(self, video):
         return self._walk_the_library("compilation_playlist", video)
 
@@ -247,23 +244,6 @@ class TestSingleVideoJumps:
 
         assert session.replaced[-1] is the_volumes_list
         assert jumps.compilation == "Vol6"
-
-
-class TestWhatTheVideoIsCalled:
-    def test_it_is_the_name_evolver_recorded_for_the_video(self, tmp_path):
-        nav, first, _second, _scene = _world(tmp_path)
-
-        assert _jumps(nav, first)[0].title == "Jane Doe - Scene Two"
-
-    def test_the_name_rides_the_walk_the_buttons_already_paid_for(self, tmp_path):
-        nav, _first, second, _scene = _world(tmp_path)
-        counting = CountingNav(nav)
-
-        jumps, _session, _messages = _jumps(counting, second)
-        for _ in range(5):
-            assert jumps.title == "Ann Bly - Alpha Scene 2"
-            assert jumps.nav_map.column
-        assert [name for name, _video in counting.walks].count("title_of") == 1
 
 
 class TestTheNavMap:

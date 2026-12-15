@@ -41,7 +41,8 @@ class Modes:
 
     @property
     def _name_on_screen(self) -> str:
-        name = self._gallery_name_of(self._playback.current_video) or self._jumps.title
+        current = self._playback.current_video
+        name = self._gallery_name_of(current) or current.stem
         if not self._playback.switching_versions and self.versions.on_default:
             return name
         return f"{name} ({self._playback.showing.name})"

@@ -10,8 +10,10 @@ from main_funestra.clip_nav import ClipNav
 from tests.clip_records import ClipRecord
 
 
-def _built(videos, metadata_root) -> ClipNav:
-    return ClipNav.of({video: recorded_for(video, metadata_root) for video in videos})
+def _built(videos, metadata_root, groups: dict[Path, str] | None = None,
+           cut_from: dict[Path, Path] | None = None) -> ClipNav:
+    return ClipNav.of({video: recorded_for(video, metadata_root) for video in videos},
+                      version_group_of=(groups or {}).get, full_video_of=(cut_from or {}).get)
 
 
 def _sidecar(lib: Path, meta: Path, rel: str, payload: dict) -> Path:
@@ -145,22 +147,32 @@ class TestClipNav:
         assert nav2.clip_of(stranger) is None
 
 
-class TestTheSceneEvolverMatchedByFrames:
+class TestTheFullVideoTheGalleryLinksACutTo:
+    def test_a_link_the_videos_record_names_is_never_followed(self, tmp_path):
+        lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
+        named_in_the_record = _sidecar(lib, meta, "other/redacted_540-EhWGJW62.mp4", {})
+        clip = _clip(lib, meta, "w/Ada Roe - Brink.mp4", ClipRecord(
+            "Vol1", 11, "Brink", "Ada Roe", full_video_id=_scene_id(lib, meta, named_in_the_record)))
+        nav = _built([clip, named_in_the_record], meta)
+
+        assert nav.full_vid_of(clip) is None
+
     def test_it_outranks_the_scene_the_names_would_pick(self, tmp_path):
         lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
         named_for_her = _sidecar(lib, meta, "other/Nora-Quill-2_1080-jx3sHGzf.mp4", {})
         where_her_frames_are = _sidecar(lib, meta, "other/redacted_540-EhWGJW62.mp4", {})
-        clip = _clip(lib, meta, "w/Nora Quill - Nora Quill To the Brink.mp4", ClipRecord("Vol1", 11, "Nora Quill To the Brink", "Nora Quill", full_video_id=_scene_id(lib, meta, where_her_frames_are), scene_offset=808.2))
-        nav = _built([clip, named_for_her, where_her_frames_are], meta)
+        clip = _clip(lib, meta, "w/Nora Quill - Nora Quill To the Brink.mp4", ClipRecord("Vol1", 11, "Nora Quill To the Brink", "Nora Quill"))
+        nav = _built([clip, named_for_her, where_her_frames_are], meta, cut_from={clip: where_her_frames_are})
 
         assert nav.full_vid_of(clip) == where_her_frames_are
 
     def test_clip_jump_uses_the_recorded_scene(self, tmp_path):
         lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
         scene = _sidecar(lib, meta, "other/Nora-Quill-2_1080-jx3sHGzf.mp4", {})
-        mine = _clip(lib, meta, "w/Nora Quill - Nora Quill To the Brink.mp4", ClipRecord("Vol1", 11, "Nora Quill To the Brink", "Nora Quill", full_video_id=_scene_id(lib, meta, scene), scene_offset=808.2))
-        other = _clip(lib, meta, "w/Nora Quill - Crooked Lane.mp4", ClipRecord("Vol2", 3, "Crooked Lane", "Nora Quill", full_video_id=_scene_id(lib, meta, lib / "other" / "redacted_540-EhWGJW62.mp4"), scene_offset=12.0))
-        nav = _built([mine, other, scene], meta)
+        mine = _clip(lib, meta, "w/Nora Quill - Nora Quill To the Brink.mp4", ClipRecord("Vol1", 11, "Nora Quill To the Brink", "Nora Quill"))
+        other = _clip(lib, meta, "w/Nora Quill - Crooked Lane.mp4", ClipRecord("Vol2", 3, "Crooked Lane", "Nora Quill"))
+        nav = _built([mine, other, scene], meta,
+                     cut_from={mine: scene, other: lib / "other" / "redacted_540-EhWGJW62.mp4"})
 
         assert nav.clip_of(scene) == mine
 
@@ -170,20 +182,20 @@ class TestTheSceneEvolverMatchedByFrames:
         upscale = _sidecar(lib, meta, "other/Nora-Quill-1_540-izB4YKFa_apo8_iris2.mp4", {})
         upscale.write_bytes(b"x" * 400)
         decoy = _sidecar(lib, meta, "other/Nora-Quill-2_1080-QQ7mnbEt.mp4", {})
-        clip = _clip(lib, meta, "w/Nora Quill - Nights of Nonsense 8.mp4", ClipRecord("Vol1", 9, "Nights of Nonsense 8", "Nora Quill", full_video_id=_scene_id(lib, meta, plain), scene_offset=808.2))
-        nav = _built([clip, plain, upscale, decoy], meta)
+        clip = _clip(lib, meta, "w/Nora Quill - Nights of Nonsense 8.mp4", ClipRecord("Vol1", 9, "Nights of Nonsense 8", "Nora Quill"))
+        nav = _built([clip, plain, upscale, decoy], meta, cut_from={clip: plain})
 
         assert nav.clip_of(upscale) == clip
         assert nav.full_vid_of(clip) == upscale
 
-    def test_a_version_named_on_its_own_is_reunited_only_by_evolvers_family(self, tmp_path):
+    def test_a_version_named_on_its_own_is_reunited_only_by_the_gallerys_group(self, tmp_path):
         lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
-        family = {"version": {"group": "redacted_540-pacI21CK"}}
-        original = _sidecar(lib, meta, "other/redacted_540-pacI21CK.mp4", family)
-        upscale = _sidecar(lib, meta, "other/redacted Beta Cut 4k 60fps.mp4", family)
+        original = _sidecar(lib, meta, "other/redacted_540-pacI21CK.mp4", {})
+        upscale = _sidecar(lib, meta, "other/redacted Beta Cut 4k 60fps.mp4", {})
         upscale.write_bytes(b"x" * 600)
-        clip = _clip(lib, meta, "w/redacted - Scene Three 8.mp4", ClipRecord("Vol7", 4, "Scene Three 8", "redacted", full_video_id=_scene_id(lib, meta, original), scene_offset=1109.6))
-        nav = _built([clip, original, upscale], meta)
+        clip = _clip(lib, meta, "w/redacted - Scene Three 8.mp4", ClipRecord("Vol7", 4, "Scene Three 8", "redacted"))
+        nav = _built([clip, original, upscale], meta, dict.fromkeys((original, upscale), "redacted_540-pacI21CK"),
+                     cut_from={clip: original})
 
         assert nav.full_vid_of(clip) == upscale
         assert nav.clip_of(upscale) == clip
@@ -238,9 +250,8 @@ class TestAClipCutStraightFromItsScene:
     def _pair(self, tmp_path):
         lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
         scene = _sidecar(lib, meta, "other/Beta Scene 4k.mp4", {})
-        portrait = _sidecar(lib, meta, "other/Beta Scene portrait.mp4",
-                            {"clip": {"full_video_id": _scene_id(lib, meta, scene)}})
-        return _built([scene, portrait], meta), scene, portrait
+        portrait = _sidecar(lib, meta, "other/Beta Scene portrait.mp4", {"clip": {}})
+        return _built([scene, portrait], meta, cut_from={portrait: scene}), scene, portrait
 
     def test_it_has_no_compilation_to_play(self, tmp_path):
         nav, _scene, portrait = self._pair(tmp_path)
@@ -267,57 +278,13 @@ class TestAFileThatVanishedMidScan:
         assert nav.full_vid_of(clip) == here
 
 
-class TestTitles:
-    def test_the_colon_windows_keeps_out_of_the_file_name_survives_in_the_record(self, tmp_path):
-        lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
-        clip = _clip(lib, meta, "w/Jane Doe - Alpha Study Part Two.mp4", ClipRecord("Vol2", 3, "Alpha Study: Part Two", "Jane Doe"))
-        nav = _built([clip], meta)
-
-        assert nav.title_of(clip) == "Jane Doe - Alpha Study: Part Two"
-
-    def test_the_name_evolver_recorded_is_what_the_video_is_called(self, tmp_path):
-        lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
-        scene = _sidecar(lib, meta, "other/Jane-Doe_540-hQ2vLm8t.mp4",
-                         {"title": "Jane Doe - Alpha Study 3"})
-        nav = _built([scene], meta)
-
-        assert nav.title_of(scene) == "Jane Doe - Alpha Study 3"
-
-    def test_a_video_no_clip_names_keeps_the_family_it_was_recorded_under(self, tmp_path):
-        lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
-        scene = _sidecar(lib, meta, "other/Jane-Doe_540-hQ2vLm8t_apo8_iris2.mp4",
-                         {"version": {"group": "Jane-Doe_540-hQ2vLm8t"}})
-        nav = _built([scene], meta)
-
-        assert nav.title_of(scene) == "Jane-Doe_540-hQ2vLm8t"
-
-    def test_a_video_with_nothing_recorded_at_all_keeps_its_filename(self, tmp_path):
-        lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
-        scene = _sidecar(lib, meta, "other/Jane-Doe_540-hQ2vLm8t.mp4", {})
-        nav = _built([scene], meta)
-
-        assert nav.title_of(scene) == "Jane-Doe_540-hQ2vLm8t"
-
-    def test_half_a_record_still_names_the_scene_better_than_the_filename(self, tmp_path):
-        lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
-        performer_only = _clip(lib, meta, "w/Jane Doe - 1.mp4", ClipRecord("Vol2", 1, "", "Jane Doe"))
-        source_only = _clip(lib, meta, "w/Alpha Study 4.mp4", ClipRecord("Vol2", 2, "Alpha Study 4", ""))
-        neither = _clip(lib, meta, "w/hQ2vLm8t.mp4", ClipRecord("Vol2", 3, "", ""))
-        nav = _built([performer_only, source_only, neither], meta)
-
-        assert nav.title_of(performer_only) == "Jane Doe"
-        assert nav.title_of(source_only) == "Alpha Study 4"
-        assert nav.title_of(neither) == "hQ2vLm8t"
-
-
 class TestEveryClipOfAFullVideo:
     def test_every_clip_cut_from_a_full_video_is_found_one_per_clip(self, tmp_path):
         lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
         scene = _sidecar(lib, meta, "other/Nora-Quill-2_1080-jx3sHGzf.mp4", {})
-        scene_id = _scene_id(lib, meta, scene)
-        first = _clip(lib, meta, "w/Nora Quill - Nora Quill To the Brink.mp4", ClipRecord("Vol1", 11, "Nora Quill To the Brink", "Nora Quill", full_video_id=scene_id, scene_offset=808.2))
-        second = _clip(lib, meta, "w/Nora Quill - Crooked Lane.mp4", ClipRecord("Vol2", 3, "Crooked Lane", "Nora Quill", full_video_id=scene_id, scene_offset=12.0))
-        nav = _built([first, second, scene], meta)
+        first = _clip(lib, meta, "w/Nora Quill - Nora Quill To the Brink.mp4", ClipRecord("Vol1", 11, "Nora Quill To the Brink", "Nora Quill"))
+        second = _clip(lib, meta, "w/Nora Quill - Crooked Lane.mp4", ClipRecord("Vol2", 3, "Crooked Lane", "Nora Quill"))
+        nav = _built([first, second, scene], meta, cut_from={first: scene, second: scene})
 
         assert sorted(nav.clips_of(scene)) == sorted([first, second])
         assert nav.clip_of(scene) in (first, second)

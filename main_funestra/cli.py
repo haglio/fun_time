@@ -22,7 +22,7 @@ from .clip_nav import ClipNav
 from .gallery_names import GalleryNames
 from .kino import Kino, KinoLibrary
 from .library import collapse_playlist_versions
-from .library_source import LibrarySource, build_library_source
+from .library_source import LibrarySource, NoGallery, TheGallerysAnswers, build_library_source
 from .mode_memory import ModeMemory
 
 MAIN_FUNESTRAS_CHANNELS = ("playlist", "command", "paused", "status", "notice", "console",
@@ -137,12 +137,14 @@ def library_source(
     args,
     *,
     on_progress: Callable[[str], None] | None = None,
+    gallery: TheGallerysAnswers | None = None,
 ) -> LibrarySource | None:
     if not args.kino_folders:
         return None
     return build_library_source(
         args.kino_folders,
         metadata_root=Path(args.metadata_dir) if args.metadata_dir else None,
+        gallery=gallery,
         on_progress=on_progress,
     )
 
@@ -156,10 +158,18 @@ def resolve_playlist(
     return items
 
 
+def _clip_nav(source: LibrarySource | None) -> ClipNav:
+    if source is None:
+        return ClipNav.of({})
+    gallery = source.gallery or NoGallery()
+    return ClipNav.of(source.records, version_group_of=gallery.version_group_of,
+                      full_video_of=gallery.full_video_of)
+
+
 def kino_on(args, *, source: LibrarySource | None, memory: ModeMemory) -> Callable[[object], Kino]:
     library = KinoLibrary(
         source=source,
-        clip_nav=ClipNav.of(source.records if source is not None else {}),
+        clip_nav=_clip_nav(source),
         resolve_playlist=partial(resolve_playlist, args, source=source),
         gallery_names=GalleryNames(args.gallery_names_file))
     return partial(

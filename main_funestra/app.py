@@ -121,7 +121,8 @@ def _run(args) -> int:
     memory = mode_memory(args)
     loading = LoadingScreen(screen, icon=args.icon)
     try:
-        source = library_source(args, on_progress=loading.update)
+        source = library_source(args, on_progress=loading.update,
+                                gallery=the_librarys_gallery())
         items = resolve_playlist(args, source=source)
     except LoadingCanceled:
         logger.info("Closed while loading; never started playback")

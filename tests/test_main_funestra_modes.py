@@ -34,9 +34,8 @@ class FakeVersions:
 
 
 class FakeJumps:
-    def __init__(self, compilation: str = "", *, title: str = "") -> None:
+    def __init__(self, compilation: str = "") -> None:
         self.compilation = compilation
-        self.title = title
         self.nav_map = KinoNavMap()
         self.loop = "seed" if compilation else ""
         self.family = None
@@ -52,10 +51,10 @@ class FakeJumps:
         self.compilation = ""
 
 
-def _modes(*, compilation: str = "", current: Path = FIRST, title: str = "",
+def _modes(*, compilation: str = "", current: Path = FIRST,
            versions=None, the_main_list=lambda: THE_MAIN_LIST):
     playback = FakePlayback(current)
-    jumps = FakeJumps(compilation, title=title or current.stem)
+    jumps = FakeJumps(compilation)
     modes = Modes(playback, jumps, versions or FakeVersions(), the_main_list=the_main_list)
     return modes, playback, jumps
 
@@ -63,19 +62,19 @@ def _modes(*, compilation: str = "", current: Path = FIRST, title: str = "",
 class TestTheNameAVideoGoesBy:
     def test_a_video_origenerator_made_wears_its_name_in_origenerators_gallery(self):
         playback = FakePlayback(FIRST)
-        modes = Modes(playback, FakeJumps(title="Jane Doe - scene one"), FakeVersions(),
+        modes = Modes(playback, FakeJumps(), FakeVersions(),
                       the_main_list=list,
                       gallery_name_of={FIRST: "3FA9C0D2 004"}.get)
 
         assert modes.hud.video == "3FA9C0D2 004"
 
-    def test_a_video_origenerator_never_made_keeps_its_title(self):
+    def test_a_video_the_gallery_has_not_named_goes_by_its_file_name(self):
         playback = FakePlayback(SECOND)
-        modes = Modes(playback, FakeJumps(title="Ann Bly - scene two"), FakeVersions(),
+        modes = Modes(playback, FakeJumps(), FakeVersions(),
                       the_main_list=list,
                       gallery_name_of=lambda video: {FIRST: "3FA9C0D2 004"}.get(video, ""))
 
-        assert modes.hud.video == "Ann Bly - scene two"
+        assert modes.hud.video == SECOND.stem
 
 
 class TestLeavingACompilationWithoutNamingALength:
@@ -104,11 +103,6 @@ class TestWhatTheConsoleIsToldToDraw:
         assert hud.video == "Jane Doe - scene one"
         assert (hud.position, hud.total) == (2, 2)
 
-    def test_the_name_is_the_librarys_record_of_the_video_not_its_filename(self):
-        modes, _playback, _jumps = _modes(title="Jane Doe - Alpha Study: Part Two")
-
-        assert modes.hud.video == "Jane Doe - Alpha Study: Part Two"
-
     def test_the_volume_is_named_while_inside_one(self):
         modes, _playback, _jumps = _modes(compilation="Vol6")
 
@@ -128,7 +122,8 @@ class TestTheFileNamedBesideAVideoWithVersions:
         playback = Playback([default, other], engine=FakeEngine(),
                             setup=PlaybackSetup(locked=True))
         versions = Versions(playback, {default: family, upscale: family})
-        modes = Modes(playback, FakeJumps(title=self.TITLE), versions, the_main_list=list)
+        modes = Modes(playback, FakeJumps(), versions, the_main_list=list,
+                      gallery_name_of=lambda _video: self.TITLE)
         return modes, playback, versions
 
     def test_from_the_first_version_switch_on_every_press_names_the_file(self, tmp_path):
