@@ -9,7 +9,7 @@ from funestra.hud_controls import longer_than_a_step
 from funestra.hud_kinds import HudFacts, HudKind
 from funestra.hud_place import WORN, HudPlace
 from funestra.hud_title import compilation_name
-from funestra.main_hud import OSR2_CONTROL_UNANSWERED
+from funestra.main_hud import OSR2_CONTROL_UNANSWERED, kino_shows
 from funestra.modes import LengthMode, MainMode, Osr2State
 from funestra.osr2_turns import ScriptedStatus
 from funestra.satellite_hud import HudCell, HudModel, next_up_waits_for
@@ -17,7 +17,6 @@ from funestra.satellite_hud import HudCell, HudModel, next_up_waits_for
 from .content import fill_height_name, genau_flick_noun
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import GenauStatus, MainFunestraStatus
-from .mode_plan import kino_shows
 
 
 def osr2_state(*, main_mode: MainMode, osr2_mode: Osr2Mode, funscript_driving: bool,

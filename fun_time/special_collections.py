@@ -7,6 +7,7 @@ from functools import partial
 
 from funestra.his_command import tell_a_funestra
 from funestra.hud_title import ENHANCED_LABEL, FAVORITES_LABEL
+from funestra.main_hud import kino_shows
 
 from main_funestra.genau_verbs import genau_enhanced, genau_favorites
 
@@ -17,7 +18,6 @@ from .fun_time_funestras import FunTimeFunestra
 from .funestra_handover import shows_button_lit
 from .hosted_contract import written_for_the_hosted_app
 from .main_list_commands import rebuild_the_main_list
-from .mode_plan import kino_shows
 from .shared_state import BridgeState
 
 logger = logging.getLogger(__name__)

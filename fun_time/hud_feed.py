@@ -4,7 +4,7 @@ from app_support import broker_state
 from app_support.broker_state import BrokerState
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
 from app_support.state_files import BROKER_STATE
-from funestra.main_hud import main_hud_text
+from funestra.main_hud import kino_shows, main_hud_text
 from funestra.modes import MainMode, Osr2State
 from funestra.satellite_hud import HudModel, hud_text
 
@@ -21,7 +21,6 @@ from .main_list_commands import (
     main_video_shapes,
     the_main_huds_reset_has_nothing_to_do,
 )
-from .mode_plan import kino_shows
 from .nav_map_thumbnails import NavMapLibrary, NavMapThumbnails
 from .osr2_section import (
     DASHBOARD_OSR2_PART,

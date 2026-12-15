@@ -19,6 +19,7 @@ from funestra.inclusion_pair import (
     length_mode,
     lengths_included,
 )
+from funestra.main_hud import kino_shows
 from funestra.modes import LengthMode
 from funestra.playback_rate import NORMAL_RATE
 
@@ -31,7 +32,6 @@ from .funestra_status import MainFunestraStatus, read_main_funestra_status
 from .main_funestra_commands import MAIN_FUNESTRA_CMD_MAP, MAIN_LOCK_COMMANDS
 from .main_list import MainListSettings, new_shuffle_seed
 from .main_list_builds import MainListBuild
-from .mode_plan import kino_shows
 from .modes import VideoShapes
 from .shared_state import BridgeState
 from .vr_videos import shapes_verb

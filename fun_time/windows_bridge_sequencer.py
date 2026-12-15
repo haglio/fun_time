@@ -9,6 +9,7 @@ from functools import partial
 from pathlib import Path
 
 from app_support.startup_steps import timed_step
+from funestra.main_hud import kino_shows
 from funestra.modes import MainMode
 
 from . import preview_marker
@@ -25,7 +26,7 @@ from .funestra_status import (
 from .hosted_origenerator import HostedApp, bring_up_the_hosted_app
 from .loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
 from .manifest import LaunchManifest
-from .mode_plan import STARTUP_MAIN_MODE, kino_shows
+from .mode_plan import STARTUP_MAIN_MODE
 from .origenerator_loading import the_loading_feed
 from .overlay_progress import NullProgress, ProgressReporter, StartupCancelled, StartupStopped
 from .runtime_flow import write_flag_file

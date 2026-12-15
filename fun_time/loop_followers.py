@@ -9,6 +9,7 @@ from typing import Protocol
 
 from app_support.file_channel import CommandInbox, consume_command_file
 from app_support.written_file import ReadWhenChanged
+from funestra.main_hud import kino_shows
 
 from .bridge_records import BridgeConfig
 from .command_answering import CommandAnswering
@@ -21,7 +22,6 @@ from .funestra_settings import with_what_the_funestras_report
 from .hud_feed import HudFeed
 from .latest_arrivals import LatestArrivals
 from .lock import a_lock_holds
-from .mode_plan import kino_shows
 from .mode_switches import core_takes_its_place, genau_comes_up_once_the_flick_is_whole
 from .origenerator_opening import OrigeneratorOpening
 from .satellite_speeds import SatelliteSpeeds

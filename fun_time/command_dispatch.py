@@ -4,6 +4,8 @@ import logging
 from collections.abc import Iterable
 from dataclasses import replace
 
+from funestra.main_hud import kino_shows
+
 from . import (
     audio_commands,
     crown,
@@ -45,7 +47,6 @@ from .hosted_words import (
     with_the_target_it_names,
 )
 from .main_list_commands import main_funestra_at_defaults
-from .mode_plan import kino_shows
 from .shared_state import BridgeState
 
 logger = logging.getLogger(__name__)

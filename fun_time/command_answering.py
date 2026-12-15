@@ -15,7 +15,7 @@ from app_support.file_channel import read_flag
 from app_support.osr2_device import Osr2Mode
 from funestra import broker
 from funestra.file_channel import append_command
-from funestra.main_hud import BROKER_PRESS
+from funestra.main_hud import BROKER_PRESS, kino_shows
 from funestra.omnipause import ignored
 from funestra.watch_stats import watch_stats_path
 from shared_ui.message_shape import answering_his_command
@@ -42,7 +42,6 @@ from .hosted_words import aimed_at_the_tracked_target, with_the_target_it_names
 from .lock import core_goes_ahead_to
 from .lock_follower import LockFollower, what_the_main_funestra_holds
 from .loopback_inbox import PRESS_PORT_FILENAME, post_to_inbox
-from .mode_plan import kino_shows
 from .origenerator_opening import OrigeneratorOpening
 from .runtime_flow import write_flag_file
 from .session_end import mark_session_end
