@@ -13,7 +13,7 @@ from funestra.genau_controls import FLICK_SECONDS
 from funestra.main_hud import OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.playback_rate import NORMAL_RATE
 from funestra.playlist import read_playlist, write_playlist
-from funestra.robot_hand_settings import RobotHandSettings, lines_putting_back
+from funestra.robot_hand_settings import lines_putting_back
 
 from main_funestra.snippet_verbs import SET_SNIPPET
 
@@ -87,9 +87,7 @@ def _resend_a_lock_left_other_than_it_opens(
 
 
 def resume_genau(genau_cmd_file: Path, carried: BridgeState) -> None:
-    verbs = lines_putting_back(RobotHandSettings(
-        speed=carried.genau_speed, amplitude=carried.genau_amplitude, center=carried.genau_center,
-        waveform=carried.genau_shape, learned=carried.genau_learned, off=carried.genau_robot_hand_off))
+    verbs = lines_putting_back(carried.robot_hand)
     if carried.genau_flick_seconds != FlickAdvanceState().interval:
         verbs.append(f"{FLICK_SECONDS} {carried.genau_flick_seconds}")
     if not carried.genau_locked:

@@ -21,6 +21,7 @@ from funestra.main_hud import (
 from funestra.main_hud_painter import MainHud, hud_xy
 from funestra.modes import MainMode, Osr2State
 from funestra.osr2_part_painter import Osr2PartPainter
+from funestra.osr2_turns import ScriptedStatus
 from funestra.osr2_visualizer import DriveHud
 from funestra.robot_hand import WaveformShape
 
@@ -117,7 +118,7 @@ class TestTheWordTheSessionPublishesAndThePainterTogether:
         part = osr2_part(FunTimeFunestra.MAIN, Osr2PartFacts(
             main_mode=main_mode, control=OSR2_DRIVING, paused=False,
             osr2=osr2_state(main_mode=main_mode, osr2_mode=Osr2Mode.CONTROLLED,
-                            funscript_driving=funscript_driving),
+                            scripted=ScriptedStatus(funscript_driving=funscript_driving)),
             learned=False, shape="sine", broker=True, max_intensity=max_intensity,
         ))
         published = tmp_path / "dashboard_osr2.json"

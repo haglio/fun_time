@@ -19,19 +19,16 @@ from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import GenauStatus, MainFunestraStatus
 
 
-def osr2_state(*, main_mode: MainMode, osr2_mode: Osr2Mode, funscript_driving: bool,
+def osr2_state(*, main_mode: MainMode, osr2_mode: Osr2Mode, scripted: ScriptedStatus,
                trouble: Osr2Trouble | None = None) -> Osr2State:
-    status_is_of_a_video_now_on_screen = kino_shows(main_mode)
-    return Osr2State.of(osr2_mode,
-                        funscript_driving=funscript_driving and status_is_of_a_video_now_on_screen,
-                        trouble=trouble)
+    return Osr2State.of(osr2_mode, trouble=trouble,
+                        funscript_driving=scripted.drives(kino_shows=kino_shows(main_mode)))
 
 
 def holders_osr2(holder: FunTimeFunestra, *, main_mode: MainMode, scripted: ScriptedStatus,
                  osr2_mode: Osr2Mode, trouble: Osr2Trouble | None = None) -> Osr2State:
     if holder is FunTimeFunestra.MAIN:
-        return osr2_state(main_mode=main_mode, osr2_mode=osr2_mode,
-                          funscript_driving=scripted.funscript_driving, trouble=trouble)
+        return osr2_state(main_mode=main_mode, osr2_mode=osr2_mode, scripted=scripted, trouble=trouble)
     return Osr2State.of(osr2_mode, funscript_driving=scripted.funscript_driving, trouble=trouble)
 
 
@@ -113,8 +110,7 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
         active=inputs.active,
         is_favorite=inputs.is_favorite,
         osr2=osr2_state(main_mode=inputs.main_mode, osr2_mode=inputs.osr2_mode,
-                        funscript_driving=main_funestra.funscript_driving,
-                        trouble=inputs.osr2_trouble),
+                        scripted=main_funestra, trouble=inputs.osr2_trouble),
         osr2_control=inputs.osr2_control,
         paused=inputs.paused,
         **(_kinos_nav_map(main_funestra, inputs.thumbnail_of) if video

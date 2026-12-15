@@ -8,6 +8,7 @@ from funestra.hud_button import Button
 from funestra.hud_kinds import HudKind, title_filters
 from funestra.main_hud import OSR2_PARKED
 from funestra.modes import LengthMode, MainMode, Osr2State
+from funestra.osr2_turns import ScriptedStatus
 from funestra.satellite_hud import HudCell, HudModel, hud_text, parse_hud
 from funestra.satellite_hud_paint import HudRenderer
 
@@ -40,30 +41,30 @@ class TestOsr2State:
         for osr2_mode, expected in ((Osr2Mode.OFF, Osr2State.OFF),
                                     (Osr2Mode.AUTO, Osr2State.AUTO)):
             assert osr2_state(main_mode=MainMode.KINO, osr2_mode=osr2_mode,
-                              funscript_driving=True) == expected
+                              scripted=ScriptedStatus(funscript_driving=True)) == expected
 
     def test_a_funscript_that_is_actually_driving_says_so(self):
         assert osr2_state(main_mode=MainMode.KINO, osr2_mode=Osr2Mode.CONTROLLED,
-                          funscript_driving=True) == Osr2State.FUNSCRIPT
+                          scripted=ScriptedStatus(funscript_driving=True)) == Osr2State.FUNSCRIPT
 
     def test_a_scripted_videos_quiet_stretch_reads_as_the_robot_hand_not_funscript(self):
         assert osr2_state(main_mode=MainMode.KINO, osr2_mode=Osr2Mode.CONTROLLED,
-                          funscript_driving=False) == Osr2State.ROBOT_HAND
+                          scripted=ScriptedStatus(funscript_driving=False)) == Osr2State.ROBOT_HAND
 
     def test_without_a_driver_the_robot_hand_has_the_device_in_either_mode(self):
         for mode in MainMode:
             assert osr2_state(main_mode=mode, osr2_mode=Osr2Mode.CONTROLLED,
-                              funscript_driving=False) == Osr2State.ROBOT_HAND
+                              scripted=ScriptedStatus(funscript_driving=False)) == Osr2State.ROBOT_HAND
 
     def test_an_osr2_that_cannot_be_heard_is_named_for_why(self):
         for trouble, expected in ((Osr2Trouble.NOT_FOUND, Osr2State.UNPLUGGED),
                                   (Osr2Trouble.NOT_ANSWERING, Osr2State.NO_ANSWER)):
             assert osr2_state(main_mode=MainMode.KINO, osr2_mode=Osr2Mode.OFF,
-                              funscript_driving=True, trouble=trouble) == expected
+                              scripted=ScriptedStatus(funscript_driving=True), trouble=trouble) == expected
 
     def test_a_parked_main_funestras_stale_status_cannot_claim_the_device(self):
         assert osr2_state(main_mode=MainMode.GENAU, osr2_mode=Osr2Mode.CONTROLLED,
-                          funscript_driving=True) == Osr2State.ROBOT_HAND
+                          scripted=ScriptedStatus(funscript_driving=True)) == Osr2State.ROBOT_HAND
 
 
 class TestPayload:

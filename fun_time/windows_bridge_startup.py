@@ -18,7 +18,7 @@ from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
 from funestra import broker
 from funestra.file_channel import append_command
-from funestra.his_command import tell_the_max_intensity
+from funestra.his_command import tell_funscripts_on, tell_the_max_intensity
 from funestra.inclusion_pair import BOTH, Included
 from funestra.program.launch import Asked, launch_command
 from funestra.program.placement import WindowPlacement
@@ -38,7 +38,6 @@ from .ending_with_fun_time import tie_to_fun_time
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_settings import reports_published_in
 from .funestra_status import read_main_funestra_status
-from .funscripts_switch import publish_funscripts_on
 from .gallery import the_librarys_origenerator
 from .hosted_contract import the_args_it_declares
 from .kinos_library import kinos_library_args
@@ -213,7 +212,7 @@ def seed_startup_states(manifest: LaunchManifest, carried: BridgeState) -> None:
         muted=carried.muted,
     )
     if not carried.funscripts_on:
-        publish_funscripts_on(
+        tell_funscripts_on(
             (main_funestra_cmd_file,
              *(manifest.satellite(funestra).cmd_file for funestra in FunTimeFunestra.SATELLITES)),
             on=False)

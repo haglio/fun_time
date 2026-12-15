@@ -4,7 +4,7 @@ import logging
 from dataclasses import replace
 from functools import partial
 
-from app_support import broker_state, osr2_hold
+from app_support import broker_state
 from funestra.funestra_verbs import (
     JUMP_TO_FUNSCRIPT,
     NEXT_FUNSCRIPTED,
@@ -14,7 +14,7 @@ from funestra.funestra_verbs import (
     rate_at_percent,
 )
 from funestra.his_command import tell_a_funestra
-from funestra.main_hud import HOLD_VERB, OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, kino_shows
+from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, hold_verb, kino_shows
 from funestra.modes import Osr2State
 from funestra.said_to_the_osr2 import WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING
 
@@ -117,15 +117,8 @@ def _osr2_speed_at(command: Command, state: BridgeState, config: BridgeConfig,
 def robot_hand_hold(control: str, state: BridgeState, config: BridgeConfig,
                 _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     if config.broker_cmd_file is not None:
-        write_broker_command(config.broker_cmd_file, HOLD_VERB[control])
+        write_broker_command(config.broker_cmd_file, hold_verb(control))
     return replace(state, osr2_control=control), []
-
-
-def _robot_hand_release(state: BridgeState, config: BridgeConfig,
-                   _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    if config.broker_cmd_file is not None:
-        write_broker_command(config.broker_cmd_file, osr2_hold.RESUME)
-    return replace(state, osr2_control=OSR2_DRIVING), []
 
 
 def _take_the_osr2(funestra: FunTimeFunestra, state: BridgeState, _config: BridgeConfig,
@@ -146,7 +139,7 @@ HANDLERS: dict[str, Handler] = {
     **{f"main_funestra_{act}": partial(_speed, verb, False)
        for act, verb in PLAYBACK_RATE_STEPS.items()},
     OSR2_CONTROL_BUTTONS[OSR2_PARKED]: partial(robot_hand_hold, OSR2_PARKED),
-    OSR2_CONTROL_BUTTONS[OSR2_DRIVING]: _robot_hand_release,
+    OSR2_CONTROL_BUTTONS[OSR2_DRIVING]: partial(robot_hand_hold, OSR2_DRIVING),
     **{cmd: partial(_take_the_osr2, funestra) for cmd, funestra in TAKE_OSR2_COMMANDS.items()},
     **{f"{OSR2_SPEED}_{way}": partial(_osr2_speed_step, way)
        for way in ("up", "down")},
