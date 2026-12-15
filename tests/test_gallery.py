@@ -256,3 +256,27 @@ def test_the_librarys_gallery_knows_the_origenerator_it_was_read_from(tmp_path, 
     monkeypatch.setattr("fun_time.gallery.the_librarys_origenerator", lambda: checkout)
 
     assert the_librarys_gallery().checkout == checkout
+
+
+def test_a_video_is_in_the_group_of_versions_its_row_names(tmp_path):
+    gallery = Gallery.read(made_up_gallery(
+        tmp_path, a_row("gen-1", "alpha_00007_.mp4", params={"version_group": "video one"}),
+        a_row("gen-2", "beta_00007_.mp4")))
+
+    assert (gallery.version_group_of(_kino_copy(tmp_path, "alpha_00007__topaz.mp4")),
+            gallery.version_group_of(_kino_copy(tmp_path, "beta_00007__topaz.mp4")),
+            gallery.version_group_of(_kino_copy(tmp_path, "gamma_00001__topaz.mp4"))) == (
+        "video one", None, None)
+
+
+def test_a_cut_steps_to_the_file_of_the_full_video_its_row_was_cut_from(tmp_path):
+    full = tmp_path / "videos" / "full" / "video one.mp4"
+    cut = tmp_path / "videos" / "cuts" / "video one cut.mp4"
+    gallery = Gallery.read(made_up_gallery(
+        tmp_path,
+        {"prompt_id": "full", "source": "non_ai", "params_json": "{}",
+         "output_files": json.dumps([{"filename": full.name, "library_path": str(full)}])},
+        {"prompt_id": "cut", "source": "non_ai", "params_json": "{}", "trimmed_from": "full",
+         "output_files": json.dumps([{"filename": cut.name, "library_path": str(cut)}])}))
+
+    assert (gallery.full_video_of(cut), gallery.full_video_of(full)) == (full, None)

@@ -14,14 +14,22 @@ from app_support import (
     siblings,
 )
 from app_support.bell import ListeningBell
-from app_support.gallery_records import FLIPPED, GENAU_SECTION, RECORD_COLUMNS, GalleryReading
+from app_support.gallery_records import (
+    FLIPPED,
+    GENAU_SECTION,
+    RECORD_COLUMNS,
+    GalleryReading,
+    params_of,
+)
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
 logger = logging.getLogger(__name__)
 
 CONTRACT_FILE = "origenerator_gallery_contract.json"
+VERSION_GROUP = "version_group"
+CUT_FROM = "trimmed_from"
 _COLUMNS = ("prompt_id", "output_files")
-_OPTIONAL = tuple(column for column in RECORD_COLUMNS if column not in _COLUMNS)
+_OPTIONAL = (*(column for column in RECORD_COLUMNS if column not in _COLUMNS), CUT_FROM)
 
 
 def the_librarys_origenerator() -> Path:
@@ -82,6 +90,7 @@ def the_gallery_in(checkout: Path | None) -> Gallery:
 class Gallery:
     def __init__(self, rows: list[dict], *, checkout: Path | None = None) -> None:
         self._reading = GalleryReading(rows)
+        self._by_id = {row["prompt_id"]: row for row in rows}
         self.checkout = checkout
 
     @classmethod
@@ -101,6 +110,15 @@ class Gallery:
 
     def is_favorite(self, video: str | Path) -> bool:
         return bool(self._row(video).get(gallery_rows.FAVORITE))
+
+    def version_group_of(self, video: str | Path) -> str | None:
+        return params_of(self._row(video)).get(VERSION_GROUP) or None
+
+    def full_video_of(self, video: str | Path) -> Path | None:
+        full = self._by_id.get(self._row(video).get(CUT_FROM) or "")
+        kept_at = next((entry["library_path"] for entry in gallery_rows.file_entries(full or {})
+                        if entry.get("library_path")), None)
+        return Path(kept_at) if kept_at else None
 
     def record_of(self, video: str | Path) -> dict:
         row = self._reading.row_of(video)

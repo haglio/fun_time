@@ -1,18 +1,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
-from app_support import video_ids
-from app_support.video_names import (
-    full_video_id_of,
-    stable_title,
-    title_while_playing,
-    version_group_of,
-)
+from app_support.video_names import stable_title
 
 _TOKEN = re.compile(r"[a-z0-9]+")
 
@@ -49,35 +43,32 @@ def _matches(meta: dict, text: set[str]) -> bool:
 class ClipNav:
     _clips: dict[Path, dict]
     _non_clips: tuple[Path, ...]
-    _evolver_families: dict[Path, str]
-    _titles: dict[Path, str]
-    _by_id: dict[str, Path]
+    _families_in_the_gallery: dict[Path, str]
+    _cut_from: dict[Path, Path]
 
     @classmethod
-    def of(cls, records: Mapping[Path, dict]) -> ClipNav:
+    def of(cls, records: Mapping[Path, dict], *,
+           version_group_of: Callable[[Path], str | None] = lambda _video: None,
+           full_video_of: Callable[[Path], Path | None] = lambda _video: None) -> ClipNav:
         clips: dict[Path, dict] = {}
         non_clips: list[Path] = []
-        evolver_families: dict[Path, str] = {}
-        titles: dict[Path, str] = {}
-        by_id: dict[str, Path] = {}
+        families_in_the_gallery: dict[Path, str] = {}
+        cut_from: dict[Path, Path] = {}
         for video, payload in records.items():
-            given = video_ids.recorded_id(payload)
-            if given is not None:
-                by_id[given] = video
-            titles[video] = title_while_playing(payload, video)
             meta = payload.get("clip")
             if isinstance(meta, dict):
                 clips[video] = meta
+                if (full := full_video_of(video)) is not None:
+                    cut_from[video] = full
             else:
                 non_clips.append(video)
-                evolver_families[video] = version_group_of(payload)
-        return cls(clips, tuple(non_clips), evolver_families, titles, by_id)
+                families_in_the_gallery[video] = version_group_of(video) or ""
+        for full in cut_from.values():
+            families_in_the_gallery.setdefault(full, version_group_of(full) or "")
+        return cls(clips, tuple(non_clips), families_in_the_gallery, cut_from)
 
     def _family(self, scene: Path) -> str:
-        return self._evolver_families.get(scene) or stable_title(scene.stem)
-
-    def title_of(self, video: Path) -> str:
-        return self._titles.get(video) or video.stem
+        return self._families_in_the_gallery.get(scene) or stable_title(scene.stem)
 
     def compilation_of(self, video: Path) -> str:
         meta = self._clips.get(video)
@@ -100,26 +91,26 @@ class ClipNav:
         return by_compilation
 
     @cached_property
-    def _clips_by_the_family_evolver_matched(self) -> dict[str | None, list[Path]]:
+    def _clips_by_the_family_cut_from(self) -> dict[str | None, list[Path]]:
         by_family: dict[str | None, list[Path]] = {}
-        for clip, meta in self._clips.items():
-            by_family.setdefault(self._family_evolver_matched_frames_to(meta), []).append(clip)
+        for clip in self._clips:
+            by_family.setdefault(self._family_cut_from(clip), []).append(clip)
         return by_family
 
     def full_vid_of(self, video: Path) -> Path | None:
         meta = self._clips.get(video)
         if meta is None:
             return None
-        family = self._family_evolver_matched_frames_to(meta)
+        family = self._family_cut_from(video)
         matched_by_frames = _the_one_the_playlist_would_show(
             [s for s in self._non_clips if self._family(s) == family])
         if matched_by_frames is not None:
             return matched_by_frames
         return _resolve(meta, [c for c in self._non_clips if c != video])
 
-    def _family_evolver_matched_frames_to(self, meta: dict) -> str | None:
-        scene = self._by_id.get(full_video_id_of({"clip": meta}) or "")
-        return self._family(scene) if scene is not None else None
+    def _family_cut_from(self, clip: Path) -> str | None:
+        full = self._cut_from.get(clip)
+        return self._family(full) if full is not None else None
 
     def clip_of(self, video: Path) -> Path | None:
         return _largest(self.clips_of(video))
@@ -127,7 +118,7 @@ class ClipNav:
     def clips_of(self, video: Path) -> list[Path]:
         if video in self._clips:
             return []
-        matched_by_frames = self._clips_by_the_family_evolver_matched.get(self._family(video), [])
+        matched_by_frames = self._clips_by_the_family_cut_from.get(self._family(video), [])
         if matched_by_frames:
             return _one_per_title(matched_by_frames)
         text = _tokens(video.stem)

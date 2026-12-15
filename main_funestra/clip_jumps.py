@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import NamedTuple
 
 from funestra.modes import MessageLevel
 from funestra.playback import funscripts_of
@@ -16,11 +15,6 @@ ROW_LOOP = "seed"
 COLUMN_LOOP = "action"
 
 
-class _Answers(NamedTuple):
-    title: str = ""
-    nav_map: KinoNavMap = KinoNavMap()
-
-
 class ClipJumps:
     def __init__(self, nav, playback, funscripts: dict[Path, Path | None], messages) -> None:
         self._nav = nav
@@ -29,8 +23,8 @@ class ClipJumps:
         self._messages = messages
         self._compilation = ""
         self._family: Path | None = None
-        self._video_the_answers_are_for: Path | None = None
-        self._answers = _Answers()
+        self._video_the_map_is_for: Path | None = None
+        self._map = KinoNavMap()
 
     @property
     def compilation(self) -> str:
@@ -47,25 +41,12 @@ class ClipJumps:
         return COLUMN_LOOP if self._family is not None else ""
 
     @property
-    def title(self) -> str:
-        return self._answers_for_the_video_on_screen().title
-
-    @property
     def nav_map(self) -> KinoNavMap:
-        return self._answers_for_the_video_on_screen().nav_map
-
-    def _answers_for_the_video_on_screen(self) -> _Answers:
         current = self._playback.current_video
-        if current != self._video_the_answers_are_for:
-            self._video_the_answers_are_for = current
-            self._answers = self._walk_the_library_for(current)
-        return self._answers
-
-    def _walk_the_library_for(self, video: Path) -> _Answers:
-        return _Answers(
-            self._nav.title_of(video),
-            kino_nav_map(self._nav, video, full=self._nav.full_vid_of(video)),
-        )
+        if current != self._video_the_map_is_for:
+            self._video_the_map_is_for = current
+            self._map = kino_nav_map(self._nav, current, full=self._nav.full_vid_of(current))
+        return self._map
 
     def _item(self, video: Path) -> PlaylistItem:
         return PlaylistItem(video, self._funscripts.get(video))

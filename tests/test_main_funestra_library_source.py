@@ -10,7 +10,12 @@ from funestra.drive_testing import DiskLooks
 import main_funestra.library_source
 from main_funestra.clip_nav import ClipNav
 from main_funestra.library import LibraryEntry
-from main_funestra.library_source import PHASE_DISCOVER, LibrarySource, build_library_source
+from main_funestra.library_source import (
+    PHASE_DISCOVER,
+    LibrarySource,
+    NoGallery,
+    build_library_source,
+)
 from main_funestra.loading import LoadingCanceled, stop_if_asked
 
 
@@ -33,7 +38,7 @@ class TestBuildLibrarySource:
 
 
 class TestTheVersionIndexIsBuiltOnce:
-    def test_startups_two_readers_share_one_read_of_each_videos_sidecar(self, tmp_path, monkeypatch):
+    def test_the_version_index_reads_no_videos_record_and_is_built_once(self, tmp_path, monkeypatch):
         lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
         entries = []
         for name in ("one", "two", "three"):
@@ -51,11 +56,11 @@ class TestTheVersionIndexIsBuiltOnce:
         the_playlists_collapse = source.version_index
         the_sessions_index = source.version_index
 
-        assert len(reads) == 3, "one walk, not one per reader"
+        assert reads == [], "which videos are versions of one scene is the gallery's, never a record's"
         assert the_sessions_index is the_playlists_collapse
 
 
-    def test_the_clip_jumps_read_no_sidecar_the_version_index_has_read(self, tmp_path, monkeypatch):
+    def test_the_clip_jumps_read_no_record_the_library_has_read(self, tmp_path, monkeypatch):
         lib, meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
         lib.mkdir(parents=True)
         entries = [LibraryEntry(video=_make_video(lib / f"video {number}.mp4"), funscript=None, size=1)
@@ -70,7 +75,7 @@ class TestTheVersionIndexIsBuiltOnce:
         index = source.version_index
         nav = ClipNav.of(source.records)
 
-        assert (len(index), nav.title_of(entries[3].video), looks.made["open"]) == (5, "video 3", 5)
+        assert (len(index), nav.clips_of(entries[3].video), looks.made["open"]) == (5, [], 5)
 
 
 class TestBuildProgress:
@@ -96,23 +101,22 @@ class TestBuildProgress:
         assert walked == []
 
 
-def test_version_index_groups_by_metadata_sidecar_when_metadata_root_set(tmp_path):
+class _GalleryGrouping(NoGallery):
+    def __init__(self, groups: dict[Path, str]) -> None:
+        self._groups = groups
+
+    def version_group_of(self, video: Path) -> str | None:
+        return self._groups.get(video)
+
+
+def test_version_index_groups_the_videos_the_gallery_calls_versions_of_one_scene(tmp_path):
     lib = tmp_path / "videos" / "videos"
-    meta = tmp_path / "videos" / "metadata"
-    original = lib / "example" / "2_orig" / "Scene-One-abc.mkv"
-    upscale = lib / "example" / "3_done" / "wholly-different-name_apo8_iris2.mp4"
-    for video, _size in ((original, 100), (upscale, 900)):
-        video.parent.mkdir(parents=True, exist_ok=True)
-        video.write_bytes(b"x")
-        satellite = (meta / video.relative_to(lib)).with_suffix(".json")
-        satellite.parent.mkdir(parents=True, exist_ok=True)
-        satellite.write_text(
-            json.dumps({"version": {"group": "example/Scene-One-abc", "processed": video is upscale}}),
-            encoding="utf-8",
-        )
+    original = lib / "example" / "Scene-One-abc.mkv"
+    upscale = lib / "example" / "wholly-different-name_apo8_iris2.mp4"
     ea = LibraryEntry(video=original, funscript=None, size=100)
     eb = LibraryEntry(video=upscale, funscript=None, size=900)
-    source = LibrarySource(entries=[ea, eb], metadata_root=meta)
+    source = LibrarySource(entries=[ea, eb],
+                           gallery=_GalleryGrouping(dict.fromkeys((original, upscale), "Scene-One-abc")))
 
     index = source.version_index
 
@@ -120,7 +124,7 @@ def test_version_index_groups_by_metadata_sidecar_when_metadata_root_set(tmp_pat
     assert index[original][0][0] == upscale
 
 
-def test_version_index_falls_back_to_names_without_a_metadata_root(tmp_path):
+def test_version_index_falls_back_to_names_without_a_gallery(tmp_path):
     a = LibraryEntry(video=Path("Richard.mp4"), funscript=None, size=50)
     b = LibraryEntry(video=Path("Richard_topaz.mp4"), funscript=None, size=800)
     source = LibrarySource(entries=[a, b])

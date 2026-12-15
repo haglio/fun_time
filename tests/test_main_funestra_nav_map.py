@@ -3,8 +3,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app_support import video_ids
-
 from fun_time.funestra_status import kinos_nav_map_from
 from fun_time.media_metadata import recorded_for
 from main_funestra.clip_nav import ClipNav
@@ -26,18 +24,16 @@ class _Library:
     def __init__(self, tmp_path: Path) -> None:
         self.lib, self.meta = tmp_path / "videos" / "videos", tmp_path / "videos" / "metadata"
         self.full = _video(self.lib, self.meta, "other/Nora-Quill-2_1080-jx3sHGzf.mp4", {})
-        full_id = video_ids.id_of((self.meta / self.full.relative_to(self.lib)).with_suffix(".json"))
         self.opening = self._clip("w/Jane Doe - Scene One.mp4", ClipRecord("Vol1", 1, "Scene One", "Jane Doe"))
         self.hers = self._clip("w/Nora Quill - Nora Quill To the Brink.mp4",
-                               ClipRecord("Vol1", 4, "Nora Quill To the Brink", "Nora Quill",
-                                          full_video_id=full_id, scene_offset=808.2))
+                               ClipRecord("Vol1", 4, "Nora Quill To the Brink", "Nora Quill"))
         self.closing = self._clip("w/Ada Roe - Scene Five.mp4", ClipRecord("Vol1", 9, "Scene Five", "Ada Roe"))
         self.elsewhere = self._clip("w/Nora Quill - Crooked Lane.mp4",
-                                    ClipRecord("Vol2", 3, "Crooked Lane", "Nora Quill",
-                                               full_video_id=full_id, scene_offset=12.0))
+                                    ClipRecord("Vol2", 3, "Crooked Lane", "Nora Quill"))
         self.lonely = _video(self.lib, self.meta, "other/Example Studio - Lonely Scene.mp4", {})
         videos = [self.full, self.opening, self.hers, self.closing, self.elsewhere, self.lonely]
-        self.nav = ClipNav.of({video: recorded_for(video, self.meta) for video in videos})
+        self.nav = ClipNav.of({video: recorded_for(video, self.meta) for video in videos},
+                              full_video_of={self.hers: self.full, self.elsewhere: self.full}.get)
 
     def _clip(self, rel: str, record: ClipRecord) -> Path:
         return _video(self.lib, self.meta, rel, {"clip": record.recorded()})
