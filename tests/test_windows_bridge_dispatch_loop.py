@@ -40,7 +40,6 @@ from fun_time.bridge_records import BridgeConfig, Op, WindowOp
 from fun_time.calls_in_turn import AtOnce, CallsInTurn
 from fun_time.command_value import parse_command
 from fun_time.config import VoiceControlConfig
-from fun_time.content import load_web_providers
 from fun_time.crown import Crown
 from fun_time.dashboard_actions import (
     HEADSET_OFF,
@@ -2426,7 +2425,7 @@ class TestAMainFunestraLockInKinoOpensWhereMoreOfItIsMade:
 
     def test_a_video_a_website_made_is_shown_in_core_like_any_other(self, tmp_path):
         runner = self._kino_beside_origenerator(tmp_path)
-        made_by_a_website = rf"C:\videos\{load_web_providers()[0].marker}\abc_123.mp4"
+        made_by_a_website = r"C:\videos\alpha\abc_123.mp4"
         _the_main_funestra_publishes(tmp_path, locked=False, video=made_by_a_website)
 
         runner.answering.dispatch(parse_command("main_lock"))

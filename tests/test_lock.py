@@ -6,7 +6,6 @@ from unittest.mock import call, patch
 from app_support import library_layout
 from funestra.watch_stats import load_watch_stats, watch_stats_path
 
-from fun_time.content import WebProvider, load_web_providers
 from fun_time.lock import a_hosted_lock_holds, a_lock_holds, go_to_line
 from fun_time.shared_state import BridgeState
 from tests.made_up_gallery import FavoritesInTheGallery
@@ -21,17 +20,14 @@ def test_a_lock_with_nothing_on_screen_holds_nothing(tmp_path):
     assert not watch_stats_path(config.state_dir).exists()
 
 
-def test_a_lock_makes_the_item_a_favorite_in_the_gallery_with_the_page_its_website_made_it_on(
-        tmp_path, monkeypatch):
+def test_a_lock_makes_the_item_a_favorite_in_the_gallery_and_writes_no_record(tmp_path, monkeypatch):
     config = make_config(tmp_path, regen_metadata_root=tmp_path / "metadata")
     video = str(tmp_path / "videos" / "alpha" / "abc_123.mp4")
     favorites = FavoritesInTheGallery(monkeypatch, config)
-    providers = (WebProvider(marker="alpha", gallery_url="https://example.com/alpha/{id}"),)
 
-    with patch("fun_time.lock.load_web_providers", return_value=providers):
-        a_lock_holds(video, BridgeState(), config)
+    a_lock_holds(video, BridgeState(), config)
 
-    assert favorites.pages == {video: "https://example.com/alpha/abc"}
+    assert favorites.kept == {video}
     assert not config.regen_metadata_root.exists()
 
 
@@ -92,7 +88,7 @@ def test_a_hosted_lock_on_an_ai_video_leaves_its_favorite_to_origenerator_and_co
 
 def test_a_hosted_lock_on_a_sites_video_outside_the_library_shows_it_in_core(tmp_path):
     config = _hosting(tmp_path)
-    video = rf"C:\videos\{load_web_providers()[0].marker}\abc_123.mp4"
+    video = r"C:\videos\alpha\abc_123.mp4"
 
     _state, ops = a_hosted_lock_holds(video, BridgeState(origenerator_core_ready=True), config)
 
@@ -111,7 +107,7 @@ def test_a_hosted_lock_asks_nothing_of_an_origenerator_still_starting(tmp_path):
 
 def test_a_lock_on_a_sites_video_shows_it_in_core_and_opens_no_page(tmp_path):
     config = make_config(tmp_path)
-    video = rf"C:\videos\{load_web_providers()[0].marker}\abc_123.mp4"
+    video = r"C:\videos\alpha\abc_123.mp4"
 
     with patch("fun_time.lock.favorite_in_the_gallery"):
         _state, ops = a_lock_holds(video, BridgeState(origenerator_core_ready=True), config)
@@ -132,6 +128,6 @@ def test_a_lock_on_an_ai_video_makes_it_a_favorite_in_the_gallery_and_writes_it_
     with patch("fun_time.lock.favorite_in_the_gallery") as favorite:
         a_lock_holds(video, BridgeState(), config)
 
-    assert favorite.call_args_list == [call(video, tmp_path / "made up origenerator", page="")]
+    assert favorite.call_args_list == [call(video, tmp_path / "made up origenerator")]
     assert not config.regen_metadata_root.exists()
     assert [counts["locks"] for counts in load_watch_stats(watch_stats_path(config.state_dir)).values()] == [1]

@@ -14,7 +14,6 @@ from fun_time.content import (
     Noun,
     genau_flick_noun,
     load_content,
-    load_web_providers,
 )
 
 
@@ -42,13 +41,6 @@ class TestLoadContent:
         result = load_content(local, EXAMPLE_CONTENT)
         assert result["clip_jump_phrases"] == ["skip ahead", "rewind that"]
 
-    def test_missing_web_providers_defaults_to_empty_not_the_example(self, tmp_path: Path):
-        assert _example()["web_providers"], "example is expected to define providers"
-        local = tmp_path / "content.local.json"
-        local.write_text(json.dumps({"flick_flip_phrases": ["zeta"]}), encoding="utf-8")
-        result = load_content(local, EXAMPLE_CONTENT)
-        assert result["web_providers"] == []
-
     def test_an_overlay_that_will_not_parse_says_which_file_it_is(self, tmp_path: Path):
         local = tmp_path / "content.local.json"
         local.write_text('{"flick_flip_phrases": [', encoding="utf-8")
@@ -67,33 +59,13 @@ class TestGenauFlickNoun:
         assert genau_flick_noun() == Noun(one="pip", many="pips")
 
 
-class TestLoadWebProviders:
-    def test_absent_local_uses_the_example_providers(self, tmp_path: Path):
-        providers = load_web_providers(tmp_path / "missing.json", EXAMPLE_CONTENT)
-        assert len(providers) == len(_example()["web_providers"])
-
-    def test_the_overlay_is_parsed_once_however_often_the_providers_are_asked_for(self, tmp_path: Path):
-        local = tmp_path / "content.local.json"
-        local.write_text(json.dumps({"web_providers": [{"marker": "m", "gallery_url": "https://h/{id}"}]}),
-                         encoding="utf-8")
-        first = load_web_providers(local, EXAMPLE_CONTENT)
-        local.write_text(json.dumps({"web_providers": []}), encoding="utf-8")
-        assert load_web_providers(local, EXAMPLE_CONTENT) is first
-
-    def test_overlay_omitting_web_providers_yields_none(self, tmp_path: Path):
-        local = tmp_path / "content.local.json"
-        local.write_text(json.dumps({"flick_flip_phrases": ["zeta"]}), encoding="utf-8")
-        assert load_web_providers(local, EXAMPLE_CONTENT) == ()
-
-
-def test_a_unit_test_reads_the_example_whatever_overlay_its_checkout_holds(tmp_path: Path):
+def test_a_unit_test_reads_the_example_whatever_overlay_its_checkout_holds():
     assert load_content() == _example()
-    assert load_web_providers() == load_web_providers(tmp_path / "missing.json", EXAMPLE_CONTENT)
 
 
 def test_no_overlay_is_read_before_a_caller_names_which():
     probe = (
-        "import fun_time.content, fun_time.filter_vocab, fun_time.media_actions; "
+        "import fun_time.content, fun_time.filter_vocab; "
         "print(fun_time.content.load_content.cache_info().currsize)"
     )
     result = subprocess.run([sys.executable, "-c", probe],
@@ -101,5 +73,5 @@ def test_no_overlay_is_read_before_a_caller_names_which():
 
     assert result.stdout.strip() == "0", (
         "importing these parsed the content overlay; have them call "
-        "load_content()/load_web_providers() instead"
+        "load_content() instead"
     )

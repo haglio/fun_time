@@ -51,15 +51,13 @@ def a_video_from_a_start_image(name: str, frame: str, *, video: dict, image: dic
 class FavoritesInTheGallery:
     def __init__(self, monkeypatch, config, *videos: str | Path) -> None:
         self.kept = set(map(str, videos))
-        self.pages: dict[str, str] = {}
         self._config = config
         self._read_again()
         monkeypatch.setattr("fun_time.lock.favorite_in_the_gallery", self.favorite)
         monkeypatch.setattr("fun_time.lock.unfavorite_in_the_gallery", self.unfavorite)
 
-    def favorite(self, video: str, _checkout: Path | None, *, page: str = "") -> None:
+    def favorite(self, video: str, _checkout: Path | None) -> None:
         self.kept.add(str(video))
-        self.pages[str(video)] = page
         self._read_again()
 
     def unfavorite(self, video: str, _checkout: Path | None) -> None:
