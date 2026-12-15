@@ -6,7 +6,6 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from app_support import favorites
 from app_support.kino_folder import is_ai_video
 from app_support.mirrored_tree import LIBRARY_DIR_NAME, record_path
 from app_support.recorded_geometry import geometry_recorded_in
@@ -90,11 +89,6 @@ def record_of(item: str | Path, metadata_root: str | Path | None,
     return recorded_for(item, metadata_root)
 
 
-def a_favorite(item: str | Path, metadata_root: str | Path | None,
-               gallery: Callable[[], Gallery]) -> bool:
-    return favorites.is_favorite(record_of(item, metadata_root, gallery))
-
-
 class RecordsRead:
     def __init__(self, metadata_root: str | Path | None, gallery: Callable[[], Gallery]) -> None:
         self._metadata_root = metadata_root
@@ -113,19 +107,4 @@ class RecordsRead:
         return self.recorded(item)
 
     def favorite(self, item: str | Path) -> bool:
-        return favorites.is_favorite(self.of(item))
-
-
-def favorite_recorded_in(record: Path) -> bool:
-    return favorites.is_favorite(load_metadata(record))
-
-
-def is_favorite(video_path: str | Path, metadata_root: str | Path | None) -> bool:
-    record = metadata_path_for(video_path, metadata_root)
-    return record is not None and favorite_recorded_in(record)
-
-
-def mark_favorite(video_path: str | Path, metadata_root: str | Path | None, favorite: bool, *,
-                  page: str = "") -> bool:
-    record = metadata_path_for(video_path, metadata_root)
-    return record is not None and favorites.mark(record, favorite, page=page)
+        return self._gallery().is_favorite(item)

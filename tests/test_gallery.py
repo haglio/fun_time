@@ -203,6 +203,16 @@ def test_a_favorite_is_asked_of_the_command_origenerator_publishes_for_it(tmp_pa
                          str(tmp_path / "scene one.mp4"), "--on"], str(checkout))]
 
 
+def test_the_page_a_favorite_was_made_on_is_told_with_it(tmp_path):
+    started = []
+
+    favorite_in_the_gallery(tmp_path / "scene one.mp4", made_up_origenerator(tmp_path),
+                            page="https://example.com/watch/1",
+                            popen=lambda argv, **_kwargs: started.append(argv[-3:]))
+
+    assert started == [["--on", "--page", "https://example.com/watch/1"]]
+
+
 def test_no_favorite_is_asked_of_an_origenerator_that_publishes_no_way_to_record_one(tmp_path):
     started = []
     (tmp_path / "bare").mkdir()

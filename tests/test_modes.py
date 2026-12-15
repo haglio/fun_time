@@ -5,7 +5,6 @@ from pathlib import Path
 
 from funestra.drive_testing import DiskLooks, files_that_never_answer
 
-from fun_time.media_metadata import is_favorite
 from fun_time.modes import (
     build_mirrored_funscript_path,
     matching_funscript,
@@ -182,14 +181,6 @@ def test_the_main_funestras_playlist_pairs_a_kept_video_with_the_librarys_script
     write_playlist_file(playlist, [str(kept)], metadata_root=library / "metadata")
 
     assert str(script) in _lines(playlist)[0]
-
-
-def test_a_video_with_no_record_is_no_favorite(tmp_path: Path):
-    assert not is_favorite(tmp_path / "videos" / "videos" / "scene one.mp4", tmp_path / "videos" / "metadata")
-
-
-def test_with_no_records_folder_no_video_is_a_favorite(tmp_path: Path):
-    assert not is_favorite(tmp_path / "videos" / "videos" / "scene one.mp4", None)
 
 
 def test_sort_paths_by_recency_orders_newest_first(tmp_path: Path):

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import PurePath
 
-from app_support.kino_folder import is_ai_video
+from app_support import library_layout
 from funestra import lock_held
 from funestra.watch_stats import watch_stats_path
 
@@ -11,7 +12,6 @@ from .content import load_web_providers
 from .gallery import favorite_in_the_gallery, unfavorite_in_the_gallery
 from .hosted_contract import written_for_the_hosted_app
 from .media_actions import make_web_url_from_path
-from .media_metadata import a_favorite, mark_favorite, metadata_path_for
 from .shared_state import BridgeState
 
 SENT_TO_TRASH = "Sent to Trash"
@@ -49,30 +49,20 @@ def _lock_held(item: str, state: BridgeState, config: BridgeConfig,
 
 
 def _favorite_it(video: str, config: BridgeConfig) -> None:
-    if is_ai_video(video):
-        favorite_in_the_gallery(video, config.librarys_origenerator)
-    else:
-        mark_favorite(video, config.regen_metadata_root, True,
-                      page=make_web_url_from_path(video, load_web_providers()))
+    favorite_in_the_gallery(video, config.librarys_origenerator,
+                            page=make_web_url_from_path(video, load_web_providers()))
 
 
 def _favorite_what_origenerator_has_not(video: str, config: BridgeConfig) -> None:
-    if not is_ai_video(video) and _has_a_record(video, config):
+    filed = library_layout.place_filed_at(PurePath(video))
+    if filed is not None and not filed.made_by_a_model:
         _favorite_it(video, config)
 
 
-def _has_a_record(item: str, config: BridgeConfig) -> bool:
-    record = metadata_path_for(item, config.regen_metadata_root)
-    return record is not None and record.is_file()
-
-
 def unfavorited(item: str, config: BridgeConfig) -> bool:
-    if not item or not a_favorite(item, config.regen_metadata_root, config.gallery):
+    if not item or not config.gallery().is_favorite(item):
         return False
-    if is_ai_video(item):
-        unfavorite_in_the_gallery(item, config.librarys_origenerator)
-    else:
-        mark_favorite(item, config.regen_metadata_root, False)
+    unfavorite_in_the_gallery(item, config.librarys_origenerator)
     return True
 
 

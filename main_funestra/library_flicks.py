@@ -173,7 +173,7 @@ class LibraryFlicks:
         return self._enhanced_of(self._favorites_of(flicks, records))
 
     def _favorites_of(self, flicks: list[Path], records: RecordsRead) -> list[Path]:
-        if not self._favorites or self.metadata_root is None:
+        if not self._favorites:
             return flicks
         return [flick for flick in flicks if records.favorite(flick)]
 

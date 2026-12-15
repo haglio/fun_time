@@ -66,10 +66,6 @@ from fun_time.manifest import (
     write_manifest_data,
     write_windows_bridge_manifest,
 )
-from fun_time.media_metadata import (
-    is_favorite,
-    metadata_path_for,
-)
 from fun_time.mode_switches import PLAY_IN_KINO
 from fun_time.modes import scripted_item
 from fun_time.nav_map_thumbnails import the_nav_map_library
@@ -111,7 +107,7 @@ from tests.hosted_shows import (
     take_the_satellite,
 )
 from tests.loop_parts import made_up_session_files
-from tests.made_up_gallery import a_row, made_up_origenerator
+from tests.made_up_gallery import FavoritesInTheGallery, a_row, made_up_origenerator
 from tests.made_up_state import remembered_values, shifted_state
 
 BROWSE_PID = 424242
@@ -959,13 +955,11 @@ class TestDispatchLoopRunner:
             "Origenerator says the portrait Satellite's Request is closed"]
 
     def test_a_lock_the_hosted_app_tells_of_is_held_as_a_kino_lock_is_and_never_sent_back(
-            self, tmp_path):
-        metadata_root = tmp_path / "videos" / "metadata"
-        video = tmp_path / "videos" / "videos" / "portrait" / "scene one.mp4"
-        record = metadata_path_for(video, metadata_root)
-        record.parent.mkdir(parents=True)
-        record.write_text(json.dumps({"video": {"action": "alpha"}}), encoding="utf-8")
-        runner = make_runner(tmp_path, config=make_config(tmp_path, regen_metadata_root=metadata_root))
+            self, tmp_path, monkeypatch):
+        video = (tmp_path / "items" / "originals" / "videos" / "2D" / "portrait" / "non_AI" / "full"
+                 / "sample" / "scene one.mp4")
+        runner = make_runner(tmp_path, config=make_config(tmp_path))
+        favorites = FavoritesInTheGallery(monkeypatch, runner.answering.config)
         hosted_app = runner.answering.config.origenerator.cmd_file
         runner.answering.state = _handed_over(
             replace(runner.answering.state, origenerator_core_ready=True), FunTimeFunestra.PORTRAIT)
@@ -974,7 +968,7 @@ class TestDispatchLoopRunner:
 
         runner.tick()
 
-        assert is_favorite(video, metadata_root)
+        assert favorites.kept == {str(video)}
         assert load_watch_stats(tmp_path / "watch_stats.json")[
             normalize_path_key(str(video))]["locks"] == 1
         assert not hosted_app.exists()
@@ -2365,7 +2359,7 @@ class TestAGenauLockTakesTheGalleryToTheFlick:
         runner = self._genau_beside_the_gallery(tmp_path)
         _genau_publishes(tmp_path, locked=False, flick=self.FIRST)
 
-        with patch("fun_time.lock.mark_favorite") as marked:
+        with patch("fun_time.lock.favorite_in_the_gallery") as marked:
             runner.answering.dispatch(parse_command("main_lock"))
             _genau_publishes(tmp_path, locked=True, flick=self.NEXT)
             runner.tick()
@@ -2418,15 +2412,15 @@ class TestAMainFunestraLockInKinoOpensWhereMoreOfItIsMade:
         runner = self._kino_beside_origenerator(tmp_path)
         _the_main_funestra_publishes(tmp_path, locked=False, video=self.MADE_HERE)
 
-        with patch("fun_time.lock.mark_favorite") as marked:
+        with patch("fun_time.lock.favorite_in_the_gallery") as marked:
             runner.answering.dispatch(parse_command("main_lock"))
             runner.tick()
             assert marked.call_count == 0
 
             _the_main_funestra_publishes(tmp_path, locked=True, video=self.MADE_HERE)
             runner.tick()
-        assert [call.args[:3] for call in marked.call_args_list] == [
-            (self.MADE_HERE, runner.answering.config.regen_metadata_root, True)]
+        assert [call.args for call in marked.call_args_list] == [
+            (self.MADE_HERE, runner.answering.config.librarys_origenerator)]
         stats = load_watch_stats(tmp_path / "watch_stats.json")
         assert stats[normalize_path_key(self.MADE_HERE)]["locks"] == 1
 

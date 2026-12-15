@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from app_support import favorites, video_action, video_ids, watch_weights
+from app_support import video_action, video_ids, watch_weights
 from app_support.recorded_geometry import geometry_recorded_in
 from funestra import video_families
 from shared_ui.geometry import GEOMETRIES
@@ -74,12 +74,6 @@ def test_the_geometry_the_portrait_and_landscape_buttons_read_is_promised():
 
 def test_the_playback_weight_this_app_draws_by_is_promised():
     assert "weight" in _fields(watch_weights.WATCH_BLOCK)
-
-
-def test_the_favorite_mark_favorites_keeps_is_the_mark_evolver_promises():
-    assert favorites.FAVORITE_KEY in _record()["top_level_keys"], (
-        "a favorite this app cannot read raises nothing: Favorites keeps no video "
-        "and the HUD's star stays dark")
 
 
 def test_the_id_this_app_counts_by_and_writes_is_promised():

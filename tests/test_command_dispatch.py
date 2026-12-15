@@ -36,8 +36,6 @@ from fun_time.hosted_words import routes_to_origenerator
 from fun_time.main_list import MainListSettings
 from fun_time.main_list_builds import MainListBuild
 from fun_time.media_metadata import (
-    is_favorite,
-    mark_favorite,
     metadata_path_for,
 )
 from fun_time.mode_switches import (
@@ -53,7 +51,7 @@ from fun_time.voice_commands import VOICE_COMMANDS, build_voice_commands
 from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_geometries
 from tests.bridge_configs import made_up_bridge_config
 from tests.hosted_shows import publish_the_show
-from tests.made_up_gallery import a_row
+from tests.made_up_gallery import FavoritesInTheGallery, a_row
 from tests.made_up_genau import the_flicks_are_called_pips
 
 
@@ -204,29 +202,28 @@ def test_a_lock_on_genaus_flick_follows_what_genau_holds(tmp_path: Path):
     assert ops == [WindowOp(op=Op.FOLLOW_THE_LOCK, key=MainMode.GENAU)]
 
 
-def test_letting_genaus_flick_go_follows_nothing(tmp_path: Path):
+def test_letting_genaus_flick_go_follows_nothing(tmp_path: Path, monkeypatch):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
+    favorites = FavoritesInTheGallery(monkeypatch, config)
     flick = tmp_path / "flicks" / "made up flick.mp4"
     _show_on_genau(config, flick, locked=True)
 
     _state, ops = dispatch_command("main_lock", _make_state(main_mode=MainMode.GENAU), config)
 
     assert ops == []
-    assert not is_favorite(flick, config.regen_metadata_root)
+    assert not favorites.kept
 
 
 def test_marking_genaus_flick_trash_takes_it_out_of_the_favorites_as_a_satellites_does(
-        tmp_path: Path):
+        tmp_path: Path, monkeypatch):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
     flick = tmp_path / "flicks" / "made up flick.mp4"
     _show_on_genau(config, flick, locked=True)
-    mark_favorite(flick, config.regen_metadata_root, True)
+    favorites = FavoritesInTheGallery(monkeypatch, config, flick)
 
     dispatch_command("genau_trash_flick", _make_state(main_mode=MainMode.GENAU), config)
 
-    assert not is_favorite(flick, config.regen_metadata_root)
+    assert not favorites.kept
 
 
 def test_marking_an_ai_flick_trash_leaves_its_record_to_origenerator(tmp_path: Path):
@@ -2115,9 +2112,9 @@ def test_neither_of_genaus_shapes_holds_its_flick(tmp_path, monkeypatch):
     assert [op.key for op in ops] == ["Including no other pips"]
 
 
-def test_genau_holding_its_flick_for_want_of_shapes_is_not_a_lock_of_his(tmp_path):
+def test_genau_holding_its_flick_for_want_of_shapes_is_not_a_lock_of_his(tmp_path, monkeypatch):
     config = _genau_vr_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
+    favorites = FavoritesInTheGallery(monkeypatch, config)
     flick = tmp_path / "flicks" / "made up flick.mp4"
     _show_on_genau(config, flick, locked=False)
     only_flat = _make_state(main_mode=MainMode.GENAU, genau_plays_vr=False,
@@ -2127,7 +2124,7 @@ def test_genau_holding_its_flick_for_want_of_shapes_is_not_a_lock_of_his(tmp_pat
 
     assert Op.FOLLOW_THE_LOCK not in [op.op for op in ops]
     assert _origenerator_cmds(config) == []
-    assert not is_favorite(flick, config.regen_metadata_root)
+    assert not favorites.kept
 
 
 def test_asking_genau_for_the_shapes_it_already_plays_sends_it_nothing(tmp_path):
@@ -2978,16 +2975,15 @@ def _lines(path: Path) -> list[str]:
     return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
 
-def test_genaus_trash_on_a_favorite_unfavorites_it_and_moves_on_leaving_it_in_place(tmp_path):
+def test_genaus_trash_on_a_favorite_unfavorites_it_and_moves_on_leaving_it_in_place(tmp_path, monkeypatch):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
     flick = tmp_path / "flicks" / "made up flick.mp4"
     _show_on_genau(config, flick, locked=True)
-    mark_favorite(flick, config.regen_metadata_root, True)
+    favorites = FavoritesInTheGallery(monkeypatch, config, flick)
 
     _state, ops = dispatch_command("genau_trash_flick", _make_state(main_mode=MainMode.GENAU), config)
 
-    assert not is_favorite(flick, config.regen_metadata_root)
+    assert not favorites.kept
     assert _lines(config.genau.cmd_file) == ["NEXT"]
     assert [(op.op, op.key) for op in ops] == [("message", "Unfavorited")]
 
@@ -3007,30 +3003,28 @@ def test_genaus_trash_on_an_ai_favorite_is_no_longer_a_favorite_in_the_gallery(t
     assert _lines(config.genau.cmd_file) == ["NEXT"]
 
 
-def test_kinos_trash_on_a_favorite_unfavorites_it_and_plays_the_next_video(tmp_path):
+def test_kinos_trash_on_a_favorite_unfavorites_it_and_plays_the_next_video(tmp_path, monkeypatch):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
     video = tmp_path / "videos" / "video one.mp4"
     _on_screen(config, str(video), locked="0")
-    mark_favorite(video, config.regen_metadata_root, True)
+    favorites = FavoritesInTheGallery(monkeypatch, config, video)
 
     _state, ops = dispatch_command("main_trash", _make_state(), config)
 
-    assert not is_favorite(video, config.regen_metadata_root)
+    assert not favorites.kept
     assert _lines(config.main_funestra.cmd_file) == ["NEXT"]
     assert [(op.op, op.key) for op in ops] == [("message", "Unfavorited")]
 
 
-def test_kinos_trash_pressed_while_the_main_funestra_shows_genau_touches_nothing(tmp_path):
+def test_kinos_trash_pressed_while_the_main_funestra_shows_genau_touches_nothing(tmp_path, monkeypatch):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
     video = tmp_path / "videos" / "video one.mp4"
     _on_screen(config, str(video))
-    mark_favorite(video, config.regen_metadata_root, True)
+    favorites = FavoritesInTheGallery(monkeypatch, config, video)
 
     dispatch_command("main_trash", _make_state(main_mode=MainMode.GENAU), config)
 
-    assert is_favorite(video, config.regen_metadata_root)
+    assert favorites.kept == {str(video)}
     assert _lines(config.main_funestra.cmd_file) == []
     assert _lines(config.genau.cmd_file) == []
 
@@ -3091,16 +3085,15 @@ def test_kinos_trash_on_a_video_that_is_no_favorite_sends_it_to_origenerators_tr
 
 
 def test_kinos_trash_on_a_favorite_already_gone_from_the_screen_unfavorites_it_and_leaves_the_screen_be(
-        tmp_path):
+        tmp_path, monkeypatch):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
     meant = tmp_path / "videos" / "video one.mp4"
     _on_screen(config, str(tmp_path / "videos" / "video two.mp4"), locked="1")
-    mark_favorite(meant, config.regen_metadata_root, True)
+    favorites = FavoritesInTheGallery(monkeypatch, config, meant)
 
     _state, ops = dispatch_command("main_trash", _make_state(), config, target_path=str(meant))
 
-    assert not is_favorite(meant, config.regen_metadata_root)
+    assert not favorites.kept
     assert _lines(config.main_funestra.cmd_file) == []
     assert [(op.op, op.key) for op in ops] == [("message", "Unfavorited")]
 
@@ -3116,27 +3109,25 @@ def test_kinos_unlock_aimed_at_a_video_already_gone_from_the_screen_leaves_the_s
 
 
 def test_genaus_trash_on_a_favorite_already_gone_from_the_screen_unfavorites_it_and_leaves_the_screen_be(
-        tmp_path):
+        tmp_path, monkeypatch):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
     meant = tmp_path / "flicks" / "made up flick.mp4"
     _show_on_genau(config, tmp_path / "flicks" / "another made up flick.mp4", locked=True)
-    mark_favorite(meant, config.regen_metadata_root, True)
+    favorites = FavoritesInTheGallery(monkeypatch, config, meant)
 
     dispatch_command("genau_trash_flick", _make_state(main_mode=MainMode.GENAU), config,
                      target_path=str(meant))
 
-    assert not is_favorite(meant, config.regen_metadata_root)
+    assert not favorites.kept
     assert _lines(config.genau.cmd_file) == []
 
 
 @pytest.mark.parametrize("favorite", [False, True])
-def test_kinos_trash_lets_go_of_a_held_video_first_as_up_does(tmp_path, favorite):
+def test_kinos_trash_lets_go_of_a_held_video_first_as_up_does(tmp_path, monkeypatch, favorite):
     config = _make_config(tmp_path)
-    config.regen_metadata_root = tmp_path / "metadata"
     video = tmp_path / "videos" / "video one.mp4"
     _on_screen(config, str(video), locked="1")
-    mark_favorite(video, config.regen_metadata_root, favorite)
+    FavoritesInTheGallery(monkeypatch, config, *([video] if favorite else []))
 
     dispatch_command("main_trash", _make_state(), config)
 
