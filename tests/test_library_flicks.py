@@ -561,3 +561,20 @@ class TestWhatTheLibraryPlays:
         opening = library.opening(recent=False, shuffled=False)
 
         assert sorted(opening.flicks) == sorted([enhanced_copy, as_made])
+
+
+class TestLatest:
+    def test_it_lists_strokes_in_the_order_origenerators_all_lists_them_newest_first(self, tmp_path):
+        folder = tmp_path / "flicks" / "2D"
+        folder.mkdir(parents=True)
+        for touched_at, name in enumerate(("made last", "made first", "not in the gallery")):
+            (folder / f"{name}.mp4").write_bytes(b"flick")
+            os.utime(folder / f"{name}.mp4", (1000 + touched_at, 1000 + touched_at))
+        published = tmp_path / "gallery_names.json"
+        published.write_text(json.dumps({"made last": "B0000000 000", "made first": "A0000000 000"}),
+                             encoding="utf-8")
+
+        listed = LibraryFlicks((folder,), gallery_names=GalleryNames(published)).listed(
+            recent=True, shuffled=False)
+
+        assert [flick.stem for flick in listed] == ["made last", "made first", "not in the gallery"]
