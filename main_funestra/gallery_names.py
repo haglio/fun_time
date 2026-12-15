@@ -16,6 +16,11 @@ class GalleryNames:
         self._take_what_is_published()
         return self._names.get(stem_of_either_copy(video), "")
 
+    def newest_first(self, videos: list[Path]) -> list[Path]:
+        self._take_what_is_published()
+        place = {stem: at for at, stem in enumerate(self._names)}
+        return sorted(videos, key=lambda video: place.get(stem_of_either_copy(video), len(place)))
+
     def _take_what_is_published(self) -> None:
         if self._published is None:
             return
