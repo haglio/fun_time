@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from funestra.main_hud import kino_shows
 
 from fun_time.mode_plan import (
     MAIN_GENAU_MODE,
@@ -8,7 +9,6 @@ from fun_time.mode_plan import (
     MAIN_MODES,
     STARTUP_MAIN_MODE,
     build_mode_switch_plan,
-    kino_shows,
     show_verb,
 )
 

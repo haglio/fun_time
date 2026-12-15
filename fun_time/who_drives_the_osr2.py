@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from funestra.main_hud import kino_shows
 from funestra.osr2_turns import DeviceArbiter
 
 from .bridge_records import BridgeConfig
 from .fun_time_funestras import FunTimeFunestra
-from .mode_plan import kino_shows
 from .osr2_section import funestra_with_the_osr2
 
 

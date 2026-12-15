@@ -9,8 +9,7 @@ from typing import TYPE_CHECKING
 from funestra.funestra_verbs import set_fill_height
 from funestra.his_command import tell_a_funestra
 from funestra.hud_kinds import FILL_HEIGHT_COMMAND, crown_command
-
-from .mode_plan import kino_shows
+from funestra.main_hud import kino_shows
 
 if TYPE_CHECKING:
     from funestra.genau_status import GenauStatus

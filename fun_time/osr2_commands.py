@@ -14,7 +14,7 @@ from funestra.funestra_verbs import (
     rate_at_percent,
 )
 from funestra.his_command import tell_a_funestra
-from funestra.main_hud import HOLD_VERB, OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED
+from funestra.main_hud import HOLD_VERB, OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, kino_shows
 from funestra.modes import Osr2State
 from funestra.said_to_the_osr2 import WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING
 
@@ -24,7 +24,6 @@ from .broker_control import write_broker_command
 from .command_value import Command
 from .fun_time_funestras import FunTimeFunestra
 from .main_funestra_hud import holders_osr2
-from .mode_plan import kino_shows
 from .osr2_section import OSR2_SPEED, TAKE_OSR2_COMMANDS, funestra_with_the_osr2
 from .satellite_groups import send_satellite
 from .shared_state import BridgeState

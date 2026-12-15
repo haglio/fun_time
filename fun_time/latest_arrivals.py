@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from app_support.folder_news import FolderNews
 from funestra.funestra_verbs import play_next
 from funestra.his_command import tell_a_funestra
+from funestra.main_hud import kino_shows
 
 from .arrivals import LOOKS_APART_S, Arrivals, LooksWhenTold
 from .bridge_records import BridgeConfig
 from .funestra_status import read_main_funestra_status
 from .main_list import MainListSettings
-from .mode_plan import kino_shows
 from .modes import kinos_videos, scripted_item, source_roots
 from .shared_state import BridgeState
 

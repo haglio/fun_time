@@ -19,6 +19,7 @@ from funestra.funestra_verbs import (
 from funestra.his_command import tell_a_funestra
 from funestra.hud_controls import why_it_cannot_step
 from funestra.hud_kinds import VIDEO
+from funestra.main_hud import kino_shows
 
 from main_funestra.snippet_verbs import RECORD_DOWN, RECORD_TAP, RECORD_UP
 
@@ -39,7 +40,7 @@ from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import read_main_funestra_status
 from .hosted_contract import written_for_the_hosted_app
 from .lock import SENT_TO_TRASH, UNFAVORITED, unfavorited
-from .mode_plan import MAIN_GENAU_MODE, kino_shows
+from .mode_plan import MAIN_GENAU_MODE
 from .modes import same_file_to_windows, scripted_item
 from .origenerator_trash import trash_file_line
 from .osr2_commands import FUNSCRIPT_MOVES, skip_ahead_refused

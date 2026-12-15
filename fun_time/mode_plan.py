@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from funestra.funestra_verbs import SHOW
+from funestra.main_hud import kino_shows
 from funestra.modes import MainMode
 
 MAIN_KINO_MODE = MainMode.KINO
@@ -19,10 +20,6 @@ class ModeSwitchPlan:
     show_cmd: str | None
     main_funestra_should_play: bool | None
     log_message: str
-
-
-def kino_shows(mode: MainMode) -> bool:
-    return mode == MAIN_KINO_MODE
 
 
 def show_verb(mode: MainMode) -> str:

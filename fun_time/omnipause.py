@@ -5,12 +5,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from funestra.main_hud import OSR2_DRIVING, OSR2_RETRACTED
+from funestra.main_hud import OSR2_DRIVING, OSR2_RETRACTED, kino_shows
 from funestra.omnipause import ENTER, LEAVE, TOGGLE, Turn, turn, turn_the_room
 
 from .bridge_records import BridgeConfig, Handler, WindowOp
 from .broker_control import write_broker_command
-from .mode_plan import kino_shows
 from .osr2_commands import robot_hand_hold
 from .runtime_flow import write_flag_file
 from .shared_state import BridgeState
