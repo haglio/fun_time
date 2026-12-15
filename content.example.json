@@ -1,15 +1,5 @@
 {
-  "_comment": "Placeholder content overlay. Real copy lives in content.local.json (git-ignored). web_providers maps a library-folder marker to the gallery-URL template ({id} = the id parsed from a filename) used when recording a favorite's web link. What the room calls one of Genau's flicks and several is not here: it is one of the settings all of Haglio shares, in ~/.haglio/settings.json.",
-  "web_providers": [
-    {
-      "marker": "alpha",
-      "gallery_url": "https://example.com/alpha/{id}"
-    },
-    {
-      "marker": "beta",
-      "gallery_url": "https://example.com/beta/{id}"
-    }
-  ],
+  "_comment": "Placeholder content overlay. Real copy lives in content.local.json (git-ignored). What the room calls one of Genau's flicks and several is not here: it is one of the settings all of Haglio shares, in ~/.haglio/settings.json.",
   "clip_jump_phrases": [
     "clip jump",
     "jump back"

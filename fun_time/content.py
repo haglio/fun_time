@@ -14,8 +14,6 @@ from .project_paths import PROJECT_DIR
 LOCAL_CONTENT = PROJECT_DIR / "content.local.json"
 EXAMPLE_CONTENT = PROJECT_DIR / "content.example.json"
 
-_TEMPLATES_WRITTEN_INTO_THE_FAVORITES_FILE: dict[str, Any] = {"web_providers": []}
-
 
 def _read_json(path: Path) -> dict[str, Any]:
     try:
@@ -32,7 +30,7 @@ def load_content(
     example = _read_json(example_path)
     if not local_path.exists():
         return example
-    return backfilled(_read_json(local_path), example, empty_when_absent=_TEMPLATES_WRITTEN_INTO_THE_FAVORITES_FILE)
+    return backfilled(_read_json(local_path), example)
 
 
 @dataclass(frozen=True)
@@ -48,26 +46,3 @@ def fill_height_name() -> str:
 def genau_flick_noun() -> Noun:
     words = haglio_settings.value("genau_flick_words")
     return Noun(one=words["one"], many=words["many"])
-
-
-@dataclass(frozen=True)
-class WebProvider:
-    marker: str
-    gallery_url: str
-
-
-def provider_that_made(video_path: str | Path, providers: tuple[WebProvider, ...]) -> WebProvider | None:
-    folders = str(video_path).replace("/", "\\").lower()
-    return next((provider for provider in providers if f"\\{provider.marker}\\" in folders), None)
-
-
-@functools.cache
-def load_web_providers(
-    local_path: Path = LOCAL_CONTENT,
-    example_path: Path = EXAMPLE_CONTENT,
-) -> tuple[WebProvider, ...]:
-    data = load_content(local_path, example_path)
-    return tuple(
-        WebProvider(marker=entry["marker"], gallery_url=entry["gallery_url"])
-        for entry in data.get("web_providers", ())
-    )

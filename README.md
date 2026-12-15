@@ -365,8 +365,7 @@ item is made: every favorite is offered to the hosted Origenerator as
 `GO_TO|<file>`, and Core goes to the item in its folder in the Gallery.
 
 The favorite is written by Origenerator's own records command
-(`fun_time.gallery.favorite_in_the_gallery`), with the page a website's item
-came from. Nothing about it is kept in the sidecars. If an item is later
+(`fun_time.gallery.favorite_in_the_gallery`). Nothing about it is kept in the sidecars. If an item is later
 discarded, it stops being a favorite.
 
 ## Runtime files in `state/`

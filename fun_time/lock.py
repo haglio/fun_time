@@ -8,10 +8,8 @@ from funestra import lock_held
 from funestra.watch_stats import watch_stats_path
 
 from .bridge_records import BridgeConfig, WindowOp
-from .content import load_web_providers
 from .gallery import favorite_in_the_gallery, unfavorite_in_the_gallery
 from .hosted_contract import written_for_the_hosted_app
-from .media_actions import make_web_url_from_path
 from .shared_state import BridgeState
 
 SENT_TO_TRASH = "Sent to Trash"
@@ -49,8 +47,7 @@ def _lock_held(item: str, state: BridgeState, config: BridgeConfig,
 
 
 def _favorite_it(video: str, config: BridgeConfig) -> None:
-    favorite_in_the_gallery(video, config.librarys_origenerator,
-                            page=make_web_url_from_path(video, load_web_providers()))
+    favorite_in_the_gallery(video, config.librarys_origenerator)
 
 
 def _favorite_what_origenerator_has_not(video: str, config: BridgeConfig) -> None:

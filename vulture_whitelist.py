@@ -19,6 +19,7 @@ _.leaveEvent  # Qt calls it when the pointer leaves the dashboard bar
 _.mousePressEvent  # Qt calls it when the dashboard bar is pressed
 _.mouseMoveEvent  # Qt calls it as the pointer moves over the dashboard bar
 _.closeEvent  # Qt calls it when the Dashboard is closed
+_.format  # logging asks the formatter event_log.py gives it for each line
 _.show  # the Genau engine (funestra) hands the headset's surface each frame it decodes
 _.handles  # the registry and expectation tests ask it whether a command is answered
 _.downloaded_set_number_of  # main_funestra.library tells the videos of one downloaded set apart with it
