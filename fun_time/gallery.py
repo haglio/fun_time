@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import sqlite3
 import subprocess
 import time
@@ -16,19 +17,20 @@ from app_support import (
 )
 from app_support.bell import ListeningBell
 from app_support.gallery_records import (
+    CUT_FROM,
     FLIPPED,
     GENAU_SECTION,
     RECORD_COLUMNS,
     GalleryReading,
-    params_of,
+    full_video_item_of,
+    library_file_of,
+    version_group_of,
 )
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
 logger = logging.getLogger(__name__)
 
 CONTRACT_FILE = "origenerator_gallery_contract.json"
-VERSION_GROUP = "version_group"
-CUT_FROM = "trimmed_from"
 _COLUMNS = ("prompt_id", "output_files")
 ASKED_FOR_S = 20.0
 _OPTIONAL = (*(column for column in RECORD_COLUMNS if column not in _COLUMNS), CUT_FROM)
@@ -114,12 +116,11 @@ class Gallery:
         return bool(self._row(video).get(gallery_rows.FAVORITE))
 
     def version_group_of(self, video: str | Path) -> str | None:
-        return params_of(self._row(video)).get(VERSION_GROUP) or None
+        return version_group_of(self._row(video))
 
     def full_video_of(self, video: str | Path) -> Path | None:
-        full = self._by_id.get(self._row(video).get(CUT_FROM) or "")
-        kept_at = next((entry["library_path"] for entry in gallery_rows.file_entries(full or {})
-                        if entry.get("library_path")), None)
+        full = self._by_id.get(full_video_item_of(self._row(video)))
+        kept_at = library_file_of(full or {})
         return Path(kept_at) if kept_at else None
 
     def record_of(self, video: str | Path) -> dict:
@@ -152,6 +153,20 @@ def what_fun_time_reads(db_path: Path | None) -> tuple | None:
         conn.close()
 
 
+class _AskedOfOrigenerator:
+    def __init__(self, *, stands_for_s: float = math.inf,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        self._stands_for_s, self._clock = stands_for_s, clock
+        self._asked: dict[Path, tuple[bool, float]] = {}
+
+    def keep(self, video: str | Path, on: bool) -> None:
+        self._asked[Path(video)] = on, self._clock()
+
+    def still_standing(self, video: str | Path) -> bool | None:
+        on, asked_at = self._asked.get(Path(video), (None, -math.inf))
+        return on if self._clock() - asked_at < self._stands_for_s else None
+
+
 class GalleryKeptOffTheLoop:
     def __init__(self, db_path: Path | None, *,
                  read: Callable[[Path | None], Gallery] = Gallery.read,
@@ -162,8 +177,7 @@ class GalleryKeptOffTheLoop:
         self._what_it_reads = what_it_reads
         self._kept: Gallery | None = None
         self._read_what: object = None
-        self._clock = clock
-        self._asked_for: dict[Path, tuple[bool, float]] = {}
+        self._favorites_asked_for = _AskedOfOrigenerator(stands_for_s=ASKED_FOR_S, clock=clock)
 
     def listen(self, tell: Callable[[], None]) -> ListeningBell:
         return ListeningBell(str(self._db_path), on_ring=tell)
@@ -176,11 +190,11 @@ class GalleryKeptOffTheLoop:
         return kept
 
     def asked_for(self, video: str | Path, favorite: bool) -> None:
-        self._asked_for[Path(video)] = favorite, self._clock()
+        self._favorites_asked_for.keep(video, favorite)
 
     def is_favorite(self, video: str | Path) -> bool:
-        favorite, asked_at = self._asked_for.get(Path(video), (False, float("-inf")))
-        return favorite if self._clock() - asked_at < ASKED_FOR_S else self.latest().is_favorite(video)
+        asked_for = self._favorites_asked_for.still_standing(video)
+        return self.latest().is_favorite(video) if asked_for is None else asked_for
 
     def look(self) -> None:
         what = self._what_it_reads(self._db_path)
@@ -193,17 +207,17 @@ class GalleryKeptOffTheLoop:
 class GalleryFlips:
     def __init__(self, gallery: Gallery, *, popen: Callable[..., object] = subprocess.Popen) -> None:
         self._gallery, self._popen = gallery, popen
-        self._flipped_since: dict[Path, bool] = {}
+        self._flips_asked_for = _AskedOfOrigenerator()
 
     @staticmethod
     def keeps(flick: Path) -> bool:
         return kino_folder.is_ai_video(flick)
 
     def is_flipped(self, flick: Path) -> bool:
-        if flick in self._flipped_since:
-            return self._flipped_since[flick]
+        if (asked_for := self._flips_asked_for.still_standing(flick)) is not None:
+            return asked_for
         return self._gallery.record_of(flick).get(GENAU_SECTION, {}).get(FLIPPED) is True
 
     def keep(self, flick: Path, flipped: bool) -> None:
-        self._flipped_since[flick] = flipped
+        self._flips_asked_for.keep(flick, flipped)
         _ask_the_gallery(self._gallery.checkout, "flipped", flick, flipped, popen=self._popen)

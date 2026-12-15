@@ -66,7 +66,6 @@ _.went
 _.up_next
 _.keeps  # funestra's FlickFlip asks GalleryFlips whether it keeps a flick's flip
 _.is_flipped  # funestra's FlickFlip asks GalleryFlips whether a flick it keeps is flipped
-_.version_group_of  # main_funestra's library source groups a video's versions by the gallery's group
 _.full_video_of  # main_funestra's clip jumps step from a cut to the full video the gallery links it to
 
 # --- Read from outside vulture's scan ---
