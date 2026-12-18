@@ -11,7 +11,7 @@ from pathlib import Path
 from app_support.bell import ring as ring_the_command_bell
 from funestra.as_he_reads_it import as_he_reads_it
 from funestra.file_channel import append_command
-from funestra.missed_words import DID_NOT_CATCH_IT, Miss, miss_in
+from funestra.missed_words import DID_NOT_CATCH_IT, Miss, NotSureOf, miss_in
 from funestra.omnipause import DURING_OMNIPAUSE as THE_SHARED_OMNIPAUSE
 from funestra.omnipause import VoiceHold, VoiceHolds
 from funestra.said_to_either_app import said_in
@@ -110,12 +110,6 @@ def command_rules(commands: Mapping[str, str], *, confidence_threshold: float,
 
 
 @dataclass(frozen=True)
-class _NotSureOf:
-    phrase: str
-    spoken_at: float
-
-
-@dataclass(frozen=True)
 class HostedVoice:
     vocabulary: HostedVocabulary = NO_HOSTED_VOCABULARY
     cmd_file: Path | str | None = None
@@ -153,8 +147,7 @@ class VoiceController:
         self._muted = threading.Event()
         self._clock = clock
         self._holds = VoiceHolds()
-        self._not_sure_of: _NotSureOf | None = None
-        self._not_sure_of_lock = threading.Lock()
+        self._not_sure_of = NotSureOf()
         self._words_forming = False
         self.done_starting = threading.Event()
         self.active_funestra: Callable[[], int | None] = lambda: None
@@ -256,8 +249,7 @@ class VoiceController:
 
     def mute(self) -> None:
         self._muted.set()
-        with self._not_sure_of_lock:
-            self._not_sure_of = None
+        self._not_sure_of.forget()
 
     def unmute(self) -> None:
         self._muted.clear()
@@ -304,19 +296,13 @@ class VoiceController:
             flash_message(logger, DID_NOT_CATCH_IT, source=SOURCE_SYSTEM, level=logging.WARNING)
             return
         if miss.doubted and self._listened_to_when(heard.spoken_at):
-            with self._not_sure_of_lock:
-                self._not_sure_of = _NotSureOf(miss.doubted, heard.spoken_at)
+            self._not_sure_of.keep(miss.doubted, spoken_at=heard.spoken_at)
         if miss.doubted:
             miss = replace(miss, words=self._shown(miss.doubted))
         self._report_words(miss, spoken_at=heard.spoken_at)
 
     def accept_what_it_was_not_sure_of(self) -> bool:
-        with self._not_sure_of_lock:
-            not_sure_of, self._not_sure_of = self._not_sure_of, None
-        if not_sure_of is None:
-            return False
-        self._hand_on(not_sure_of.phrase, spoken_at=not_sure_of.spoken_at)
-        return True
+        return self._not_sure_of.accept(self._hand_on)
 
     def _hand_on(self, phrase: str, *, spoken_at: float) -> None:
         written = self._write_spoken(phrase, spoken_at=spoken_at)
