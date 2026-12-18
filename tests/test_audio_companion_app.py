@@ -46,6 +46,13 @@ class TestTheSoundsInAFolder:
 
         assert SoundsIn(tmp_path).named("flick one") == filed
 
+    def test_an_enhanced_flick_plays_the_sound_filed_under_the_name_of_the_flick_it_was_made_from(
+            self, tmp_path: Path):
+        filed = tmp_path / "flick one.mp3"
+        filed.write_bytes(b"mp3")
+
+        assert SoundsIn(tmp_path).named("flick one_topaz") == filed
+
     def test_the_folder_is_read_once_for_all_the_sounds_already_in_it(self, tmp_path, monkeypatch):
         for name in ("flick one.mp3", "flick two.mp3"):
             (tmp_path / name).write_bytes(b"mp3")

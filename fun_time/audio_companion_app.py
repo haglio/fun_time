@@ -14,6 +14,7 @@ import pygame
 from app_support.cli import preparse_config_path
 from app_support.logging_utils import configure_logging, install_exception_logging
 from app_support.threading_utils import start_daemon_thread
+from app_support.video_names import strip_processing_suffixes
 from funestra.audio_outputs import Output, pick_output
 from funestra.file_channel import read_paused_state
 from pygame._sdl2.audio import get_audio_device_names
@@ -73,16 +74,17 @@ class SoundsIn:
         self._by_stem: dict[str, Path] = {}
 
     def named(self, stem: str) -> Path | None:
-        if stem not in self._by_stem:
+        filed_under = strip_processing_suffixes(stem)
+        if filed_under not in self._by_stem:
             self._by_stem = self._read()
-        return self._by_stem.get(stem)
+        return self._by_stem.get(filed_under)
 
     def _read(self) -> dict[str, Path]:
         found: dict[str, Path] = {}
         for folder, _folders, names in os.walk(self._folder):
             for sound in sorted((Path(folder, name) for name in names), key=_preferred_first):
                 if sound.suffix.lower() in SUPPORTED_EXTS:
-                    found.setdefault(sound.stem, sound)
+                    found.setdefault(strip_processing_suffixes(sound.stem), sound)
         return found
 
 
