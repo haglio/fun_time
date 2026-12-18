@@ -756,7 +756,7 @@ def test_a_run_whose_library_stops_answering_plays_the_flicks_an_earlier_run_kep
     assert vr == {"round.mp4"}
 
 
-def test_on_a_reorganized_machine_a_run_samples_the_2d_videos_kino_plays_and_the_satellites_enhanced_ones(
+def test_on_a_reorganized_machine_a_run_samples_the_2d_videos_kino_plays_and_the_satellites_ai_ones(
         tmp_path, monkeypatch):
     _a_reorganized_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"

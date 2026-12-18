@@ -728,8 +728,8 @@ def build_integration_config(tmp_path: Path) -> Path:
     integration_root = state_dir.parent
     library = made_up_library(integration_root)
     _link_the_flicks_of(_the_library_the_settings_name_if_a_run_made_it(), library)
-    portrait_dir = a_satellites_videos(library) / "portrait"
-    landscape_dir = a_satellites_videos(library) / "landscape"
+    portrait_dir, _as_made = a_satellites_videos(library, library_layout.PORTRAIT)
+    landscape_dir, _as_made = a_satellites_videos(library, library_layout.LANDSCAPE)
     for path in (state_dir, library / library_layout.ITEMS / library_layout.TRASH, portrait_dir, landscape_dir):
         path.mkdir(parents=True, exist_ok=True)
 

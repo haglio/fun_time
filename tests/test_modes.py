@@ -111,12 +111,13 @@ def test_a_video_of_a_reorganized_library_names_its_funscript_in_the_funscripts_
         tmp_path / "funscripts/non_trash" / FILED / "video one.funscript")
 
 
-def test_of_a_reorganized_library_a_video_a_model_made_is_listed_once_enhanced(tmp_path: Path):
+def test_of_a_reorganized_library_a_video_a_model_made_is_listed_once_as_made_until_it_is_enhanced(
+        tmp_path: Path):
     made_by_a_model = "videos/2D/portrait/AI/origenerator/A_Workflow"
     wanted = [tmp_path / "items/originals" / FILED / "video one.mp4",
-              tmp_path / "items/enhanced" / made_by_a_model / "video two.mp4"]
-    for video in (*wanted, tmp_path / "items/originals" / made_by_a_model / "video two.mp4",
-                  tmp_path / "items/originals" / made_by_a_model / "video three.mp4"):
+              tmp_path / "items/enhanced" / made_by_a_model / "video two.mp4",
+              tmp_path / "items/originals" / made_by_a_model / "video three.mp4"]
+    for video in (*wanted, tmp_path / "items/originals" / made_by_a_model / "video two.mp4"):
         _touch_with_mtime(video, 1)
 
     collected = videos_in(source_roots(f"{tmp_path / 'items/enhanced/videos'}|{tmp_path / 'items/originals/videos'}"))

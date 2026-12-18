@@ -201,13 +201,13 @@ class TestTheLibrary:
         assert cfg.paths.main_funestra_library_dirs == (library / "items/enhanced/videos",
                                                         library / "items/originals/videos")
 
-    def test_the_satellites_play_the_enhanced_flat_videos_of_their_geometry(
+    def test_the_satellites_play_the_flat_videos_a_model_made_in_their_geometry_enhanced_or_not(
             self, cfg_path: Path, library: Path):
         cfg = load_config(cfg_path)
 
         assert (cfg.paths.portrait_dirs, cfg.paths.landscape_dirs) == (
-            (library / "items/enhanced/videos/2D/portrait",),
-            (library / "items/enhanced/videos/2D/landscape",))
+            (library / "items/enhanced/videos/2D/portrait/AI", library / "items/originals/videos/2D/portrait/AI"),
+            (library / "items/enhanced/videos/2D/landscape/AI", library / "items/originals/videos/2D/landscape/AI"))
 
     def test_genaus_sounds_are_the_ones_kept_out_of_the_trash(self, cfg_path: Path, library: Path):
         cfg = load_config(cfg_path)
