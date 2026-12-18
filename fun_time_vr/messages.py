@@ -4,6 +4,8 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+from shared_ui.message_shape import time_to_read_ms
+
 from fun_time.event_log import (
     SOURCE_LANDSCAPE,
     SOURCE_PORTRAIT,
@@ -32,7 +34,7 @@ class FlashedMessage:
     seen_at_on_the_pumps_clock: float
 
     def still_up_at(self, now: float) -> bool:
-        return now - self.seen_at_on_the_pumps_clock < self.shown.time_to_read_ms / 1000
+        return now - self.seen_at_on_the_pumps_clock < time_to_read_ms(self.shown.text) / 1000
 
 
 class MessageBoard:

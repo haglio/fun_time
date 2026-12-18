@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 from shared_ui.icons import icon_then_text
 from shared_ui.message_shape import (
@@ -54,6 +54,10 @@ def test_a_message_sits_directly_on_its_funestra_so_a_window_over_the_funestra_c
         [4242], False)
 
 
+def _once_read(overlay: MessageOverlay) -> QTimer:
+    return overlay.findChild(QTimer, "once read")
+
+
 def _record(message: str, level: int = MESSAGE, mark: str = "") -> EventRecord:
     return EventRecord(1.0, level, "portrait", message, mark=mark)
 
@@ -63,7 +67,7 @@ def _record(message: str, level: int = MESSAGE, mark: str = "") -> EventRecord:
 def test_a_message_stays_up_as_long_as_its_words_take_to_read(overlay, said):
     overlay.flash(_record(said), _A_SATELLITE)
 
-    assert overlay._hide_timer.interval() == time_to_read_ms(said), (
+    assert _once_read(overlay).interval() == time_to_read_ms(said), (
         "the reading time of its words, the same rule a message over Origenerator's own "
         "slideshow follows")
 
@@ -114,14 +118,14 @@ def _staying(message: str) -> EventRecord:
 def test_a_message_that_stays_up_is_not_hidden_after_its_reading_time(overlay):
     overlay.flash(_staying("Request: no hat"), _A_SATELLITE)
 
-    assert (overlay.text(), overlay._hide_timer.isActive()) == ("Request: no hat", False)
+    assert (overlay.text(), _once_read(overlay).isActive()) == ("Request: no hat", False)
 
 
 def test_a_message_flashed_over_one_that_stays_up_gives_way_back_to_it_once_read(overlay):
     overlay.flash(_staying("working out no hat"), _A_SATELLITE)
     overlay.flash(_record("Videos only"), _A_SATELLITE)
 
-    overlay._hide_timer.timeout.emit()
+    _once_read(overlay).timeout.emit()
 
     assert (overlay.text(), overlay.isHidden()) == ("working out no hat", False)
 
@@ -139,6 +143,6 @@ def test_a_message_read_after_the_one_that_stayed_up_ended_is_hidden_once_read(o
     overlay.flash(_staying(""), _A_SATELLITE)
     overlay.flash(_record("Hat taken off"), _A_SATELLITE)
 
-    overlay._hide_timer.timeout.emit()
+    _once_read(overlay).timeout.emit()
 
     assert overlay.isHidden()
