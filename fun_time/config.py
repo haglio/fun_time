@@ -262,9 +262,9 @@ def the_library() -> Path:
     return Path(haglio_settings.value("library_root"))
 
 
-def a_satellites_videos(library: Path) -> Path:
-    enhanced, _as_made = library_plays.folders_played(library, library_layout.VIDEOS)
-    return enhanced / library_layout.FLAT
+def a_satellites_videos(library: Path, geometry: str) -> tuple[Path, ...]:
+    return tuple(folder / library_layout.FLAT / geometry / library_layout.AI for folder in
+                 library_plays.folders_played(library, library_layout.VIDEOS))
 
 
 def genaus_sounds(library: Path) -> Path:
@@ -278,8 +278,8 @@ def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir
         ahk_exe=require_path(paths_raw, "ahk_exe", source_path, base=project_dir, context="config.paths"),
         python_exe=require_path(paths_raw, "python_exe", source_path, base=project_dir, context="config.paths"),
         main_funestra_library_dirs=library_plays.folders_played(library, library_layout.VIDEOS),
-        portrait_dirs=(a_satellites_videos(library) / "portrait",),
-        landscape_dirs=(a_satellites_videos(library) / "landscape",),
+        portrait_dirs=a_satellites_videos(library, library_layout.PORTRAIT),
+        landscape_dirs=a_satellites_videos(library, library_layout.LANDSCAPE),
         state_dir=state_dir,
         broker_state_dir=resolve_path(project_dir, paths_raw["broker_state_dir"]) if paths_raw.get("broker_state_dir") else state_dir,
         sibling_checkouts=tuple(

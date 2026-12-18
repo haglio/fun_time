@@ -109,12 +109,21 @@ class TestAReorganizedLibrary:
         (vr,) = _videos(items / "originals/videos/VR/equirect_180_sbs/non_AI/full/films", "scene three.mp4")
         _videos(items / "enhanced/videos/2D/portrait/AI/origenerator/A_Workflow", "made one_topaz.mp4")
         _videos(items / "originals/videos/VR/equirect_180_sbs/AI/origenerator/A_Workflow", "made two.mp4")
+        _videos(items / "originals/videos/2D/portrait/AI/origenerator/A_Workflow", "never enhanced.mp4")
         the_list = _the_list(tmp_path, f"{items / 'enhanced/videos'}|{items / 'originals/videos'}",
                              vr_dirs=str(items / "originals/videos/VR"))
 
         assert (sorted(the_list.videos(MainListSettings())),
                 the_list.videos(MainListSettings(plays_flat=False))) == (
             sorted(map(str, (flat, enhanced, vr))), [str(vr)])
+
+    def test_enhanceds_keeps_the_enhanced_copy_and_leaves_out_a_video_never_enhanced(self, tmp_path):
+        items = tmp_path / "items"
+        _videos(items / "originals/videos/2D/landscape/non_AI/full/films", "scene one.mp4", "scene two.mp4")
+        (enhanced,) = _videos(items / "enhanced/videos/2D/landscape/non_AI/full/films", "scene two_topaz.mp4")
+        the_list = _the_list(tmp_path, f"{items / 'enhanced/videos'}|{items / 'originals/videos'}")
+
+        assert the_list.videos(MainListSettings(enhanced=True)) == [str(enhanced)]
 
 
 class TestShapes:

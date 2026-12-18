@@ -539,23 +539,38 @@ class TestKeepingAShape:
 
 
 class TestWhatTheLibraryPlays:
-    def test_it_opens_on_what_the_family_plays_never_an_unsent_ai_original_or_one_beside_its_enhanced_copy(
-            self, tmp_path):
+    @staticmethod
+    def _library(tmp_path: Path) -> tuple[Path, dict[str, Path]]:
         items = tmp_path / "items"
         made_by_a_model = "made_up_kind/2D/portrait/AI/origenerator/A_Workflow"
         made_elsewhere = "made_up_kind/2D/portrait/non_AI/external_site/A_Maker"
-        enhanced_copy = items / "enhanced" / made_by_a_model / "sent one.mp4"
-        its_original = items / "originals" / made_by_a_model / "sent one.mp4"
-        never_sent = items / "originals" / made_by_a_model / "never sent.mp4"
-        as_made = items / "originals" / made_elsewhere / "as made.mp4"
-        for video in (enhanced_copy, its_original, never_sent, as_made):
+        filed = {
+            "enhanced copy": items / "enhanced" / made_by_a_model / "enhanced one_topaz.mp4",
+            "its original": items / "originals" / made_by_a_model / "enhanced one.mp4",
+            "never enhanced": items / "originals" / made_by_a_model / "never enhanced.mp4",
+            "as made": items / "originals" / made_elsewhere / "as made.mp4",
+        }
+        for video in filed.values():
             video.parent.mkdir(parents=True, exist_ok=True)
             video.write_bytes(b"made up")
+        return items, filed
+
+    def test_it_opens_on_every_flick_an_ai_one_never_enhanced_included_never_one_beside_its_enhanced_copy(
+            self, tmp_path):
+        items, filed = self._library(tmp_path)
         library = LibraryFlicks((items / "enhanced/made_up_kind/2D", items / "originals/made_up_kind/2D"))
 
         opening = library.opening(recent=False, shuffled=False)
 
-        assert sorted(opening.flicks) == sorted([enhanced_copy, as_made])
+        assert sorted(opening.flicks) == sorted(
+            [filed["enhanced copy"], filed["never enhanced"], filed["as made"]])
+
+    def test_enhanceds_keeps_the_enhanced_copy_and_leaves_out_every_flick_never_enhanced(self, tmp_path):
+        items, filed = self._library(tmp_path)
+        library = LibraryFlicks((items / "enhanced/made_up_kind/2D", items / "originals/made_up_kind/2D"),
+                                enhanced=True)
+
+        assert library.listed(recent=False, shuffled=False) == [filed["enhanced copy"]]
 
 
 class TestLatest:
