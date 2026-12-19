@@ -6,23 +6,19 @@ import threading
 from pathlib import Path
 
 import pytest
-from app_support import bell, haglio_settings
+from app_support import bell
 from app_support.recorded_geometry import RECORDED_GEOMETRY
 
 from fun_time.gallery import (
     ASKED_FOR_S,
-    CONTRACT_FILE,
     Gallery,
     GalleryFlips,
     GalleryKeptOffTheLoop,
     favorite_in_the_gallery,
-    gallery_database_in,
     the_librarys_gallery,
-    the_librarys_origenerator,
     what_fun_time_reads,
 )
 from tests.made_up_gallery import (
-    DATABASE,
     a_row,
     a_video_from_a_start_image,
     made_up_gallery,
@@ -172,37 +168,6 @@ def test_an_older_gallery_without_the_optional_columns_still_reads(tmp_path):
 def test_no_gallery_or_a_missing_one_knows_no_video(tmp_path):
     for gallery in (Gallery.read(None), Gallery.read(tmp_path / "nowhere.db")):
         assert not gallery.is_favorite(_kino_copy(tmp_path, "alpha_00007_.mp4"))
-
-
-def _settings_with_projects_in(tmp_path: Path, monkeypatch) -> Path:
-    projects = tmp_path / "projects"
-    settings = tmp_path / "settings.json"
-    settings.write_text(json.dumps({**haglio_settings.load(), "project_roots": [str(projects)]}),
-                        encoding="utf-8")
-    monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
-    return projects
-
-
-def test_the_librarys_origenerator_is_the_one_in_the_haglio_projects(tmp_path, monkeypatch):
-    projects = _settings_with_projects_in(tmp_path, monkeypatch)
-    (projects / "origenerator").mkdir(parents=True)
-
-    assert the_librarys_origenerator() == projects / "origenerator"
-
-
-def test_the_gallery_is_where_its_origenerator_says_it_keeps_it(tmp_path):
-    checkout = made_up_origenerator(tmp_path)
-
-    assert gallery_database_in(checkout) == checkout / DATABASE
-
-
-def test_an_origenerator_that_publishes_no_gallery_has_none(tmp_path):
-    (tmp_path / "bare").mkdir()
-    (tmp_path / "odd").mkdir()
-    (tmp_path / "odd" / CONTRACT_FILE).write_text("[]", encoding="utf-8")
-
-    assert [gallery_database_in(place) for place in (None, tmp_path / "bare", tmp_path / "odd")] == [
-        None, None, None]
 
 
 def test_a_favorite_is_asked_of_the_command_origenerator_publishes_for_it(tmp_path):

@@ -4,7 +4,9 @@ import json
 import sqlite3
 from pathlib import Path
 
-from fun_time.gallery import CONTRACT_FILE, Gallery, GalleryKeptOffTheLoop
+from app_support.gallery_rows import CONTRACT_FILE
+
+from fun_time.gallery import Gallery, GalleryKeptOffTheLoop
 
 DATABASE = "state/origenerator.db"
 COLUMNS = ("prompt_id", "output_files", "positive_prompt", "negative_prompt", "seed", "params_json",
