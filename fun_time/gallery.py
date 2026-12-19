@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import logging
 import math
 import sqlite3
@@ -11,9 +10,7 @@ from pathlib import Path, PurePath
 
 from app_support import (
     gallery_rows,
-    haglio_settings,
     kino_folder,
-    siblings,
 )
 from app_support.bell import ListeningBell
 from app_support.gallery_records import (
@@ -26,33 +23,14 @@ from app_support.gallery_records import (
     library_file_of,
     version_group_of,
 )
+from app_support.gallery_rows import gallery_database_in, the_librarys_origenerator
 from app_support.subprocess_utils import hidden_subprocess_kwargs
 
 logger = logging.getLogger(__name__)
 
-CONTRACT_FILE = "origenerator_gallery_contract.json"
 _COLUMNS = ("prompt_id", "output_files")
 ASKED_FOR_S = 20.0
 _OPTIONAL = (*(column for column in RECORD_COLUMNS if column not in _COLUMNS), CUT_FROM)
-
-
-def the_librarys_origenerator() -> Path:
-    return siblings.project_dir("origenerator", haglio_settings.project_roots())
-
-
-def _published_by(checkout: Path | None) -> dict:
-    if checkout is None:
-        return {}
-    try:
-        published = json.loads((Path(checkout) / CONTRACT_FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return published if isinstance(published, dict) else {}
-
-
-def gallery_database_in(checkout: Path | None) -> Path | None:
-    kept_at = _published_by(checkout).get("database_path")
-    return Path(checkout) / kept_at if checkout is not None and isinstance(kept_at, str) else None
 
 
 def favorite_in_the_gallery(video: str | Path, checkout: Path | None, *,
@@ -67,7 +45,7 @@ def unfavorite_in_the_gallery(video: str | Path, checkout: Path | None, *,
 
 def _ask_the_gallery(checkout: Path | None, verb: str, video: str | Path, on: bool, *,
                      popen: Callable[..., object]) -> None:
-    command = _published_by(checkout).get("records_command")
+    command = gallery_rows.published_by(checkout).get("records_command")
     if checkout is None or not isinstance(command, list) or not command:
         logger.warning("No Origenerator publishes a way to record %s of %s in its gallery",
                        verb, video)
