@@ -6,7 +6,7 @@ from pathlib import Path
 
 from app_support import haglio_settings, library_layout, library_plays
 
-from fun_time.config import ProjectConfig, flicks_word, genaus_sounds, vr_as_it_was_made
+from fun_time.config import ProjectConfig, flicks_word, genaus_sounds
 
 SETTINGS_NAME = "haglio_settings.json"
 
@@ -15,7 +15,7 @@ def made_up_library(root: Path) -> Path:
     library = root / "library"
     for folder in library_plays.folders_played(library, flicks_word()):
         (folder / library_layout.FLAT).mkdir(parents=True, exist_ok=True)
-    vr_as_it_was_made(library, flicks_word()).mkdir(parents=True, exist_ok=True)
+    library_plays.vr_as_it_was_made(library, flicks_word()).mkdir(parents=True, exist_ok=True)
     genaus_sounds(library).mkdir(parents=True, exist_ok=True)
     for folder in library_plays.folders_played(library, library_layout.VIDEOS):
         folder.mkdir(parents=True, exist_ok=True)
