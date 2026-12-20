@@ -16,7 +16,10 @@ from fun_time.crown import Crown
 from fun_time.win32 import Win32Rect, window_rect
 from fun_time.window_layout import WindowRect, secondary_monitor_rects
 from fun_time.windows_bridge_startup import SATELLITE_PORTRAIT_TITLE
-from tests.made_up_library import a_folder_genau_plays_flicks_from, a_made_up_library_in_the_settings
+from tests.made_up_library import (
+    a_folder_genau_plays_flicks_from,
+    a_made_up_library_in_the_settings,
+)
 
 from .integration_support import (
     SESSION_MONITORS,

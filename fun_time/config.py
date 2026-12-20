@@ -40,11 +40,6 @@ def flicks_word() -> str:
     return haglio_settings.value("genau_flick_words", "many")
 
 
-def vr_as_it_was_made(library: Path, item_type: str) -> Path:
-    _enhanced, as_made = library_plays.folders_played(library, item_type)
-    return as_made / library_layout.VR
-
-
 @dataclass(frozen=True)
 class PathsConfig:
     ahk_exe: Path
@@ -71,7 +66,7 @@ class PathsConfig:
 
     @property
     def vr_flicks_dirs(self) -> tuple[Path, ...]:
-        return (vr_as_it_was_made(self.library, flicks_word()),)
+        return (library_plays.vr_as_it_was_made(self.library, flicks_word()),)
 
     @property
     def sibling_checkouts_path(self) -> str:
@@ -347,7 +342,7 @@ def _load_vr_config(raw: dict[str, Any] | None) -> VrConfig:
     values = raw or {}
     audio_device = values.get("audio_device")
     return VrConfig(
-        library_dirs=(vr_as_it_was_made(the_library(), library_layout.VIDEOS),),
+        library_dirs=(library_plays.vr_as_it_was_made(the_library(), library_layout.VIDEOS),),
         audio_device=str(audio_device) if audio_device else None,
         compositor_layers=bool(values.get("compositor_layers", False)),
     )

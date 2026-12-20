@@ -8,7 +8,10 @@ import pytest
 
 from fun_time.funestra_status import read_genau_status
 from fun_time.lock import SENT_TO_TRASH
-from tests.made_up_library import a_folder_genau_plays_flicks_from, a_made_up_library_in_the_settings
+from tests.made_up_library import (
+    a_folder_genau_plays_flicks_from,
+    a_made_up_library_in_the_settings,
+)
 
 from .integration_support import (
     FunTimeIntegrationSession,

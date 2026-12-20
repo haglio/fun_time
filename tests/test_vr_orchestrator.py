@@ -34,7 +34,7 @@ from fun_time import (
     windows_bridge_startup,
 )
 from fun_time import orchestrator as desktop_orchestrator
-from fun_time.config import load_config, vr_as_it_was_made
+from fun_time.config import load_config
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_deaths import (
     NO_ORIGENERATOR_SET_UP,
@@ -128,7 +128,7 @@ from tests.made_up_library import a_made_up_library_in_the_settings
 
 
 def _vr_folder(tmp_path: Path) -> Path:
-    return vr_as_it_was_made(tmp_path / "library", library_layout.VIDEOS)
+    return library_plays.vr_as_it_was_made(tmp_path / "library", library_layout.VIDEOS)
 
 
 def _flat_folder(tmp_path: Path) -> Path:

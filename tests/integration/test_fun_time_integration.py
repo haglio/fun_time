@@ -35,7 +35,10 @@ from fun_time.win32 import (
 from fun_time.win32_process import is_process_alive
 from fun_time.windows_bridge_sequencer import _resolve_satellite_hwnds
 from main_funestra.snippet_controller import SnippetState
-from tests.made_up_library import a_folder_genau_plays_flicks_from, a_made_up_library_in_the_settings
+from tests.made_up_library import (
+    a_folder_genau_plays_flicks_from,
+    a_made_up_library_in_the_settings,
+)
 
 from .integration_support import (
     COMMAND_BUDGET_S,
