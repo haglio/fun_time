@@ -70,7 +70,7 @@ from tests.integration.kept_copies import KeptCopies
 from tests.integration.run_clock import keep_time_by
 from tests.made_up_clocks import SleepDrivenClock, StarvedRun, a_ticking_clock
 from tests.made_up_library import (
-    a_folder_of_flicks,
+    a_folder_genau_plays_flicks_from,
     a_made_up_library_in_the_settings,
     settings_of_a_reorganized_library,
 )
@@ -528,7 +528,7 @@ def test_a_run_whose_settings_name_a_library_a_test_made_plays_its_flicks_and_th
     _a_reorganized_machine(tmp_path / "machine", monkeypatch)
     monkeypatch.setattr(integration_support, "RUN_ROOTS", [tmp_path / "test"])
     library = a_made_up_library_in_the_settings(monkeypatch, tmp_path / "test")
-    (a_folder_of_flicks(library, made_by_a_model=True) / "made up.mp4").write_bytes(b"")
+    (a_folder_genau_plays_flicks_from(library, made_by_a_model=True) / "made up.mp4").write_bytes(b"")
     try:
         config = load_integration_config(build_integration_config(tmp_path / "run"))
     finally:
