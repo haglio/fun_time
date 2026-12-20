@@ -16,7 +16,7 @@ from fun_time.crown import Crown
 from fun_time.win32 import Win32Rect, window_rect
 from fun_time.window_layout import WindowRect, secondary_monitor_rects
 from fun_time.windows_bridge_startup import SATELLITE_PORTRAIT_TITLE
-from tests.made_up_library import a_folder_of_flicks, a_made_up_library_in_the_settings
+from tests.made_up_library import a_folder_genau_plays_flicks_from, a_made_up_library_in_the_settings
 
 from .integration_support import (
     SESSION_MONITORS,
@@ -88,7 +88,7 @@ def test_a_portrait_genau_flick_on_the_crowned_main_funestra_trades_places_with_
         monkeypatch):
     temp_root = build_integration_temp_root()
     library = a_made_up_library_in_the_settings(monkeypatch, temp_root)
-    played_from = a_folder_of_flicks(library, made_by_a_model=True, geometry="portrait")
+    played_from = a_folder_genau_plays_flicks_from(library, made_by_a_model=True, geometry="portrait")
     _tall_test_pattern(played_from, seconds=2)
     session = FunTimeIntegrationSession(build_integration_config(temp_root))
     try:

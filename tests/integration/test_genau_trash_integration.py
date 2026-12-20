@@ -8,7 +8,7 @@ import pytest
 
 from fun_time.funestra_status import read_genau_status
 from fun_time.lock import SENT_TO_TRASH
-from tests.made_up_library import a_folder_of_flicks, a_made_up_library_in_the_settings
+from tests.made_up_library import a_folder_genau_plays_flicks_from, a_made_up_library_in_the_settings
 
 from .integration_support import (
     FunTimeIntegrationSession,
@@ -41,7 +41,7 @@ def test_genaus_keys_do_nothing_with_video_on_the_main_funestra_and_mark_trash_s
         monkeypatch):
     temp_root = build_integration_temp_root()
     library = a_made_up_library_in_the_settings(monkeypatch, temp_root)
-    played_from = a_folder_of_flicks(library, made_by_a_model=False)
+    played_from = a_folder_genau_plays_flicks_from(library, made_by_a_model=False)
     for name in ("alpha one.mp4", "beta two.mp4", "gamma three.mp4"):
         video_of_a_test_pattern(played_from / name, size="640x360", seconds=2)
     session = FunTimeIntegrationSession(build_integration_config(temp_root))

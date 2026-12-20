@@ -54,9 +54,10 @@ def the_flicks_are_called_pips(monkeypatch, folder: Path) -> None:
     monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
 
 
-def a_folder_of_flicks(library: Path, *, made_by_a_model: bool, geometry: str = "landscape") -> Path:
+def a_folder_genau_plays_flicks_from(library: Path, *, made_by_a_model: bool, geometry: str = "landscape") -> Path:
     place = library_layout.Place(
-        library_layout.ORIGINALS, flicks_word(), library_layout.FLAT, geometry,
+        library_layout.ENHANCED if made_by_a_model else library_layout.ORIGINALS,
+        flicks_word(), library_layout.FLAT, geometry,
         *((library_layout.AI, library_layout.ORIGENERATOR, "example model") if made_by_a_model
           else (library_layout.NON_AI, library_layout.GENAUMACHER, "example studio")))
     folder = place.folder_in(library, library_layout.ITEMS)
