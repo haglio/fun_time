@@ -143,8 +143,17 @@ def test_the_nav_map_keeps_its_thumbnails_in_fun_times_own_folder_of_the_library
     library = the_nav_map_library()
 
     assert library.thumbnails_dir == Path("C:/path/to/library-root/app_data/fun_time/nav_map_thumbnails")
-    assert library.kino_dir == Path("C:/path/to/library-root/videos/videos/kino")
-    assert library.genau_dir == Path("C:/path/to/library-root/videos/videos/genau")
+
+
+def test_the_nav_map_reads_ahead_through_the_videos_and_flicks_kino_and_genau_play(monkeypatch):
+    monkeypatch.setenv("HAGLIO_SETTINGS", "example")
+
+    library = the_nav_map_library()
+
+    root = Path("C:/path/to/library-root/items")
+    assert (library.kino_folders, library.genau_folders) == (
+        (root / "enhanced/videos", root / "originals/videos"),
+        (root / "enhanced/flicks", root / "originals/flicks"))
 
 
 def test_kino_takes_its_thumbnails_from_the_middle_of_a_video_and_genau_from_the_start(tmp_path):
@@ -156,8 +165,8 @@ def test_kino_takes_its_thumbnails_from_the_middle_of_a_video_and_genau_from_the
     def make(video, folder, *, height, grab):
         grabbed.append((video.name, grab))
 
-    kinos, genaus = NavMapLibrary(tmp_path / "thumbnails", tmp_path / "kino",
-                                   tmp_path / "genau").thumbnails(make=make, start=reader)
+    kinos, genaus = NavMapLibrary(tmp_path / "thumbnails", (tmp_path / "kino",),
+                                   (tmp_path / "genau",)).thumbnails(make=make, start=reader)
     reader.run()
 
     assert sorted(grabbed, key=str) == sorted([("full.mp4", middle_frame_of),

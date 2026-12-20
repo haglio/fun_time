@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from app_support import haglio_settings
+from app_support import haglio_settings, library_layout, library_plays
 from app_support.gallery_rows import is_video_name
 from app_support.threading_utils import start_daemon_thread
 from funestra.first_frames import first_frame_of, first_frame_thumbnail, middle_frame_of
@@ -84,22 +84,29 @@ def videos_under(folder: Path) -> Iterator[Path]:
 @dataclass(frozen=True)
 class NavMapLibrary:
     thumbnails_dir: Path
-    kino_dir: Path | None = None
-    genau_dir: Path | None = None
+    kino_folders: tuple[Path, ...] = ()
+    genau_folders: tuple[Path, ...] = ()
 
     def thumbnails(self, *, make: Callable[..., Path | None] = first_frame_thumbnail,
                  start: Callable[..., object] = start_daemon_thread,
                  ) -> tuple[NavMapThumbnails, NavMapThumbnails]:
-        return (self._thumbnails(partial(make, grab=middle_frame_of), start, self.kino_dir),
-                self._thumbnails(partial(make, grab=first_frame_of), start, self.genau_dir))
+        return (self._thumbnails(partial(make, grab=middle_frame_of), start, self.kino_folders),
+                self._thumbnails(partial(make, grab=first_frame_of), start, self.genau_folders))
 
-    def _thumbnails(self, make, start, videos: Path | None) -> NavMapThumbnails:
+    def _thumbnails(self, make, start, folders: tuple[Path, ...]) -> NavMapThumbnails:
         return NavMapThumbnails(self.thumbnails_dir, make=make, start=start,
-                              library=tuple if videos is None else partial(videos_under, videos))
+                              library=partial(videos_under_each, folders))
+
+
+def videos_under_each(folders: Iterable[Path]) -> Iterator[Path]:
+    for folder in folders:
+        yield from videos_under(folder)
 
 
 def the_nav_map_library() -> NavMapLibrary:
+    library = Path(haglio_settings.value("library_root"))
     return NavMapLibrary(
-        Path(haglio_settings.value("library_root"), "app_data", "fun_time", "nav_map_thumbnails"),
-        Path(haglio_settings.value("kino_dir")), Path(haglio_settings.value("genau_dir")))
+        library / "app_data" / "fun_time" / "nav_map_thumbnails",
+        library_plays.folders_played(library, library_layout.VIDEOS),
+        library_plays.folders_played(library, haglio_settings.value("genau_flick_words", "many")))
 

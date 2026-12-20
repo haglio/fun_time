@@ -40,8 +40,6 @@ def _write_a_config_relative_where_the_real_one_is(path: Path, **paths: str) -> 
             **paths,
             "ahk_exe": "C:/Program Files/AutoHotkey/v2/AutoHotkey64.exe",
             "python_exe": ".venv/Scripts/pythonw.exe",
-            "main_player_library_dirs": ["C:/library/main"],
-            "genau_dir": "C:/library/genau",
             "state_dir": "state",
             "genau_config_path": "C:/genau/genau_config.json",
             "genau_python_exe": "C:/genau/.venv/Scripts/pythonw.exe",
@@ -68,9 +66,7 @@ def _write_a_config_relative_where_the_real_one_is(path: Path, **paths: str) -> 
             "generate_video_url": "https://example.com/video",
             "generate_image_url": "https://example.com/create",
             "media_root": "generated",
-            "metadata_root": "C:/metadata",
         },
-        "vr": {"library_dirs": ["vr"]},
     }
     path.write_text(json.dumps(raw), encoding="utf-8")
     return path
@@ -158,7 +154,7 @@ def test_a_branch_session_plays_genau_on_the_live_sessions_numbers(checkouts):
     assert GenauSettings.read(branch_config).beats_per_loop == 2.0
 
 
-@pytest.mark.parametrize("key", ["genau_dir", "genau_python_exe", "genau_config_path"])
+@pytest.mark.parametrize("key", ["genau_python_exe", "genau_config_path"])
 def test_a_genau_key_no_session_reads_stays_out_of_the_branch_config(checkouts, key):
     branch_config = branch_session.build_branch_config(
         checkouts.worktree,

@@ -11,8 +11,8 @@ from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
 import pytest
+from app_support import library_layout, ports
 from app_support import origenerator_handoff as handoff
-from app_support import ports
 from app_support.origenerator_handoff import hand_over, take_the_takeover
 from app_support.startup_steps import STEP_LINE
 from app_support.testing import origenerator_handed_over
@@ -243,7 +243,6 @@ class TestRunStartupSequence:
         cfg = load_config(cfg_factory({
             "regen": {
                 "media_root": str(tmp_path / "media"),
-                "metadata_root": str(tmp_path / "metadata"),
             },
             **({"paths": paths} if paths else {}),
         }))
@@ -306,7 +305,7 @@ class TestRunStartupSequence:
 
         assert core_called["state_dir"] == tmp_path
         commands = core_called["m"].commands
-        assert Path(core_called["m"].regen.metadata_root) == tmp_path / "metadata", (
+        assert Path(core_called["m"].regen.metadata_root) == cfg.regen.metadata_root, (
             "the startup's playlist build collapses action groups from it")
         assert commands.broker_state_dir == str(cfg.paths.broker_state_dir), (
             "startup leaves a Broker found running there alone")
@@ -355,7 +354,7 @@ class TestRunStartupSequence:
         assert commands.genau_paused_file == str(cfg.genau.paused_file)
         assert commands.genau_status_file == str(cfg.genau.status_file)
         assert given.media.genau_flat_flicks == sources_spec(cfg.paths.flat_flicks_dirs)
-        assert given.regen.metadata_root == ""
+        assert given.regen.metadata_root == str(cfg.regen.metadata_root)
         assert commands.main_funestra_notice_file == str(cfg.main_funestra.notice_file)
         assert commands.dashboard_cmd_file == str(cfg.paths.state_dir / "dashboard_cmd.txt")
         assert commands.osr2_slot_port == str(ports.OSR2_SLOT)
@@ -492,9 +491,9 @@ class TestRunStartupSequence:
         assert given.kwargs["genau"].favorites is True
         assert given.args[0].commands.main_funestra_notice_file == manifest.commands.main_funestra_notice_file
 
-    def test_genau_is_launched_knowing_where_the_librarys_records_are(self, cfg_factory, tmp_path):
-        records = tmp_path / "library" / "videos" / "metadata"
-        cfg = load_config(cfg_factory({"regen": {"metadata_root": str(records)}}))
+    def test_genau_is_launched_knowing_where_the_librarys_records_are(self, cfg_factory, the_library, tmp_path):
+        records = library_layout.Filing(the_library, reorganized=True).records
+        cfg = load_config(cfg_factory())
         manifest_path = write_windows_bridge_manifest(cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME)
 
         with _sequencer_stubs(wait_for_window_by_title={"return_value": 88888}) as stubs:

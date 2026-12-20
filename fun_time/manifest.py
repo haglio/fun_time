@@ -56,7 +56,7 @@ def build_windows_bridge_manifest(
             "vr_library_dirs": sources_spec(config.vr.library_dirs),
             "genau_flat_flicks": sources_spec(config.paths.flat_flicks_dirs),
             "genau_vr_flicks": sources_spec(config.paths.vr_flicks_dirs),
-            "genau_audio": str(config.paths.genau_audio_dir),
+            "genau_audio": str(config.paths.genau_sounds),
         },
         "modules": {
             "main_funestra_module": "main_funestra",

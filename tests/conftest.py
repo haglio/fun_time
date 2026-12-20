@@ -36,7 +36,7 @@ from fun_time_vr import orchestrator as vr_orchestrator
 from tests.headset_refusal import his_headset_refused
 from tests.hosted_shows import an_origenerator_that_answers
 from tests.logging_state import logging_given_back
-from tests.made_up_genau import made_up_genau, point_the_shared_settings_at
+from tests.made_up_library import a_made_up_library_in_the_settings
 from tests.process_state import the_guard_for
 from tests.qt_application import application
 from tests.scratch import scratch_dir, scratch_root_of
@@ -287,7 +287,6 @@ def _cleanup_tmp_root():
 
 def _write_config(tmp_path: Path, overrides: dict | None = None) -> Path:
     (tmp_path / "state").mkdir(exist_ok=True)
-    (tmp_path / "videos" / "videos" / "main_player_library").mkdir(parents=True, exist_ok=True)
     (tmp_path / "origenerator").mkdir(exist_ok=True)
 
     cfg: dict = {
@@ -295,7 +294,6 @@ def _write_config(tmp_path: Path, overrides: dict | None = None) -> Path:
             "ahk_exe": str(tmp_path / "ahk.exe"),
             "python_exe": str(tmp_path / "python.exe"),
             "origenerator_dir": str(tmp_path / "origenerator"),
-            "main_player_library_dirs": [str(tmp_path / "videos" / "videos" / "main_player_library")],
             "state_dir": str(tmp_path / "state"),
         },
         "layout": {
@@ -327,14 +325,12 @@ def _deep_merge(base: dict, override: dict) -> None:
 
 
 @pytest.fixture
-def genaus_folder(tmp_path: Path, monkeypatch) -> Path:
-    folder = made_up_genau(tmp_path)
-    point_the_shared_settings_at(monkeypatch, folder)
-    return folder
+def the_library(tmp_path: Path, monkeypatch) -> Path:
+    return a_made_up_library_in_the_settings(monkeypatch, tmp_path)
 
 
 @pytest.fixture
-def cfg_path(tmp_path: Path, genaus_folder: Path) -> Path:
+def cfg_path(tmp_path: Path, the_library: Path) -> Path:
     return _write_config(tmp_path)
 
 
@@ -344,7 +340,7 @@ def hosted_origenerator(cfg_path: Path, monkeypatch) -> list[str]:
 
 
 @pytest.fixture
-def cfg_factory(tmp_path: Path, genaus_folder: Path):
+def cfg_factory(tmp_path: Path, the_library: Path):
     def factory(overrides: dict | None = None) -> Path:
         return _write_config(tmp_path, overrides)
     return factory

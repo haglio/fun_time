@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import ast
 import configparser
-import json
 import logging
+import re
 import threading
 from contextlib import ExitStack, contextmanager
 from functools import partial
@@ -12,7 +12,6 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-from app_support import haglio_settings
 from app_support.startup_steps import STEP_LINE
 from app_support.win32 import stamp_pinned_shortcuts
 
@@ -42,7 +41,7 @@ from fun_time.session_environment import SessionEnvironment
 from fun_time.session_handoff import VR, request_handoff
 from fun_time.windows_bridge_orchestrator import HotkeyScriptLaunch, SessionOver
 from tests.launcher_python import run_python_the_way_a_launcher_does
-from tests.made_up_genau import point_the_shared_settings_at
+from tests.made_up_library import the_library_is_reorganized
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 
@@ -175,19 +174,11 @@ class TestControllerManifest:
         assert commands["broker_cmd_file"] == str(broker_state / "broker_cmd.txt")
         assert commands["broker_mode_file"] == str(broker_state / "broker_mode.txt")
 
-    def test_main_funestra_library_dirs_joined_with_pipe(self, tmp_path: Path, cfg_factory):
-        extra = tmp_path / "extra"
-        extra.mkdir()
-        path = cfg_factory({"paths": {"main_player_library_dirs": [
-            str(tmp_path / "main_player_library"),
-            str(extra),
-        ]}})
-        cfg = load_config(path)
+    def test_the_main_funestras_library_folders_are_joined_with_pipe(self, cfg_path: Path):
+        cfg = load_config(cfg_path)
         manifest = build_windows_bridge_manifest(cfg)
         joined = manifest["media"]["main_funestra_library_sources"]
-        assert str(tmp_path / "main_player_library") in joined
-        assert str(extra) in joined
-        assert "|" in joined
+        assert set(map(str, cfg.paths.main_funestra_library_dirs)) <= set(joined.split("|"))
 
     def test_audio_companion_module_name_included(self, cfg_path: Path):
         cfg = load_config(cfg_path)
@@ -248,22 +239,18 @@ class TestControllerManifest:
         assert "random_faves_browser" not in build_windows_bridge_manifest(cfg)
 
     def test_regen_section_included(self, cfg_factory, tmp_path: Path):
-        path = cfg_factory({"regen": {
-            "media_root": str(tmp_path / "media"),
-            "metadata_root": str(tmp_path / "meta"),
-        }})
+        path = cfg_factory({"regen": {"media_root": str(tmp_path / "media")}})
         cfg = load_config(path)
         result = build_windows_bridge_manifest(cfg)
         assert result["regen"]["generate_video_url"] == "https://example.com/video"
         assert result["regen"]["generate_image_url"] == "https://example.com/create"
         assert result["regen"]["media_root"] == str(tmp_path / "media")
-        assert result["regen"]["metadata_root"] == str(tmp_path / "meta")
+        assert result["regen"]["metadata_root"] == str(cfg.regen.metadata_root)
 
-    def test_regen_roots_blank_when_unset(self, cfg_path: Path):
+    def test_the_media_root_is_blank_when_unset(self, cfg_path: Path):
         cfg = load_config(cfg_path)
         result = build_windows_bridge_manifest(cfg)
         assert result["regen"]["media_root"] == ""
-        assert result["regen"]["metadata_root"] == ""
 
     def test_write_windows_bridge_manifest_writes_expected_ini(self, cfg_factory, tmp_path: Path):
         cfg = load_config(cfg_factory())
@@ -299,24 +286,12 @@ class TestValidateConfig:
 
         require_the_library_folders(cfg)
 
-    def test_names_genaus_folder_when_nothing_in_it_is_laid_out_as_flicks_are(
-            self, cfg_path: Path, tmp_path: Path, monkeypatch):
-        genau = tmp_path / "bare_genau"
-        genau.mkdir()
-        point_the_shared_settings_at(monkeypatch, genau)
+    def test_names_genaus_sounds_folder_when_it_is_missing(self, cfg_path: Path, the_library: Path):
         cfg = self._config_stubbing_only_what_lives_under_tmp_path(cfg_path)
+        cfg.paths.genau_sounds.rmdir()
 
         validate_programs(cfg)
-        with pytest.raises(FileNotFoundError, match="bare_genau"):
-            require_the_library_folders(cfg)
-
-    def test_names_genaus_audio_folder_when_it_is_missing(
-            self, cfg_path: Path, genaus_folder: Path, tmp_path: Path, monkeypatch):
-        point_the_shared_settings_at(monkeypatch, genaus_folder, tmp_path / "no_such_audio")
-        cfg = self._config_stubbing_only_what_lives_under_tmp_path(cfg_path)
-
-        validate_programs(cfg)
-        with pytest.raises(FileNotFoundError, match="no_such_audio"):
+        with pytest.raises(FileNotFoundError, match=re.escape(str(cfg.paths.genau_sounds))):
             require_the_library_folders(cfg)
 
 
@@ -962,11 +937,8 @@ class TestALaunchThatNamesNoOrigenerator:
 
 
 def test_starting_makes_no_folder_in_the_library(cfg_path: Path, tmp_path: Path, monkeypatch):
-    kino = tmp_path / "library" / "kino"
-    settings = tmp_path / "kino_settings.json"
-    settings.write_text(json.dumps({**haglio_settings.load(), "kino_dir": str(kino)}), encoding="utf-8")
-    monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
+    library = the_library_is_reorganized(monkeypatch, tmp_path / "a library not yet made")
 
     orchestrator.ensure_runtime_files(load_config(cfg_path))
 
-    assert not kino.exists()
+    assert not library.exists()

@@ -67,8 +67,7 @@ RESERVED_IN_FILENAMES = r'[<>:"/\|?*]'
 
 DETACHED = "(detached)"
 
-_SUPERSEDED_PATH_KEYS = ("portrait_dir", "landscape_dir", "genau_dir", "genau_python_exe",
-                         "genau_config_path")
+_SUPERSEDED_PATH_KEYS = ("portrait_dir", "landscape_dir", "genau_python_exe", "genau_config_path")
 
 
 def _git(args: list[str], cwd: Path, *, stdin: str | None = None) -> str:
@@ -100,7 +99,6 @@ def _paths_a_branch_would_read_against_its_worktree(real: ProjectConfig) -> dict
         "paths": {
             "ahk_exe": paths.ahk_exe,
             "python_exe": paths.python_exe,
-            "main_player_library_dirs": paths.main_funestra_library_dirs,
             SIBLING_CHECKOUTS_KEY: paths.sibling_checkouts,
             "broker_tray_launcher": paths.broker_tray_launcher,
             "origenerator_dir": paths.origenerator_dir,
@@ -108,10 +106,6 @@ def _paths_a_branch_would_read_against_its_worktree(real: ProjectConfig) -> dict
         },
         "regen": {
             "media_root": regen.media_root,
-            "metadata_root": regen.metadata_root,
-        },
-        "vr": {
-            "library_dirs": real.vr.library_dirs,
         },
     }
 

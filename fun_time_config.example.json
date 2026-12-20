@@ -2,9 +2,6 @@
   "paths": {
     "ahk_exe": "C:/Program Files/AutoHotkey/v2/AutoHotkey64.exe",
     "python_exe": "C:/path/to/fun_time/.venv/Scripts/pythonw.exe",
-    "main_player_library_dirs": [
-      "C:/path/to/library/main"
-    ],
     "state_dir": "state",
     "broker_state_dir": "state",
     "broker_tray_launcher": "../broker/launch_broker_tray.vbs",
@@ -28,13 +25,9 @@
   "regen": {
     "generate_video_url": "https://example.com/video",
     "generate_image_url": "https://example.com/create",
-    "media_root": "C:/path/to/library/generated",
-    "metadata_root": "C:/path/to/metadata"
+    "media_root": "C:/path/to/library/generated"
   },
   "vr": {
-    "library_dirs": [
-      "C:/path/to/library/vr"
-    ],
     "audio_device": "Headset",
     "compositor_layers": false
   },
