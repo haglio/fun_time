@@ -9,11 +9,13 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from app_support import haglio_settings, library_layout, library_plays
+from app_support import library_layout, library_plays
 from app_support.gallery_rows import is_video_name
 from app_support.threading_utils import start_daemon_thread
 from funestra.first_frames import first_frame_of, first_frame_thumbnail, middle_frame_of
 from funestra.satellite_hud import MAP_THUMB_LONG_SIDE
+
+from fun_time.config import flicks_word, the_library
 
 logger = logging.getLogger(__name__)
 
@@ -104,9 +106,9 @@ def videos_under_each(folders: Iterable[Path]) -> Iterator[Path]:
 
 
 def the_nav_map_library() -> NavMapLibrary:
-    library = Path(haglio_settings.value("library_root"))
+    library = the_library()
     return NavMapLibrary(
         library / "app_data" / "fun_time" / "nav_map_thumbnails",
         library_plays.folders_played(library, library_layout.VIDEOS),
-        library_plays.folders_played(library, haglio_settings.value("genau_flick_words", "many")))
+        library_plays.folders_played(library, flicks_word()))
 
