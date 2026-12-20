@@ -431,7 +431,7 @@ _LONG_ENOUGH_TO_NUDGE_EACH_WAY_S = 60
 
 
 def _loaded_and_playing(status: MainFunestraStatus) -> bool:
-    return status.video != "" and status.duration_ms > 0 and not status.paused
+    return _told_to_play(status) and status.duration_ms > 0
 
 
 def _main_funestra_playing_in_kino_mode(session: FunTimeIntegrationSession) -> None:
@@ -440,6 +440,18 @@ def _main_funestra_playing_in_kino_mode(session: FunTimeIntegrationSession) -> N
         lambda: _loaded_and_playing(session.read_main_funestra_status()),
         description="the Main Funestra to be playing a loaded video in kino mode",
     )
+
+
+def _main_funestra_told_to_play_in_kino_mode(session: FunTimeIntegrationSession) -> None:
+    _in_kino_mode_and_out_of_omnipause(session)
+    session.wait_until(
+        lambda: _told_to_play(session.read_main_funestra_status()),
+        description="the Main Funestra to be told to play a video in kino mode",
+    )
+
+
+def _told_to_play(status: MainFunestraStatus) -> bool:
+    return status.video != "" and not status.paused
 
 
 @contextmanager
@@ -478,7 +490,7 @@ def test_fun_time_main_funestra_nudge_seeks_playback(
     s = shared_integration_session
     video = _clip_removed_with_its_session(s, "one minute.mp4", size="640x360",
                                            seconds=_LONG_ENOUGH_TO_NUDGE_EACH_WAY_S)
-    _main_funestra_playing_in_kino_mode(s)
+    _main_funestra_told_to_play_in_kino_mode(s)
     append_command(s.config.main_funestra.cmd_file, play_file(PlaylistItem(video)))
     try:
         s.wait_until(

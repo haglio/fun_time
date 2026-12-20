@@ -91,7 +91,7 @@ _PLAYHEAD_COMMANDS: dict[str, str] = {
 
 
 def step_refused(funestra: FunTimeFunestra, verb: str, config: BridgeConfig) -> list[WindowOp]:
-    status = config.scripted_status(funestra)
+    status = config.scripted_status(funestra, as_its_file_says_now=True)
     cannot = why_it_cannot_step(verb, status, VIDEO)
     if cannot is None:
         return []

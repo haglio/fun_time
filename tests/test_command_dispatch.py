@@ -29,6 +29,7 @@ from fun_time.content import load_content
 from fun_time.crown import Crown
 from fun_time.event_log import FAVORITE, MESSAGE, SOURCE_LANDSCAPE, SOURCE_MAIN, SOURCE_PORTRAIT
 from fun_time.fun_time_funestras import FunTimeFunestra
+from fun_time.funestra_news import FunestraNews
 from fun_time.funestra_status import GenauStatus
 from fun_time.gallery import Gallery, GalleryKeptOffTheLoop
 from fun_time.hosted_contract import WhenSaid
@@ -1718,6 +1719,23 @@ def test_a_ten_second_step_with_less_than_ten_seconds_to_go_stays_put_and_says_w
     assert [(op.op, op.key, op.source) for op in ops] == [("message", *expected_message)]
     assert not config.main_funestra.cmd_file.exists()
     assert _cmds(config, FunTimeFunestra.PORTRAIT) == []
+
+
+def test_a_step_back_is_judged_by_where_the_main_funestra_is_when_pressed_not_where_it_was_last_heard(
+        tmp_path: Path):
+    config = _make_config(tmp_path)
+    _publish_status(config.main_funestra.status_file, speed=1.0, duration_ms=60_000, position_ms=0)
+    config.news = FunestraNews.of(config)
+    try:
+        _publish_status(config.main_funestra.status_file, speed=1.0, duration_ms=60_000,
+                        position_ms=10_000)
+
+        _state, ops = dispatch_command("main_nudge_prev", _make_state(), config)
+    finally:
+        config.news.close()
+
+    assert ops == []
+    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").split() == ["SEEK_BACK"]
 
 
 @pytest.mark.parametrize(("command", "position_ms"), [
