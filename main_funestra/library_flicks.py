@@ -162,7 +162,7 @@ class LibraryFlicks:
         scanned = scan_flicks(self._folders, shuffle_on_load=shuffled, recent=recent)
         if recent:
             scanned = self._gallery_names.newest_first(scanned)
-        return self._shaped(library_plays.played(scanned))
+        return self._shaped(library_plays.playable(scanned))
 
     def _shaped(self, flicks: list[Path]) -> list[Path]:
         plays_flat, plays_vr = self._shapes
