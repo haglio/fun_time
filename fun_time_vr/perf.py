@@ -7,6 +7,8 @@ from collections.abc import Callable
 
 from funestra.frame_record import FrameRecord
 
+from .thread_cpu import cpu_ms_by_thread as _cpu_ms_by_thread
+
 
 class FramePerf:
     def __init__(
@@ -15,8 +17,11 @@ class FramePerf:
         logger: logging.Logger,
         interval_s: float = 5.0,
         clock=time.monotonic,
+        cpu_ms_by_thread: Callable[[], dict[str, float]] = _cpu_ms_by_thread,
     ) -> None:
         self._logger = logger
+        self._cpu_ms_by_thread = cpu_ms_by_thread
+        self._cpu_at_window_start = cpu_ms_by_thread()
         self._interval_s = interval_s
         self._clock = clock
         self._lock = threading.Lock()
@@ -49,7 +54,15 @@ class FramePerf:
             f"/{max(values):.1f}"
             for stage, values in sorted(samples.items())
         )
-        self._logger.info("PERF %.1fs fps=%.1f  %s  (ms p50/p95/max)", elapsed, fps, stages)
+        self._logger.info("PERF %.1fs fps=%.1f  %s  (ms p50/p95/max)  cpu ms: %s",
+                          elapsed, fps, stages, self._cpu_used_this_window())
+
+    def _cpu_used_this_window(self) -> str:
+        now = self._cpu_ms_by_thread()
+        before, self._cpu_at_window_start = self._cpu_at_window_start, now
+        used = {name: ms - before.get(name, 0.0) for name, ms in now.items()}
+        return " ".join(f"{name}={ms:.0f}" for name, ms in
+                        sorted(used.items(), key=lambda item: -item[1]))
 
 
 def _percentile(values: list[float], fraction: float) -> float:

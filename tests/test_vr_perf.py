@@ -76,3 +76,20 @@ class TestFramePerf:
             clock.now += 2.0
             perf.flush_off_the_render_thread()
         assert not caplog.records
+
+
+class TestCpuEachThreadUsed:
+    def test_each_window_says_how_much_processor_time_each_thread_used(self, caplog):
+        logger = logging.getLogger("test_vr_perf")
+        caplog.set_level(logging.INFO, logger=logger.name)
+        clock = _Clock()
+        used = iter([{"main-funestra": 0.0, "file-channels": 0.0},
+                     {"main-funestra": 1500.0, "file-channels": 250.0}])
+        perf = FramePerf(logger=logger, interval_s=_WINDOW_S, clock=clock,
+                         cpu_ms_by_thread=lambda: next(used))
+        for _ in range(_FRAMES_THAT_FILL_A_WINDOW):
+            clock.now += _FRAME_S
+            perf.frame_done()
+            perf.flush_off_the_render_thread()
+
+        assert "cpu ms: main-funestra=1500 file-channels=250" in caplog.records[0].getMessage()
