@@ -822,7 +822,7 @@ def _link_samples_of_genau(machines: PathsConfig, library: Path) -> None:
                                      (machines.vr_flicks_dirs, VR_FLICKS_A_RUN_SAMPLES, "VR")):
         linked = _link_a_draw_through_kept_copies(
             played_from, _kept_flicks_of_this_machine(kind, count), count, desc=f"{kind} flicks",
-            keep_only=library_plays.played, link_to=at_its_place)
+            keep_only=library_plays.playable, link_to=at_its_place)
         for flick, _linked in linked:
             sound = library_layout.sound_of(flick)
             if sound is not None and sound.exists():
@@ -1101,7 +1101,7 @@ def _kept_copy_of(kept: KeptCopies, candidate: Path, relative_video: Path) -> Pa
 
 
 def kinos_flat_videos(videos: list[Path]) -> list[Path]:
-    return [video for video in library_plays.played(videos)
+    return [video for video in library_plays.playable(videos)
             if not _is_filed_for_the_headset(video) and not kino_folder.is_ai_video(video)]
 
 

@@ -50,7 +50,7 @@ def videos_in(roots: Iterable[Path]) -> list[str]:
                 continue
             seen.add(key)
             files.append(video)
-    return library_plays.played(files)
+    return library_plays.playable(files)
 
 
 def _videos_under(root: Path) -> Iterator[str]:
