@@ -117,20 +117,22 @@ class BridgeConfig:
             return self.news.drive()
         return read_drive(self.genau_drive_file)
 
-    def main_funestra_status(self) -> MainFunestraStatus:
-        if self.news is not None:
+    def main_funestra_status(self, *, as_its_file_says_now: bool = False) -> MainFunestraStatus:
+        if self.news is not None and not as_its_file_says_now:
             return self.news.main_funestra_status()
         return read_main_funestra_status(self.main_funestra.status_file)
 
-    def satellite_status(self, funestra: FunTimeFunestra) -> SatelliteStatus:
-        if self.news is not None:
+    def satellite_status(self, funestra: FunTimeFunestra, *,
+                         as_its_file_says_now: bool = False) -> SatelliteStatus:
+        if self.news is not None and not as_its_file_says_now:
             return self.news.satellite_status(funestra)
         return read_satellite_status(self.satellite(funestra).status_file)
 
-    def scripted_status(self, funestra: FunTimeFunestra) -> ScriptedStatus:
+    def scripted_status(self, funestra: FunTimeFunestra, *,
+                        as_its_file_says_now: bool = False) -> ScriptedStatus:
         if funestra is FunTimeFunestra.MAIN:
-            return self.main_funestra_status()
-        return self.satellite_status(funestra)
+            return self.main_funestra_status(as_its_file_says_now=as_its_file_says_now)
+        return self.satellite_status(funestra, as_its_file_says_now=as_its_file_says_now)
 
     @property
     def regen(self) -> RegenConfig:
