@@ -24,7 +24,6 @@ from unittest import mock
 
 import pytest
 from app_support import haglio_settings, kino_folder, library_layout, library_plays
-from app_support.flick_folder import flat_flicks_in, flicks_folder_in, vr_flicks_in
 from app_support.osr2_device import Osr2Mode
 from app_support.osr2_slot import Osr2Slot
 from app_support.processes import kill_process_tree
@@ -43,6 +42,7 @@ from fun_time.config import (
     PROJECT_DIR,
     SIBLING_CHECKOUTS_KEY,
     PathsConfig,
+    a_satellites_videos,
     load_config,
 )
 from fun_time.dashboard_app import write_dashboard_command as press_as_the_dashboard_does
@@ -68,12 +68,11 @@ from fun_time.win32_process import (
 )
 from fun_time.windows_bridge_orchestrator import ChildProcess, kill_recorded_child
 from main_funestra.library import collapse_playlist_versions
-from tests.made_up_genau import (
+from tests.made_up_library import (
     SETTINGS_NAME,
-    genau_audio_beside,
-    made_up_genau,
+    made_up_library,
     settings_of_a_reorganized_library,
-    write_settings_naming_genau,
+    write_settings_naming,
 )
 from tests.scratch import remove_scratch
 
@@ -322,9 +321,8 @@ class FunTimeIntegrationSession:
 
 
     @property
-    def kinos_trash(self) -> Path:
-        with on_the_runs_settings(self.config.config_path):
-            return kino_folder.trash_folder_in(kino_folder.kino_dir())
+    def library_trash(self) -> Path:
+        return self.config.paths.library / library_layout.ITEMS / library_layout.TRASH
 
     def read_main_funestra_status(self) -> MainFunestraStatus:
         return published_status(read_main_funestra_status, self.config.main_funestra.status_file)
@@ -728,29 +726,23 @@ def build_integration_config(tmp_path: Path) -> Path:
     real = load_the_machines_config()
     state_dir = state_dir_of(tmp_path)
     integration_root = state_dir.parent
-    library = integration_root / "videos"
-    kino = library / "videos" / "kino"
-    trash_dir = kino_folder.trash_folder_in(kino)
-    portrait_dir = kino_folder.upscales_in(kino) / "portrait"
-    landscape_dir = kino_folder.upscales_in(kino) / "landscape"
-    primary_dir = library / "videos" / "primary"
-    metadata_root = library / "metadata"
-    for path in (state_dir, trash_dir, portrait_dir, landscape_dir, primary_dir):
+    library = made_up_library(integration_root)
+    _link_the_flicks_of(_the_library_the_settings_name_if_a_run_made_it(), library)
+    portrait_dir = a_satellites_videos(library) / "portrait"
+    landscape_dir = a_satellites_videos(library) / "landscape"
+    for path in (state_dir, library / library_layout.ITEMS / library_layout.TRASH, portrait_dir, landscape_dir):
         path.mkdir(parents=True, exist_ok=True)
 
-    _link_primary_samples(real, primary_dir, metadata_root=metadata_root, kept=_kept_copies_of_this_machine())
+    _link_primary_samples(real, library, kept=_kept_copies_of_this_machine())
     portrait_paths = _link_sample_files(real.paths.portrait_dirs, portrait_dir, count=2,
                                         kept=_kept_samples_of_this_machine("portrait"))
     landscape_paths = _link_sample_files(real.paths.landscape_dirs, landscape_dir, count=2,
                                          kept=_kept_samples_of_this_machine("landscape"))
 
     config = json.loads(real.config_path.read_text(encoding="utf-8"))
-    config["paths"]["main_player_library_dirs"] = [str(primary_dir)]
     config["paths"]["state_dir"] = str(state_dir)
-    config["paths"].pop("genau_dir", None)
     run_from_this_installation(config)
     apply_this_checkouts_siblings(config)
-    config.setdefault("regen", {})["metadata_root"] = str(metadata_root)
     strip_what_the_desktop_does_not_isolate(config)
     host_the_stand_in(config, write_stand_in_checkout(
         integration_root / "origenerator_stand_in",
@@ -761,8 +753,23 @@ def build_integration_config(tmp_path: Path) -> Path:
     config_path = integration_root / INTEGRATION_CONFIG_NAME
     config_path.write_text(json.dumps(config), encoding="utf-8")
     settings_of_the_run_at(config_path).write_text(
-        json.dumps({**haglio_settings.load(), "kino_dir": str(kino)}), encoding="utf-8")
+        json.dumps(settings_of_a_reorganized_library(library)), encoding="utf-8")
     return config_path
+
+
+def _the_library_the_settings_name_if_a_run_made_it() -> Path | None:
+    library = Path(haglio_settings.value("library_root"))
+    return library if any(library.is_relative_to(root) for root in RUN_ROOTS) else None
+
+
+def _link_the_flicks_of(made_by_a_run: Path | None, library: Path) -> None:
+    if made_by_a_run is None:
+        return
+    for file in made_by_a_run.rglob("*"):
+        if file.is_file():
+            linked = library / file.relative_to(made_by_a_run)
+            linked.parent.mkdir(parents=True, exist_ok=True)
+            _safe_link(file, linked)
 
 
 RUN_ROOTS: list[Path] = []
@@ -785,30 +792,18 @@ def on_the_settings_this_machine_has() -> Iterator[None]:
 def genau_where_this_machine_keeps_it() -> Iterator[None]:
     with on_the_settings_this_machine_has():
         machines = haglio_settings.load()
-        reorganized = haglio_settings.library_is_reorganized()
     root = build_integration_temp_root()
-    the_machines = (_settings_of_a_reorganized_machine(root, machines) if reorganized
-                    else _settings_of_this_machine_in_todays_layout(root, machines))
+    the_machines = _settings_of_the_machine(root, machines)
     with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(the_machines)}):
-        genau = _a_genau_laid_out_as_before_holding_samples_of(
-            load_config(the_machines_config_path()).paths, root)
-    the_runs = write_settings_naming_genau(
-        root, genau, genau_audio_beside(genau),
-        kino=None if reorganized else Path(machines["kino_dir"]))
+        library = made_up_library(root)
+        _link_samples_of_genau(load_config(the_machines_config_path()).paths, library)
+    the_runs = write_settings_naming(root, library, genau_flick_words=machines["genau_flick_words"])
     with mock.patch.dict(os.environ, {haglio_settings.SETTINGS_ENV: str(the_runs),
                                       MACHINES_SETTINGS_ENV: str(the_machines)}):
         yield
 
 
-def _settings_of_this_machine_in_todays_layout(folder: Path, machines: dict) -> Path:
-    machines_folder = folder / "the_machine"
-    machines_folder.mkdir()
-    return write_settings_naming_genau(
-        machines_folder, Path(machines["genau_dir"]), Path(machines["genau_audio_dir"]),
-        kino=Path(machines["kino_dir"]))
-
-
-def _settings_of_a_reorganized_machine(folder: Path, machines: dict) -> Path:
+def _settings_of_the_machine(folder: Path, machines: dict) -> Path:
     settings = folder / "the_machines_settings.json"
     settings.write_text(json.dumps(settings_of_a_reorganized_library(
         machines["library_root"], genau_flick_words=machines["genau_flick_words"])), encoding="utf-8")
@@ -819,25 +814,20 @@ FLAT_FLICKS_A_RUN_SAMPLES = 12
 VR_FLICKS_A_RUN_SAMPLES = 4
 
 
-def _a_genau_laid_out_as_before_holding_samples_of(machines: PathsConfig, root: Path) -> Path:
-    genau = made_up_genau(root)
-    flicks = flicks_folder_in(genau)
-    for played_from, home, count, kind in (
-            (machines.flat_flicks_dirs, flat_flicks_in(flicks), FLAT_FLICKS_A_RUN_SAMPLES, "2D"),
-            (machines.vr_flicks_dirs, vr_flicks_in(flicks), VR_FLICKS_A_RUN_SAMPLES, "VR")):
-        home.mkdir(parents=True, exist_ok=True)
+def _link_samples_of_genau(machines: PathsConfig, library: Path) -> None:
+    def at_its_place(file: Path) -> Path:
+        return library / file.relative_to(machines.library)
+
+    for played_from, count, kind in ((machines.flat_flicks_dirs, FLAT_FLICKS_A_RUN_SAMPLES, "2D"),
+                                     (machines.vr_flicks_dirs, VR_FLICKS_A_RUN_SAMPLES, "VR")):
         linked = _link_a_draw_through_kept_copies(
             played_from, _kept_flicks_of_this_machine(kind, count), count, desc=f"{kind} flicks",
-            keep_only=library_plays.played, link_to=functools.partial(_filed_under, home, played_from))
+            keep_only=library_plays.played, link_to=at_its_place)
         for flick, _linked in linked:
             sound = library_layout.sound_of(flick)
             if sound is not None and sound.exists():
-                _safe_link(sound, genau_audio_beside(genau) / sound.name)
-    return genau
-
-
-def _filed_under(home: Path, played_from, flick: Path) -> Path:
-    return home / next(flick.relative_to(folder) for folder in played_from if flick.is_relative_to(folder))
+                at_its_place(sound).parent.mkdir(parents=True, exist_ok=True)
+                _safe_link(sound, at_its_place(sound))
 
 
 def _link_a_draw_through_kept_copies(played_from, kept: KeptCopies, count: int, *, desc: str,
@@ -1057,7 +1047,7 @@ def _kept_copies_in(folder: Path, *, kept_at_most: int = KEPT_AT_MOST) -> KeptCo
     return KeptCopies(folder, kept_at_most=kept_at_most)
 
 
-def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path, kept: KeptCopies,
+def _link_primary_samples(real_config, library: Path, *, kept: KeptCopies,
                           count: int = 5) -> list[Path]:
     machines_metadata_root = real_config.regen.metadata_root
     candidates = [(candidate, source_root)
@@ -1078,13 +1068,13 @@ def _link_primary_samples(real_config, dest_dir: Path, *, metadata_root: Path, k
         if relative_video.name in seen_names:
             continue
         seen_names.add(relative_video.name)
-        target = dest_dir / relative_video
+        target = library / candidate.relative_to(real_config.paths.library)
         target.parent.mkdir(parents=True, exist_ok=True)
         _safe_link(_kept_copy_of(kept, candidate, relative_video), target)
         kept.forget_all_but_the_newest()
         script = matching_funscript(str(candidate), machines_metadata_root)
         if script:
-            copied = Path(build_mirrored_funscript_path(str(target), metadata_root))
+            copied = Path(build_mirrored_funscript_path(str(target)))
             copied.parent.mkdir(parents=True, exist_ok=True)
             _safe_link(Path(script), copied)
         targets.append(target)

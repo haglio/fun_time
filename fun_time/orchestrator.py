@@ -85,7 +85,7 @@ def validate_programs(config) -> None:
 
 def the_library_folders(config) -> list[Path]:
     return [*config.paths.main_funestra_library_dirs, *config.paths.flat_flicks_dirs,
-            config.paths.genau_audio_dir]
+            config.paths.genau_sounds]
 
 
 def require_the_library_folders(config) -> None:

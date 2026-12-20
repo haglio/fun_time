@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from app_support import library_layout, library_plays
 from app_support.origenerator_handoff import the_session_starting_in, this_process
 from app_support.startup_steps import STEP_LINE
 from app_support.testing import mutex_free
@@ -33,7 +34,7 @@ from fun_time import (
     windows_bridge_startup,
 )
 from fun_time import orchestrator as desktop_orchestrator
-from fun_time.config import load_config
+from fun_time.config import load_config, vr_as_it_was_made
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_deaths import (
     NO_ORIGENERATOR_SET_UP,
@@ -123,15 +124,22 @@ from fun_time_vr.orchestrator import (
 )
 from tests.hosted_shows import an_app_that_opens_each_slideshow_asked_of_it
 from tests.loading_screen_beats import heard_from_again_once_stale
-from tests.made_up_genau import made_up_genau, point_the_shared_settings_at
+from tests.made_up_library import a_made_up_library_in_the_settings
+
+
+def _vr_folder(tmp_path: Path) -> Path:
+    return vr_as_it_was_made(tmp_path / "library", library_layout.VIDEOS)
+
+
+def _flat_folder(tmp_path: Path) -> Path:
+    _enhanced, as_made = library_plays.folders_played(tmp_path / "library", library_layout.VIDEOS)
+    return as_made / library_layout.FLAT
 
 
 @pytest.fixture
 def config(tmp_path, monkeypatch):
-    library = tmp_path / "library"
-    vr_dir = library / "VR" / "finished"
-    flat_dir = library / "2D"
-    for directory in (vr_dir, flat_dir, tmp_path / "trash"):
+    a_made_up_library_in_the_settings(monkeypatch, tmp_path)
+    for directory in (_vr_folder(tmp_path), _flat_folder(tmp_path), tmp_path / "trash"):
         directory.mkdir(parents=True)
     ahk = tmp_path / "AutoHotkey64.exe"
     python = tmp_path / "python.exe"
@@ -144,7 +152,6 @@ def config(tmp_path, monkeypatch):
           "paths": {{
             "ahk_exe": "{ahk}",
             "python_exe": "{python}",
-            "main_player_library_dirs": ["{flat}"],
             "state_dir": "{state}"
           }},
           "layout": {{
@@ -153,40 +160,35 @@ def config(tmp_path, monkeypatch):
           }},
           "audio_companion": {{"host": "127.0.0.1", "port": 50556}},
           "vr": {{
-            "library_dirs": ["{vr}"],
             "audio_device": "Example Headset"
           }}
         }}
         """.format(
             ahk=str(ahk).replace("\\", "/"),
             python=str(python).replace("\\", "/"),
-            flat=str(flat_dir).replace("\\", "/"),
             state=str(tmp_path / "state").replace("\\", "/"),
-            vr=str(vr_dir).replace("\\", "/"),
         ),
         encoding="utf-8",
     )
-    point_the_shared_settings_at(monkeypatch, made_up_genau(tmp_path))
     return load_config(config_path)
 
 
 class TestVrConfig:
     def test_vr_section_loads(self, config, tmp_path):
-        assert config.vr.library_dirs == (tmp_path / "library" / "VR" / "finished",)
+        assert config.vr.library_dirs == (_vr_folder(tmp_path),)
         assert config.vr.audio_device == "Example Headset"
         assert config.vr.compositor_layers is False
 
-    def test_absent_vr_section_defaults_empty(self, config, tmp_path):
+    def test_absent_vr_section_names_no_audio_device(self, config, tmp_path):
         raw = (tmp_path / "fun_time_config.json").read_text(encoding="utf-8")
         stripped = raw[: raw.rindex(',\n          "vr"')] + "\n        }"
         bare_path = tmp_path / "bare_config.json"
         bare_path.write_text(stripped, encoding="utf-8")
         bare = load_config(bare_path)
-        assert bare.vr.library_dirs == ()
         assert bare.vr.audio_device is None
 
     def test_validate_rejects_a_missing_vr_dir(self, config, tmp_path):
-        (tmp_path / "library" / "VR" / "finished").rmdir()
+        _vr_folder(tmp_path).rmdir()
         with pytest.raises(FileNotFoundError):
             validate_vr_config(config)
 
@@ -194,10 +196,8 @@ class TestVrConfig:
 class TestVrManifest:
     def test_primary_sources_merge_vr_first_then_the_desktop_dirs(self, config, tmp_path):
         spec = main_funestra_sources(config)
-        assert spec.split("|") == [
-            str(tmp_path / "library" / "VR" / "finished"),
-            str(tmp_path / "library" / "2D"),
-        ]
+        assert spec.split("|") == [str(_vr_folder(tmp_path)),
+                                   *map(str, config.paths.main_funestra_library_dirs)]
 
     @pytest.mark.parametrize("build", [build_windows_bridge_manifest, build_vr_manifest])
     def test_every_reader_of_the_manifest_sees_the_vr_rotation_as_the_main_sources(
@@ -599,8 +599,7 @@ class TestStockingThePlaylistsThroughFunTimesOwnBuilders:
 
     @staticmethod
     def _library(tmp_path) -> tuple[Path, Path]:
-        library = tmp_path / "library"
-        vr_video, flat = library / "VR" / "finished" / "scene one.mp4", library / "2D" / "scene two.mp4"
+        vr_video, flat = _vr_folder(tmp_path) / "scene one.mp4", _flat_folder(tmp_path) / "scene two.mp4"
         for video in (vr_video, flat):
             video.write_bytes(b"")
         return vr_video, flat
@@ -621,7 +620,7 @@ class TestStockingThePlaylistsThroughFunTimesOwnBuilders:
         self._library(tmp_path)
 
         self._stock(config, tmp_path,
-                    main_video=str(tmp_path / "library" / "2D" / "gone since.mp4"))
+                    main_video=str(_flat_folder(tmp_path) / "gone since.mp4"))
 
         assert "gone since" not in self._main_list(tmp_path)[0]
 
@@ -638,7 +637,7 @@ class TestStockingThePlaylistsThroughFunTimesOwnBuilders:
 
     def test_2d_only_holds_every_2d_video_and_no_vr_one(self, config, tmp_path):
         _vr_video, flat = self._library(tmp_path)
-        arrived = tmp_path / "library" / "2D" / "scene three.mp4"
+        arrived = _flat_folder(tmp_path) / "scene three.mp4"
         arrived.write_bytes(b"")
 
         self._stock(config, tmp_path, main_video=str(flat),

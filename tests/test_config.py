@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 from app_support import haglio_settings, ports
-from app_support.flick_folder import flat_flicks_in
 from app_support.win32 import mutex_name
 
 from fun_time import config
@@ -18,7 +17,6 @@ from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.loopback_server import LOOPBACK_PORT
 from fun_time.project_paths import PROJECT_DIR, PROJECT_ICON
 from fun_time.single_instance import MUTEX_ORCHESTRATOR
-from tests.made_up_genau import point_the_shared_settings_at, the_library_is_reorganized
 
 
 class TestLoadConfig:
@@ -79,16 +77,6 @@ class TestLoadConfig:
         cfg_file.write_text(json.dumps({"paths": "nope"}), encoding="utf-8")
         with pytest.raises(TypeError):
             load_config(cfg_file)
-
-    def test_raises_when_main_funestra_library_dirs_empty(self, cfg_factory):
-        path = cfg_factory({"paths": {"main_player_library_dirs": []}})
-        with pytest.raises(ValueError, match="main_player_library_dirs"):
-            load_config(path)
-
-    def test_main_funestra_library_dirs_not_a_list(self, cfg_factory):
-        path = cfg_factory({"paths": {"main_player_library_dirs": "not-a-list"}})
-        with pytest.raises(TypeError, match="main_player_library_dirs"):
-            load_config(path)
 
     def test_loads_paths_correctly(self, cfg_path: Path, tmp_path: Path):
         cfg = load_config(cfg_path)
@@ -174,108 +162,24 @@ class TestRegenConfig:
         assert cfg.regen.generate_video_url == "https://example.com/video"
         assert cfg.regen.generate_image_url == "https://example.com/create"
         assert cfg.regen.media_root is None
-        assert cfg.regen.metadata_root is None
 
     def test_reads_values_when_present(self, cfg_factory, tmp_path: Path):
         path = cfg_factory({"regen": {
             "media_root": str(tmp_path / "media"),
-            "metadata_root": str(tmp_path / "meta"),
         }})
         cfg = load_config(path)
         assert cfg.regen.media_root == tmp_path / "media"
-        assert cfg.regen.metadata_root == tmp_path / "meta"
-
-    def test_multiple_main_funestra_library_dirs(self, tmp_path: Path, cfg_factory):
-        extra = tmp_path / "extra"
-        extra.mkdir()
-        path = cfg_factory({"paths": {"main_player_library_dirs": [
-            str(tmp_path / "main_player_library"),
-            str(extra),
-        ]}})
-        cfg = load_config(path)
-        assert len(cfg.paths.main_funestra_library_dirs) == 2
 
 
-class TestTheVrVideosFolder:
-    def test_the_folder_all_of_haglio_shares_is_where_the_vr_videos_are(
-            self, cfg_factory, tmp_path: Path, monkeypatch):
-        shared = tmp_path / "videos" / "VR" / "finished"
-        settings = tmp_path / "vr_settings.json"
-        settings.write_text(json.dumps({**haglio_settings.load(), "vr_videos_dir": str(shared)}),
-                            encoding="utf-8")
-        monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
-
-        cfg = load_config(cfg_factory({"vr": {"library_dirs": [str(tmp_path / "old vr")]}}))
-
-        assert cfg.vr.library_dirs == (shared,)
-
-    def test_settings_that_name_no_vr_folder_leave_the_config_files_folders(
-            self, cfg_factory, tmp_path: Path):
-        cfg = load_config(cfg_factory({"vr": {"library_dirs": [str(tmp_path / "old vr")]}}))
-
-        assert cfg.vr.library_dirs == (tmp_path / "old vr",)
-
-
-class TestKinosFolder:
-    def test_the_satellites_play_from_the_kino_folder_all_of_haglio_shares(
-            self, cfg_path: Path, tmp_path: Path, monkeypatch):
-        kino = tmp_path / "kino"
-        settings = tmp_path / "kino_settings.json"
-        settings.write_text(json.dumps({**haglio_settings.load(), "kino_dir": str(kino)}), encoding="utf-8")
-        monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
-
-        cfg = load_config(cfg_path)
-
-        assert (cfg.paths.portrait_dirs, cfg.paths.landscape_dirs) == (
-            (kino / "2D" / "AI" / "portrait",), (kino / "2D" / "AI" / "landscape",))
-
-    def test_folders_left_in_the_config_file_are_not_where_kino_is(self, cfg_factory, tmp_path: Path):
-        cfg = load_config(cfg_factory({"paths": {"portrait_dirs": [str(tmp_path / "old portrait")]}}))
-
-        assert tmp_path / "old portrait" not in cfg.paths.portrait_dirs
-
-
-class TestGenausFolders:
-    def test_the_settings_all_of_haglio_shares_say_where_genaus_flicks_and_audio_are(
-            self, cfg_path: Path, tmp_path: Path, monkeypatch):
-        genau = tmp_path / "another_genau"
-        flat_flicks_in(genau / "made_up_name").mkdir(parents=True)
-        audio = tmp_path / "somewhere_else" / "sounds"
-        point_the_shared_settings_at(monkeypatch, genau, audio)
-
-        cfg = load_config(cfg_path)
-
-        assert (cfg.paths.flat_flicks_dirs, cfg.paths.vr_flicks_dirs, cfg.paths.genau_audio_dir) == (
-            (genau / "made_up_name" / "2D",), (genau / "made_up_name" / "VR",), audio)
-
-    def test_a_genau_folder_with_nothing_laid_out_in_it_is_refused_in_the_rooms_own_word(
-            self, cfg_path: Path, tmp_path: Path, monkeypatch):
-        empty = tmp_path / "empty_genau"
-        empty.mkdir()
-        settings = tmp_path / "settings.json"
-        settings.write_text(json.dumps({**haglio_settings.load(), "genau_dir": str(empty),
-                                        "genau_flick_words": {"one": "pip", "many": "pips"}}),
-                            encoding="utf-8")
-        monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
-        cfg = load_config(cfg_path)
-
-        with pytest.raises(FileNotFoundError, match="is laid out as Genau's pips are"):
-            _ = cfg.paths.flat_flicks_dirs
-
-    def test_a_genau_dir_left_in_the_config_file_is_not_where_genau_is(
-            self, cfg_factory, genaus_folder: Path, tmp_path: Path):
-        old = tmp_path / "old_genau"
-        flat_flicks_in(old / "old_name").mkdir(parents=True)
-
-        cfg = load_config(cfg_factory({"paths": {"genau_dir": str(old)}}))
-
-        assert cfg.paths.genau_dir == genaus_folder
-
-
-class TestAReorganizedLibrary:
+class TestTheLibrary:
     @pytest.fixture
     def library(self, cfg_path: Path, tmp_path: Path, monkeypatch) -> Path:
-        return the_library_is_reorganized(monkeypatch, tmp_path / "library")
+        library = tmp_path / "library"
+        settings = tmp_path / "library_settings.json"
+        settings.write_text(json.dumps({**haglio_settings.load(), "library_root": str(library)}),
+                            encoding="utf-8")
+        monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
+        return library
 
     def test_genau_plays_the_flat_flicks_that_were_enhanced_and_the_ones_that_were_not(
             self, cfg_path: Path, library: Path):
@@ -308,7 +212,7 @@ class TestAReorganizedLibrary:
     def test_genaus_sounds_are_the_ones_kept_out_of_the_trash(self, cfg_path: Path, library: Path):
         cfg = load_config(cfg_path)
 
-        assert cfg.paths.genau_audio_dir == library / "audio/non_trash/flicks"
+        assert cfg.paths.genau_sounds == library / "audio/non_trash/flicks"
 
     def test_the_headsets_kino_plays_the_vr_videos_as_they_were_made(
             self, cfg_path: Path, library: Path):
@@ -321,6 +225,12 @@ class TestAReorganizedLibrary:
         cfg = load_config(cfg_path)
 
         assert cfg.regen.metadata_root == library / "metadata"
+
+    def test_folders_left_in_the_config_file_are_not_where_the_satellites_play_from(
+            self, cfg_factory, library: Path, tmp_path: Path):
+        cfg = load_config(cfg_factory({"paths": {"portrait_dirs": [str(tmp_path / "old portrait")]}}))
+
+        assert tmp_path / "old portrait" not in cfg.paths.portrait_dirs
 
 
 class TestProjectConfigProperties:

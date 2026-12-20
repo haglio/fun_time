@@ -5,11 +5,10 @@ import sys
 from pathlib import Path
 
 import pytest
-from app_support.flick_folder import flat_flicks_in, flicks_folder_in, trash_folder_in
 
 from fun_time.funestra_status import read_genau_status
 from fun_time.lock import SENT_TO_TRASH
-from tests.made_up_genau import made_up_genau, point_the_shared_settings_at
+from tests.made_up_library import a_folder_of_flicks, a_made_up_library_in_the_settings
 
 from .integration_support import (
     FunTimeIntegrationSession,
@@ -41,14 +40,12 @@ def _genaus_flick(session: FunTimeIntegrationSession) -> str:
 def test_genaus_keys_do_nothing_with_video_on_the_main_funestra_and_mark_trash_says_so_in_genau_mode(
         monkeypatch):
     temp_root = build_integration_temp_root()
-    genau = made_up_genau(temp_root)
-    point_the_shared_settings_at(monkeypatch, genau)
-    played_from = flat_flicks_in(flicks_folder_in(genau)) / "non_AI"
-    played_from.mkdir()
+    library = a_made_up_library_in_the_settings(monkeypatch, temp_root)
+    played_from = a_folder_of_flicks(library, made_by_a_model=False)
     for name in ("alpha one.mp4", "beta two.mp4", "gamma three.mp4"):
         video_of_a_test_pattern(played_from / name, size="640x360", seconds=2)
-    trash = trash_folder_in(genau)
     session = FunTimeIntegrationSession(build_integration_config(temp_root))
+    trash = session.library_trash
     try:
         session.start()
         session.wait_until(lambda: _genaus_flick(session), timeout=15,

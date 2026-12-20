@@ -17,7 +17,7 @@ from fun_time.shared_state import BridgeState
 from fun_time.voice_commands import VOICE_COMMANDS
 from fun_time.windows_bridge_dispatch_loop import build_bridge_config_from_manifest
 from fun_time_vr.orchestrator import build_vr_manifest
-from tests.made_up_genau import with_made_up_genau
+from tests.made_up_library import with_a_made_up_library
 
 
 def _channels_of_verbs(config: BridgeConfig) -> dict[str, Path | None]:
@@ -67,7 +67,6 @@ def app_at_hand(root: Path, *, names_an_origenerator: bool = True):
     paths = {
         "ahk_exe": str(root / "AutoHotkey64.exe"),
         "python_exe": str(root / "python.exe"),
-        "main_player_library_dirs": [str(folders["primary"])],
         "state_dir": str(folders["state"]),
     }
     if names_an_origenerator:
@@ -80,11 +79,11 @@ def app_at_hand(root: Path, *, names_an_origenerator: bool = True):
         "layout": {"primary_monitor": 1, "secondary_monitor": 2,
                    "main_top_ratio": 0.7, "landscape_width_ratio": 0.6},
         "audio_companion": {"host": "127.0.0.1", "port": 50556},
-        "vr": {"library_dirs": [str(folders["vr"])]},
     }), encoding="utf-8")
-    config = with_made_up_genau(load_config(config_file), root)
-    return replace(config, paths=replace(
-        config.paths, portrait_dirs=(folders["portrait"],), landscape_dirs=(folders["landscape"],)))
+    config = with_a_made_up_library(load_config(config_file), root)
+    return replace(config, vr=replace(config.vr, library_dirs=(folders["vr"],)), paths=replace(
+        config.paths, main_funestra_library_dirs=(folders["primary"],),
+        portrait_dirs=(folders["portrait"],), landscape_dirs=(folders["landscape"],)))
 
 
 TOLD_ACTIONS = {"alpha": ("alpha",)}

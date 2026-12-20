@@ -53,7 +53,7 @@ from main_funestra.genau_verbs import genau_enhanced, genau_favorites, genau_geo
 from tests.bridge_configs import made_up_bridge_config
 from tests.hosted_shows import publish_the_show
 from tests.made_up_gallery import FavoritesInTheGallery, a_row
-from tests.made_up_genau import the_flicks_are_called_pips
+from tests.made_up_library import the_flicks_are_called_pips
 
 
 def _make_config(tmp_path: Path, *, vr_main_funestra: bool = False) -> BridgeConfig:

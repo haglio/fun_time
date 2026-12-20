@@ -8,7 +8,6 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from app_support.flick_folder import flat_flicks_in, flicks_folder_in
 from funestra.file_channel import append_command
 from funestra.funestra_verbs import play_file
 from funestra.playlist import PlaylistItem
@@ -17,7 +16,7 @@ from fun_time.crown import Crown
 from fun_time.win32 import Win32Rect, window_rect
 from fun_time.window_layout import WindowRect, secondary_monitor_rects
 from fun_time.windows_bridge_startup import SATELLITE_PORTRAIT_TITLE
-from tests.made_up_genau import made_up_genau, point_the_shared_settings_at
+from tests.made_up_library import a_folder_of_flicks, a_made_up_library_in_the_settings
 
 from .integration_support import (
     SESSION_MONITORS,
@@ -88,10 +87,8 @@ def test_a_portrait_video_on_the_crowned_main_funestra_trades_places_with_the_po
 def test_a_portrait_genau_flick_on_the_crowned_main_funestra_trades_places_with_the_portrait_funestra(
         monkeypatch):
     temp_root = build_integration_temp_root()
-    genau = made_up_genau(temp_root)
-    point_the_shared_settings_at(monkeypatch, genau)
-    played_from = flat_flicks_in(flicks_folder_in(genau)) / "AI"
-    played_from.mkdir()
+    library = a_made_up_library_in_the_settings(monkeypatch, temp_root)
+    played_from = a_folder_of_flicks(library, made_by_a_model=True, geometry="portrait")
     _tall_test_pattern(played_from, seconds=2)
     session = FunTimeIntegrationSession(build_integration_config(temp_root))
     try:

@@ -65,24 +65,9 @@ Every section `fun_time/config.py` reads. The first three are required and the r
 - `regen`
 - `vr`
 
-Kino's upscales sit in the folder `kino_dir` names in the settings all of Haglio shares (`~/.haglio/settings.json`), the portrait ones in `2D/AI/portrait` and the landscape ones in `2D/AI/landscape`, and a video sent to Trash goes to the `trash` folder in it, the way Genau's go to the one in Genau's folder.
+Every folder Fun Time plays from is found from `library_root` in the settings all of Haglio shares (`~/.haglio/settings.json`): the Main Funestra plays `items/enhanced/videos` and `items/originals/videos` under it, the Satellites the enhanced flat videos of their geometry (`items/enhanced/videos/2D/portrait` and `items/enhanced/videos/2D/landscape`), and the headset the VR videos as they were made. A video sent to Trash goes to the same place under `items/trash`.
 
-The Main Funestra's video library folders are configured with `paths.main_player_library_dirs` (a list of one or more folders):
-
-Example:
-
-```json
-{
-  "paths": {
-    "main_player_library_dirs": [
-      "C:/videos/set_a",
-      "C:/videos/set_b"
-    ]
-  }
-}
-```
-
-Genau's playback settings — `shuffle_on_load` among them — are this config's `genau` section. Where Genau's folder and the folder of its sounds are is not in this config either: `genau_dir` and `genau_audio_dir` in the settings all of Haglio shares, `~/.haglio/settings.json`, say so for every app.
+Genau's playback settings — `shuffle_on_load` among them — are this config's `genau` section. Where Genau's flicks and their sounds are is not in this config either: they are filed under `library_root` in the settings all of Haglio shares, `~/.haglio/settings.json`, the flicks under `items` and their sounds under `audio/non_trash`.
 
 The layout values that used to be hard-coded in AutoHotkey now live under `layout`.
 
@@ -397,8 +382,8 @@ and the phrase a speaker says ("flick seconds thirty", in whatever word the
 counting while Fun Time is paused, so OmniPause leaves the flick on screen where
 the user left it. `TOGGLE_LOCK` (the `,` key) pins the current flick while the
 interval runs on around it; `TRASH` condemns the flick, moving the file to the
-same place in the `trash` folder of Genau's folder (`genau_dir`) that it had in
-the flicks folder (a `2D/AI` flick to `trash/2D/AI`) and taking up its successor.
+same place under `items/trash` that it had under `items/enhanced` or
+`items/originals`, with its sound, and taking up its successor.
 
 Genau, on the Main Funestra, consumes and clears this file.
 

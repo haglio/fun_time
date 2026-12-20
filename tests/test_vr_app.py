@@ -24,7 +24,7 @@ from fun_time_vr.scheduling import ahead_of_background_work
 from fun_time_vr.vr_runtime import Probe, Readiness, explain
 from fun_time_vr.vr_session import VRSession
 from tests.logging_state import logging_given_back
-from tests.made_up_genau import with_made_up_genau
+from tests.made_up_library import with_a_made_up_library
 from tests.openxr_fakes import FakeOpenXR, FakeSceneWindow, state_changed
 
 
@@ -38,7 +38,7 @@ def _logging_and_hooks_given_back(monkeypatch):
 
 def _a_manifest(tmp_path: Path) -> Path:
     config = load_config(Path("fun_time_config.example.json"))
-    config = with_made_up_genau(
+    config = with_a_made_up_library(
         replace(config, paths=replace(config.paths, state_dir=tmp_path,
                                       broker_state_dir=tmp_path)),
         tmp_path)

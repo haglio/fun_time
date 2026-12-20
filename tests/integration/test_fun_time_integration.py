@@ -9,7 +9,6 @@ from pathlib import Path
 
 import pytest
 from app_support.file_channel import read_key_values, write_flag
-from app_support.flick_folder import flat_flicks_in, flicks_folder_in
 from app_support.funscript import document, write
 from app_support.win32 import Win32Windows
 from funestra.file_channel import append_command
@@ -36,7 +35,7 @@ from fun_time.win32 import (
 from fun_time.win32_process import is_process_alive
 from fun_time.windows_bridge_sequencer import _resolve_satellite_hwnds
 from main_funestra.snippet_controller import SnippetState
-from tests.made_up_genau import made_up_genau, point_the_shared_settings_at
+from tests.made_up_library import a_folder_of_flicks, a_made_up_library_in_the_settings
 
 from .integration_support import (
     COMMAND_BUDGET_S,
@@ -889,10 +888,8 @@ def _wait_for_genau_on(session: FunTimeIntegrationSession, flick: Path, waiting_
 @pytest.mark.timeout(TWO_SESSIONS_BUDGET_S)
 def test_fun_time_reopens_genau_with_its_order_and_its_flick_arriving_together(monkeypatch):
     temp_root = build_integration_temp_root()
-    genau = made_up_genau(temp_root)
-    point_the_shared_settings_at(monkeypatch, genau)
-    played_from = flat_flicks_in(flicks_folder_in(genau)) / "AI"
-    played_from.mkdir()
+    library = a_made_up_library_in_the_settings(monkeypatch, temp_root)
+    played_from = a_folder_of_flicks(library, made_by_a_model=True)
     alpha, beta, gamma = _flicks_oldest_to_newest(played_from, "alpha.mp4", "beta.mp4", "gamma.mp4")
     closed_on, next_in_latest, next_in_folder_order = beta, alpha, gamma
     config_path = _config_whose_genau_browses_in_folder_order(temp_root)

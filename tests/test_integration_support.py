@@ -16,8 +16,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from app_support import broker_state, haglio_settings
-from app_support.flick_folder import flat_flicks_in
+from app_support import broker_state
 from app_support.osr2_device import Osr2Mode
 from app_support.threading_utils import wait_until
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
@@ -70,11 +69,9 @@ from tests.integration.integration_support import (
 from tests.integration.kept_copies import KeptCopies
 from tests.integration.run_clock import keep_time_by
 from tests.made_up_clocks import SleepDrivenClock, StarvedRun, a_ticking_clock
-from tests.made_up_genau import (
-    genau_audio_beside,
-    kino_upscales_at,
-    made_up_genau,
-    point_the_shared_settings_at,
+from tests.made_up_library import (
+    a_folder_of_flicks,
+    a_made_up_library_in_the_settings,
     settings_of_a_reorganized_library,
 )
 from tests.made_up_machine import running
@@ -480,32 +477,9 @@ def test_the_integration_config_never_reaches_the_machines_osr2(isolated_ports):
     assert integration_support.the_runs_osr2(config["osr2_slot_port"]).port == config["osr2_slot_port"]
 
 
-def _a_machines_config_over_a_made_up_library(root: Path, monkeypatch) -> Path:
-    library = root / "videos"
-    films = library / "videos" / "films"
-    scripts = library / "scripts" / "scripts" / "films"
-    kino = kino_upscales_at(monkeypatch, library / "videos")
-    satellites = {satellite: kino / satellite for satellite in ("portrait", "landscape")}
-    for folder in (films / "full", scripts / "full", *satellites.values()):
-        folder.mkdir(parents=True, exist_ok=True)
-    for name in ("scene one", "scene two"):
-        (films / "full" / f"{name}.mp4").write_bytes(b"")
-        (scripts / "full" / f"{name}.funscript").write_text("{}", encoding="utf-8")
-    for folder in satellites.values():
-        for name in ("alpha", "beta"):
-            (folder / f"{name}.mp4").write_bytes(b"")
-    config = _the_users_config()
-    config["paths"].update(
-        main_player_library_dirs=[str(films)],
-        state_dir=str(root / "state"))
-    config["regen"]["metadata_root"] = str(library / "metadata")
-    config_path = root / "fun_time_config.json"
-    config_path.write_text(json.dumps(config), encoding="utf-8")
-    return config_path
-
-
 def test_a_runs_genau_plays_on_the_machines_numbers(tmp_path, monkeypatch):
-    machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
+    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    machine = integration_support.the_machines_config_path()
     raw = json.loads(machine.read_text(encoding="utf-8"))
     raw["genau"] = {"beats_per_loop": 2.0}
     machine.write_text(json.dumps(raw), encoding="utf-8")
@@ -520,8 +494,7 @@ def test_a_runs_genau_plays_on_the_machines_numbers(tmp_path, monkeypatch):
 
 def test_a_runs_room_plays_each_main_video_with_the_funscript_the_run_copied_for_it(
         tmp_path, monkeypatch):
-    machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
-    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: machine)
+    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"
     try:
         config = load_integration_config(build_integration_config(run))
@@ -532,39 +505,42 @@ def test_a_runs_room_plays_each_main_video_with_the_funscript_the_run_copied_for
     finally:
         close_the_runs_osr2s()
 
-    played = read_playlist(main_list.file)
-    assert played
-    assert all(item.funscript is not None and run in item.funscript.parents for item in played), [
-        item.funscript for item in played]
+    drawn_for_the_main_funestra = [item for item in read_playlist(main_list.file)
+                                   if Path(item.path).name == "scene one.mp4"]
+    assert drawn_for_the_main_funestra
+    assert all(item.funscript is not None and run in item.funscript.parents
+               for item in drawn_for_the_main_funestra)
 
 
 def test_a_run_keeps_its_copies_of_the_main_videos_beside_the_machines_config(tmp_path, monkeypatch):
-    machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
-    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: machine)
+    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    machine = integration_support.the_machines_config_path()
     try:
         build_integration_config(tmp_path / "run")
     finally:
         close_the_runs_osr2s()
 
     kept = machine.parent / "state" / "integration_kept_videos"
-    assert {path.name for path in kept.rglob("*.mp4")} == {"scene one.mp4", "scene two.mp4"}
+    assert {path.name for path in kept.rglob("*.mp4")} == {"scene one.mp4"}
 
-def test_a_run_that_points_genau_at_a_made_up_folder_still_plays_the_machines_kino(tmp_path, monkeypatch):
-    machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
-    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: machine)
-    monkeypatch.setenv(integration_support.MACHINES_SETTINGS_ENV, os.environ[haglio_settings.SETTINGS_ENV])
-    point_the_shared_settings_at(monkeypatch, made_up_genau(tmp_path / "test"))
+def test_a_run_whose_settings_name_a_library_a_test_made_plays_its_flicks_and_the_machines_satellites(
+        tmp_path, monkeypatch):
+    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    monkeypatch.setattr(integration_support, "RUN_ROOTS", [tmp_path / "test"])
+    library = a_made_up_library_in_the_settings(monkeypatch, tmp_path / "test")
+    (a_folder_of_flicks(library, made_by_a_model=True) / "made up.mp4").write_bytes(b"")
     try:
         config = load_integration_config(build_integration_config(tmp_path / "run"))
     finally:
         close_the_runs_osr2s()
 
+    assert {path.name for path in library_videos(config.paths.flat_flicks_dirs)} == {"made up.mp4"}
     assert {path.name for path in config.paths.portrait_dirs[0].iterdir()} == {"alpha.mp4", "beta.mp4"}
+
 
 def test_a_run_hosts_a_stand_in_origenerator_that_plays_the_runs_own_satellite_videos(
         tmp_path, monkeypatch):
-    machine = _a_machines_config_over_a_made_up_library(tmp_path / "machine", monkeypatch)
-    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: machine)
+    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"
     try:
         config = load_integration_config(build_integration_config(run))
@@ -710,43 +686,6 @@ def test_a_checkout_with_no_override_names_no_siblings(tmp_path, monkeypatch):
     assert integration_support.this_checkouts_siblings() == ""
 
 
-def test_on_todays_layout_a_run_plays_samples_of_the_machines_flicks_from_a_genau_folder_of_its_own(
-        tmp_path, monkeypatch):
-    machines_genau = made_up_genau(tmp_path / "machine")
-    for filed in ("portrait/one.mp4", "landscape/two.mp4"):
-        flick = flat_flicks_in(machines_genau / "flicks") / filed
-        flick.parent.mkdir(parents=True, exist_ok=True)
-        flick.write_bytes(b"")
-    home = tmp_path / "home"
-    (home / ".haglio").mkdir(parents=True)
-    (home / ".haglio" / "settings.json").write_text(json.dumps({
-        **haglio_settings.EXAMPLE, "genau_dir": str(machines_genau),
-        "genau_audio_dir": str(genau_audio_beside(machines_genau)),
-        "genau_flick_words": {"one": "pip", "many": "pips"},
-    }), encoding="utf-8")
-    monkeypatch.setenv("USERPROFILE", str(home))
-    monkeypatch.setenv("HOME", str(home))
-    config_path = tmp_path / "fun_time_config.json"
-    config_path.write_text(json.dumps(_the_users_config()), encoding="utf-8")
-    monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: config_path)
-    run = tmp_path / "run"
-    run.mkdir()
-    monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: run)
-    before_the_run = haglio_settings.value("genau_dir")
-
-    with genau_where_this_machine_keeps_it():
-        paths = integration_support.load_config(config_path).paths
-        flat = {flick.relative_to(paths.flat_flicks_dirs[0]).as_posix()
-                for flick in library_videos(paths.flat_flicks_dirs)}
-        flick_words = haglio_settings.value("genau_flick_words")
-
-    assert run in paths.genau_dir.parents
-    assert run in paths.genau_audio_dir.parents
-    assert flat == {"portrait/one.mp4", "landscape/two.mp4"}
-    assert flick_words == haglio_settings.EXAMPLE["genau_flick_words"]
-    assert haglio_settings.value("genau_dir") == before_the_run
-
-
 def _a_reorganized_machine(root: Path, monkeypatch) -> Path:
     library = root / "library"
     home = root / "home"
@@ -771,14 +710,15 @@ def _a_reorganized_machine(root: Path, monkeypatch) -> Path:
         (library / filed).parent.mkdir(parents=True, exist_ok=True)
         (library / filed).write_bytes(b"")
     config = _the_users_config()
-    config["paths"].update(main_player_library_dirs=[str(root / "nowhere")], state_dir=str(root / "state"))
+    config["paths"].update(state_dir=str(root / "state"))
     config_path = root / "fun_time_config.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")
     monkeypatch.setattr(integration_support, "the_machines_config_path", lambda: config_path)
+    monkeypatch.setenv(integration_support.MACHINES_SETTINGS_ENV, str(home / ".haglio" / "settings.json"))
     return library
 
 
-def test_on_a_reorganized_machine_a_run_plays_samples_of_its_flicks_from_a_genau_folder_of_its_own_laid_out_as_before(
+def test_a_run_plays_samples_of_the_machines_flicks_from_a_library_of_its_own(
         tmp_path, monkeypatch):
     _a_reorganized_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"
@@ -786,19 +726,15 @@ def test_on_a_reorganized_machine_a_run_plays_samples_of_its_flicks_from_a_genau
     monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: run)
 
     with genau_where_this_machine_keeps_it():
-        reorganized = haglio_settings.library_is_reorganized()
         paths = integration_support.load_config(integration_support.the_machines_config_path()).paths
-        flat = {flick.relative_to(paths.flat_flicks_dirs[0]).as_posix()
-                for flick in library_videos(paths.flat_flicks_dirs)}
-        vr = {flick.relative_to(paths.vr_flicks_dirs[0]).as_posix()
-              for flick in library_videos(paths.vr_flicks_dirs)}
-        sounds = {sound.name for sound in paths.genau_audio_dir.rglob("*.mp3")}
+        flat = {flick.relative_to(paths.library).as_posix() for flick in library_videos(paths.flat_flicks_dirs)}
+        vr = {flick.relative_to(paths.library).as_posix() for flick in library_videos(paths.vr_flicks_dirs)}
+        sounds = {sound.name for sound in paths.genau_sounds.rglob("*.mp3")}
 
-    assert not reorganized
-    assert run in paths.genau_dir.parents
-    assert run in paths.genau_audio_dir.parents
-    assert flat == {"portrait/AI/origenerator/made/tall.mp4", "landscape/non_AI/genaumacher/cut/wide.mp4"}
-    assert vr == {"equirect_180_sbs/non_AI/genaumacher/cut/round.mp4"}
+    assert run in paths.library.parents
+    assert flat == {"items/enhanced/pips/2D/portrait/AI/origenerator/made/tall.mp4",
+                    "items/originals/pips/2D/landscape/non_AI/genaumacher/cut/wide.mp4"}
+    assert vr == {"items/originals/pips/VR/equirect_180_sbs/non_AI/genaumacher/cut/round.mp4"}
     assert sounds == {"wide.mp3"}
 
 
@@ -813,7 +749,7 @@ def test_a_run_whose_library_stops_answering_plays_the_flicks_an_earlier_run_kep
         integration_support.LISTED_THIS_RUN.clear()
         with genau_where_this_machine_keeps_it():
             paths = integration_support.load_config(integration_support.the_machines_config_path()).paths
-            flat = {flick.name for flick in paths.flat_flicks_dirs[0].rglob("*.mp4")}
+            flat = {flick.name for folder in paths.flat_flicks_dirs for flick in folder.rglob("*.mp4")}
             vr = {flick.name for flick in paths.vr_flicks_dirs[0].rglob("*.mp4")}
 
     assert flat == {"tall.mp4", "wide.mp4"}
@@ -838,9 +774,8 @@ def test_on_a_reorganized_machine_a_run_samples_the_2d_videos_kino_plays_and_the
     finally:
         close_the_runs_osr2s()
 
-    assert config.paths.reorganized_library is None
-    assert [Path(item.path).name for item in played] == ["scene one.mp4"]
-    assert all(item.funscript is not None and run in item.funscript.parents for item in played)
+    scene_one = [item for item in played if Path(item.path).name == "scene one.mp4"]
+    assert [item.funscript is not None and run in item.funscript.parents for item in scene_one] == [True]
     for satellite in (config.paths.portrait_dirs[0], config.paths.landscape_dirs[0]):
         assert {path.name for path in satellite.iterdir()} == {"alpha.mp4", "beta.mp4"}
 
@@ -1097,9 +1032,9 @@ def test_the_main_funestras_draw_never_waits_on_a_video_it_lists(tmp_path, monke
     room.mkdir(parents=True)
 
     linked = integration_support._link_primary_samples(
-        SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library]),
+        SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library], library=tmp_path / "drawn"),
                         regen=SimpleNamespace(metadata_root=tmp_path / "drawn" / "videos" / "metadata")),
-        room, metadata_root=tmp_path / "room" / "videos" / "metadata", kept=KeptCopies(tmp_path / "kept"),
+        tmp_path / "room", kept=KeptCopies(tmp_path / "kept"),
         count=2)
 
     assert sorted(path.name for path in linked) == ["one.mp4", "two.mp4"]
@@ -1124,9 +1059,9 @@ def test_the_main_funestras_draw_takes_only_the_funscripted_videos(tmp_path, mon
     room.mkdir(parents=True)
 
     linked = integration_support._link_primary_samples(
-        SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library]),
+        SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library], library=tmp_path / "drawn"),
                         regen=SimpleNamespace(metadata_root=machines_metadata_root)),
-        room, metadata_root=tmp_path / "room" / "videos" / "metadata", kept=KeptCopies(tmp_path / "kept"),
+        tmp_path / "room", kept=KeptCopies(tmp_path / "kept"),
         count=2)
 
     assert [path.name for path in linked] == ["played.mp4"]
@@ -1150,7 +1085,7 @@ def _a_funscripted_library(tmp_path, names) -> SimpleNamespace:
     for name in names:
         (library / f"{name}.mp4").write_bytes(name.encode())
         (scripts / f"{name}.funscript").write_text("{}", encoding="utf-8")
-    return SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library]),
+    return SimpleNamespace(paths=SimpleNamespace(main_funestra_library_dirs=[library], library=tmp_path / "drawn"),
                            regen=SimpleNamespace(metadata_root=tmp_path / "drawn" / "videos" / "metadata"))
 
 
@@ -1159,7 +1094,7 @@ def _draw(machines, tmp_path, kept, count):
     room = tmp_path / "room" / "videos" / "videos"
     room.mkdir(parents=True)
     return integration_support._link_primary_samples(
-        machines, room, metadata_root=tmp_path / "room" / "videos" / "metadata", kept=kept, count=count)
+        machines, tmp_path / "room", kept=kept, count=count)
 
 
 def _counting_copies(copied):

@@ -201,7 +201,7 @@ from fun_time_vr.wraps import immersive_wrap
 from main_funestra.cli import build_parser as build_main_funestra_parser
 from main_funestra.contract import MainChannels
 from tests.headset_layout_reports import reported_layout
-from tests.made_up_genau import with_made_up_genau
+from tests.made_up_library import with_a_made_up_library
 from tests.made_up_osr2_parts import a_part, a_readout, band_of, center_of, handed_on, published
 
 
@@ -278,7 +278,7 @@ SPOTS = {name: spot for kind in vars(funestras).values() if isinstance(kind, typ
 
 def _manifest_for_a_vr_session(tmp_path, *, osr2_slot_port: int = ports.OSR2_SLOT) -> LaunchManifest:
     config = load_config(Path("fun_time_config.example.json"))
-    config = with_made_up_genau(
+    config = with_a_made_up_library(
         replace(config, paths=replace(config.paths, state_dir=tmp_path, broker_state_dir=tmp_path),
                 osr2_slot_port=osr2_slot_port),
         tmp_path)

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app_support import kino_folder
+from app_support import library_layout
 from app_support.watch_weights import weight_for
 
 from fun_time.breeding_report import BreedingRow, build_breeding_rows, main, render_breeding_report
@@ -12,16 +12,17 @@ from fun_time.media_metadata import metadata_path_for
 from tests.made_up_gallery import a_row, made_up_origenerator
 
 
-def _library(tmp_path: Path, names: list[str]) -> tuple[Path, dict[str, str]]:
-    media_root = tmp_path / "videos" / "videos"
+def _library(library: Path, names: list[str]) -> dict[str, str]:
     paths: dict[str, str] = {}
     for name in names:
         geometry = "portrait" if not name.startswith("wide_") else "landscape"
-        video = kino_folder.upscales_in(media_root / "kino") / geometry / "provider" / f"{name}_topaz.mp4"
+        place = library_layout.Place(library_layout.ENHANCED, library_layout.VIDEOS, library_layout.FLAT, geometry,
+                                     library_layout.AI, library_layout.ORIGENERATOR, "provider")
+        video = place.folder_in(library, library_layout.ITEMS) / f"{name}_topaz.mp4"
         video.parent.mkdir(parents=True, exist_ok=True)
         video.write_text("x", encoding="utf-8")
         paths[name] = str(video)
-    return media_root, paths
+    return paths
 
 
 def _watched(name: str, completions: int, skips: int, locks: int, *, seed: int | None = None,
@@ -33,7 +34,7 @@ def _watched(name: str, completions: int, skips: int, locks: int, *, seed: int |
 
 
 def test_build_breeding_rows_ranks_ai_videos_by_the_weight_their_gallery_counts_make(tmp_path: Path):
-    _media_root, paths = _library(tmp_path, ["loved", "wide_meh", "hated_bare", "unwatched", "no_row"])
+    paths = _library(tmp_path, ["loved", "wide_meh", "hated_bare", "unwatched", "no_row"])
     gallery = Gallery([
         _watched("loved", 6, 0, 1, seed=111, prompt="two cute dolls,  rainbow bedroom",
                  action="Alpha"),
@@ -54,9 +55,10 @@ def test_build_breeding_rows_ranks_ai_videos_by_the_weight_their_gallery_counts_
 
 
 def test_an_ai_videos_own_record_is_never_read_for_the_leaderboard(tmp_path: Path):
-    _media_root, paths = _library(tmp_path, ["loved"])
-    metadata_root = tmp_path / "videos" / "metadata"
-    record = metadata_path_for(paths["loved"], metadata_root)
+    paths = _library(tmp_path, ["loved"])
+    filing = library_layout.Filing(tmp_path, reorganized=True)
+    metadata_root = filing.records
+    record = filing.record_of(Path(paths["loved"]))
     record.parent.mkdir(parents=True)
     record.write_text(json.dumps({"watch": {"completions": 6, "weight": 8.0}}), encoding="utf-8")
 
@@ -78,7 +80,7 @@ def test_a_video_outside_the_ai_folders_is_ranked_by_its_own_record(tmp_path: Pa
 
 
 def test_render_breeding_report_shows_rising_and_fading_sections(tmp_path: Path):
-    _media_root, paths = _library(tmp_path, ["loved", "meh", "hated"])
+    paths = _library(tmp_path, ["loved", "meh", "hated"])
     gallery = Gallery([_watched("loved", 6, 0, 1, seed=111, prompt="p" * 100),
                        _watched("meh", 1, 1, 0), _watched("hated", 0, 9, 0)])
     rows = build_breeding_rows(paths.values(), None, gallery)
@@ -121,8 +123,8 @@ def test_render_breeding_report_limits_rows_and_handles_empty():
     assert "No watch stats recorded yet" in render_breeding_report([], top=5)
 
 
-def test_main_prints_the_leaderboard_for_the_configured_library(cfg_factory, tmp_path, capsys):
-    _media_root, _paths = _library(tmp_path, ["loved", "unwatched"])
+def test_main_prints_the_leaderboard_for_the_configured_library(cfg_factory, the_library, capsys):
+    _library(the_library, ["loved", "unwatched"])
     gallery = Gallery([_watched("loved", 0, 0, 1), a_row("gen unwatched", "unwatched.mp4")])
 
     exit_code = main(["--config", str(cfg_factory()), "--top", "3"], gallery=gallery)
@@ -134,8 +136,9 @@ def test_main_prints_the_leaderboard_for_the_configured_library(cfg_factory, tmp
     assert "unwatched_topaz.mp4" not in out
 
 
-def test_main_reads_the_librarys_gallery_when_handed_none(cfg_factory, tmp_path, capsys, monkeypatch):
-    _library(tmp_path, ["loved"])
+def test_main_reads_the_librarys_gallery_when_handed_none(cfg_factory, the_library, tmp_path, capsys,
+                                                          monkeypatch):
+    _library(the_library, ["loved"])
     origenerator = made_up_origenerator(tmp_path, _watched("loved", 0, 0, 1))
     monkeypatch.setattr("fun_time.gallery.the_librarys_origenerator", lambda: origenerator)
 
