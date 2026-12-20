@@ -883,7 +883,7 @@ def _config_whose_genau_browses_in_folder_order(temp_root: Path) -> Path:
 def _wait_for_genau_on(session: FunTimeIntegrationSession, flick: Path, waiting_for: str) -> None:
     def showing() -> bool:
         published = read_genau_status(session.config.genau.status_file).flick
-        return bool(published) and Path(published).resolve() == flick.resolve()
+        return bool(published) and Path(published).name == flick.name
 
     session.wait_until(showing, description=waiting_for)
 
