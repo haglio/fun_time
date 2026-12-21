@@ -1192,6 +1192,23 @@ def test_the_main_funestras_draw_says_the_drive_stopped_when_a_copy_stands_still
         released.set()
 
 
+def test_the_main_funestras_draw_plays_the_copies_kept_when_a_new_copy_stands_still(tmp_path):
+    machines = _a_funscripted_library(tmp_path, ["video one", "video two", "video three"])
+    first = _draw(machines, tmp_path, KeptCopies(tmp_path / "kept"), count=2)
+    released = threading.Event()
+
+    def stuck(src, dest, moved):
+        released.wait()
+
+    try:
+        again = _draw(machines, tmp_path,
+                      KeptCopies(tmp_path / "kept", copy=stuck, stall_s=0.05, now=a_ticking_clock()), count=2)
+    finally:
+        released.set()
+
+    assert sorted(path.name for path in again) == sorted(path.name for path in first)
+
+
 def test_a_satellites_draw_never_waits_on_a_video_it_lists(tmp_path, monkeypatch):
     library = tmp_path / "drawn"
     library.mkdir()
