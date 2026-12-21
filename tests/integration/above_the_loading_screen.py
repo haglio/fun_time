@@ -15,6 +15,7 @@ _user32 = ctypes.WinDLL("user32", use_last_error=True)
 _user32.GetWindow.argtypes = [wt.HWND, wt.UINT]
 _user32.GetWindow.restype = wt.HWND
 _user32.IsWindowVisible.argtypes = [wt.HWND]
+_user32.IsIconic.argtypes = [wt.HWND]
 _user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
 GW_HWNDPREV = 3
 
@@ -39,6 +40,10 @@ def _window_title(hwnd: int) -> str:
     buf = ctypes.create_unicode_buffer(256)
     _user32.GetWindowTextW(hwnd, buf, 256)
     return buf.value
+
+
+def _drawn(hwnd: int) -> bool:
+    return bool(_user32.IsWindowVisible(hwnd)) and not _user32.IsIconic(hwnd)
 
 
 def stays_from(samples: list[tuple[float, int, str]]) -> list[Stay]:
@@ -80,7 +85,7 @@ class AboveTheLoadingScreen(threading.Thread):
         self.loading_screen_was_up = True
         while not budget.expired() and _user32.IsWindowVisible(loading_screen):
             hwnd = _user32.GetWindow(loading_screen, GW_HWNDPREV)
-            while hwnd and not _user32.IsWindowVisible(hwnd):
+            while hwnd and not _drawn(hwnd):
                 hwnd = _user32.GetWindow(hwnd, GW_HWNDPREV)
             hwnd = int(hwnd or 0)
             self.samples.append(
