@@ -18,7 +18,12 @@ from fun_time.loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
 from fun_time.overlay_progress import PROGRESS_FILENAME
 from fun_time.raising_the_loading_screen import open_the_loading_screen
 from fun_time.session_handoff import DESKTOP, keep_the_transition_screen, launch_transition_screen
-from fun_time.win32 import find_window_for_process, is_window_topmost, show_own_window
+from fun_time.win32 import (
+    find_window_for_process,
+    is_window_minimized,
+    is_window_topmost,
+    show_own_window,
+)
 from fun_time.windows_bridge_sequencer import (
     apply_topmost_bands,
 )
@@ -32,10 +37,12 @@ from .integration_support import (
     build_integration_config,
     build_integration_temp_root,
     ended_within,
+    environment_with_this_checkouts_siblings,
     joined_within,
     seen_within,
     this_checkouts_siblings,
 )
+from .stand_in_origenerator import write_stand_in_checkout
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32",
@@ -60,7 +67,7 @@ _kernel32.OpenThread.restype = wt.HANDLE
 _kernel32.SuspendThread.argtypes = [wt.HANDLE]
 _kernel32.ResumeThread.argtypes = [wt.HANDLE]
 _kernel32.CloseHandle.argtypes = [wt.HANDLE]
-WS_POPUP, WS_VISIBLE = 0x80000000, 0x10000000
+WS_POPUP, WS_VISIBLE, WS_MINIMIZE = 0x80000000, 0x10000000, 0x20000000
 WS_EX_TOPMOST = 0x00000008
 WM_QUIT = 0x0012
 THREAD_SUSPEND_RESUME = 0x0002
@@ -180,6 +187,65 @@ def test_an_app_banded_under_a_loading_screen_too_busy_to_answer_never_shows_thr
         assert all(_in_the_band_while_the_window_still_exists(hwnd) for hwnd in funestras.values()), (
             "Fun Time never made it into the topmost band"
         )
+
+
+def _sampled_a_while_longer(watcher: AboveTheLoadingScreen) -> None:
+    taken = len(watcher.samples)
+    assert seen_within(lambda: len(watcher.samples) > taken + 50, seconds=15.0, every_s=0.005), (
+        "the watcher stopped sampling the loading screen")
+
+
+def test_a_minimized_window_above_the_loading_screen_is_never_counted_as_seen(tmp_path):
+    watcher = AboveTheLoadingScreen()
+    with _a_real_loading_screen(tmp_path / PROGRESS_FILENAME) as loading_screen:
+        _sampling(watcher)
+        with _starved_as_on_a_loaded_machine(loading_screen), _Windows(
+                "parked", style=WS_POPUP | WS_MINIMIZE, ex_style=WS_EX_TOPMOST):
+            _sampled_a_while_longer(watcher)
+    joined_within(watcher, 15.0)
+
+    counted = [str(stay) for stay in watcher.stays() if stay.what.startswith("'parked'")]
+    assert not counted, (
+        "a minimized window is drawn nowhere, yet it was counted over the loading "
+        "screen: " + "; ".join(counted))
+
+
+@contextmanager
+def _the_stand_in_origenerator_booting(checkout: Path):
+    process = subprocess.Popen(
+        [sys.executable, "-m", "origenerator", "--fun-time",
+         "--x", "100", "--y", "100", "--width", "400", "--height", "300"],
+        cwd=checkout, env=environment_with_this_checkouts_siblings())
+    try:
+        assert seen_within(lambda: find_window_for_process(process.pid, "Origenerator"),
+                           seconds=30.0), "the stand-in Origenerator never put its splash up"
+        yield process
+    finally:
+        process.kill()
+        ended_within(process, 10.0)
+
+
+def _parked(process: subprocess.Popen) -> bool:
+    hwnd = find_window_for_process(process.pid, "Origenerator")
+    return bool(hwnd) and is_window_minimized(hwnd)
+
+
+def test_the_stand_in_origenerator_parks_without_being_drawn_over_the_loading_screen(tmp_path):
+    checkout = write_stand_in_checkout(tmp_path / "origenerator_stand_in")
+    watcher = AboveTheLoadingScreen()
+    with _a_real_loading_screen(tmp_path / PROGRESS_FILENAME) as loading_screen:
+        _sampling(watcher)
+        with _the_stand_in_origenerator_booting(checkout) as stand_in, \
+                _starved_as_on_a_loaded_machine(loading_screen):
+            assert seen_within(lambda: _parked(stand_in), seconds=15.0, every_s=0.01), (
+                "the stand-in Origenerator never parked")
+            _sampled_a_while_longer(watcher)
+    joined_within(watcher, 15.0)
+
+    counted = [str(stay) for stay in watcher.stays() if stay.what.startswith("'Origenerator'")]
+    assert not counted, (
+        "the stand-in Origenerator was drawn over the loading screen as it parked: "
+        + "; ".join(counted))
 
 
 class _ShowsItself:

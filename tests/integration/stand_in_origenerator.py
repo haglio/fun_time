@@ -70,11 +70,11 @@ STAND_IN_MAIN = textwrap.dedent(
         global booted
         root.geometry(
             f"{max(args.width, 120)}x{max(args.height, 80)}+{args.x}+{args.y}")
-        root.attributes("-topmost", True)
         root.deiconify()
         root.update_idletasks()
         pin_to_the_named_rect()
         root.iconify()  # boots parked, like the real app
+        root.attributes("-topmost", True)
         booted = True  # only now does the real app's bridge start publishing
 
     held = set()
