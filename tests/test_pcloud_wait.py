@@ -1,5 +1,10 @@
+from functools import partial
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+
+from app_support.pcloud.running import bring_up_pcloud
+from app_support.testing import link_the_vr_videos_to_pcloud
 
 from fun_time import orchestrator
 from fun_time.overlay_progress import STARTING_PCLOUD, STARTUP_PHASES
@@ -62,3 +67,22 @@ def test_the_wait_ends_when_the_loading_screen_is_canceled():
 
     assert ended == 0
     assert seen == [True]
+
+
+def test_a_drive_that_answers_nothing_behind_a_link_inside_a_library_folder_has_pcloud_restarted_first(tmp_path: Path):
+    link_the_vr_videos_to_pcloud(tmp_path)
+    videos = tmp_path / "items/originals/videos"
+    config = SimpleNamespace(paths=SimpleNamespace(
+        main_funestra_library_dirs=[videos], flat_flicks_dirs=[], genau_sounds=videos))
+    pcloud, progress = MagicMock(), _Progress()
+    a_stuck_drive_then_one_that_answers = MagicMock(side_effect=[None, True])
+    on_this_computer = partial(bring_up_pcloud, app=pcloud, drives=[tmp_path / "pcloud"],
+                               look=a_stuck_drive_then_one_that_answers)
+
+    with patch.object(orchestrator, "bring_up_pcloud", on_this_computer):
+        ended = orchestrator.end_unless_the_library_answers(
+            config, progress, log=MagicMock(), uncover=MagicMock())
+
+    assert ended is None
+    assert progress.announced == [STARTING_PCLOUD.key]
+    pcloud.restart.assert_called_once_with()
