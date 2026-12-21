@@ -351,7 +351,7 @@ def iter_zorder() -> list[StackedWindow]:
     out: list[StackedWindow] = []
     hwnd = _user32.GetTopWindow(0)
     while hwnd:
-        if _user32.IsWindowVisible(hwnd) and not _user32.IsIconic(hwnd):
+        if is_window_drawn(hwnd):
             title = window_title(hwnd)
             if title:
                 rect = Win32Rect()
@@ -489,3 +489,7 @@ def create_topmost_floor() -> int:
 
 def is_window_minimized(hwnd: int) -> bool:
     return bool(_user32.IsIconic(hwnd))
+
+
+def is_window_drawn(hwnd: int) -> bool:
+    return bool(_user32.IsWindowVisible(hwnd)) and not is_window_minimized(hwnd)
