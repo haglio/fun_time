@@ -838,10 +838,10 @@ def _link_a_draw_through_kept_copies(played_from, kept: KeptCopies, count: int, 
     candidates = [(video, all_of_them) for video in keep_only(
         library_videos(played_from, kept=kept, kept_relative_to=all_of_them))]
     linked = []
-    for video, _all_of_them in _draw_kept_first(candidates, min(count, len(candidates)), kept, desc=desc):
+    for video, _all_of_them, kept_copy in _kept_copies_of_a_draw(candidates, count, kept, desc=desc):
         dest = link_to(video)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        _safe_link(_kept_copy_of(kept, video, video.relative_to(all_of_them)), dest)
+        _safe_link(kept_copy, dest)
         linked.append((video, dest))
     kept.forget_all_but_the_newest()
     return linked
@@ -1059,18 +1059,17 @@ def _link_primary_samples(real_config, library: Path, *, kept: KeptCopies,
             "Could not find a funscripted main-library video for integration config "
             "-- a session built without one would come up empty"
         )
-    chosen = _draw_kept_first(candidates, min(count, len(candidates)), kept,
-                              desc="funscripted main-library clips")
     targets: list[Path] = []
     seen_names: set[str] = set()
-    for candidate, source_root in chosen:
+    for candidate, source_root, kept_copy in _kept_copies_of_a_draw(
+            candidates, count, kept, desc="funscripted main-library clips"):
         relative_video = candidate.relative_to(Path(source_root))
         if relative_video.name in seen_names:
             continue
         seen_names.add(relative_video.name)
         target = library / candidate.relative_to(real_config.paths.library)
         target.parent.mkdir(parents=True, exist_ok=True)
-        _safe_link(_kept_copy_of(kept, candidate, relative_video), target)
+        _safe_link(kept_copy, target)
         kept.forget_all_but_the_newest()
         script = matching_funscript(str(candidate), machines_metadata_root)
         if script:
@@ -1092,10 +1091,24 @@ def _draw_kept_first(candidates: list[tuple[Path, Path]], count: int, kept: Kept
     return new + sample_library_videos(already_kept, count - len(new), desc=f"{desc} already kept")
 
 
-def _kept_copy_of(kept: KeptCopies, candidate: Path, relative_video: Path) -> Path:
-    try:
-        return kept.copy_of(candidate, relative_video)
-    except DriveStoppedAnswering:
+def _kept_copies_of_a_draw(candidates: list[tuple[Path, Path]], count: int, kept: KeptCopies, *,
+                           desc: str) -> Iterator[tuple[Path, Path, Path]]:
+    count = min(count, len(candidates))
+    drawn = _draw_kept_first(candidates, count, kept, desc=desc)
+    spares = [(candidate, source_root) for candidate, source_root in candidates
+              if (candidate, source_root) not in drawn and kept.holds(candidate.relative_to(Path(source_root)))]
+    given = 0
+    for candidate, source_root in drawn + spares:
+        if given == count:
+            return
+        try:
+            kept_copy = kept.copy_of(candidate, candidate.relative_to(Path(source_root)))
+        except DriveStoppedAnswering:
+            print(f"[integration]   copying one moved nothing for {kept.stall_s:g}s; drawing a kept copy instead")
+            continue
+        given += 1
+        yield candidate, source_root, kept_copy
+    if given < count:
         _the_drive_did_not_answer(
             f"copying a sample video out of the library moved nothing for {kept.stall_s:g}s")
 

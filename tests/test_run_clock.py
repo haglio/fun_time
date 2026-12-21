@@ -15,6 +15,7 @@ from tests.integration.run_clock import (
     Budget,
     OnTimeClock,
     RunClock,
+    finished_within,
     keep_time_by,
     machine_busy_seconds,
     watch_for_a_timeout,
@@ -172,12 +173,14 @@ def test_a_run_that_was_never_given_a_clock_counts_on_the_wall():
     assert run_clock.now() == pytest.approx(run_clock.WALL.seconds(), abs=1.0)
 
 
-def test_a_test_times_out_once_the_run_has_had_its_seconds(frozen):
+def test_a_test_times_out_once_the_run_has_had_its_seconds_besides_those_spent_waiting_on_the_drive(frozen):
     timed_out = threading.Event()
     cancel = watch_for_a_timeout(240.0, timed_out.set, every_s=0.01)
     try:
+        finished_within(lambda: setattr(frozen, "at", 300.0), 60.0)
+        frozen.at = 539.0
         assert not timed_out.wait(0.2)
-        frozen.at = 240.0
+        frozen.at = 540.0
         assert timed_out.wait(5.0)
     finally:
         cancel()

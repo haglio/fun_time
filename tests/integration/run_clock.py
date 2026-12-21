@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import ctypes.wintypes as wt
 import os
@@ -185,7 +186,7 @@ class OnTimeClock:
 def watch_for_a_timeout(seconds: float, on_timeout: Callable[[], None], *,
                         every_s: float = 1.0, then_after_s: float = 0.0,
                         then: Callable[[], None] | None = None) -> Callable[[], None]:
-    budget = Budget(seconds)
+    budget = Budget(seconds, now=seconds_not_spent_waiting_on_the_drive)
     cancelled = threading.Event()
 
     def ran_out(of: Budget) -> bool:
@@ -242,8 +243,46 @@ class Budget:
         return self._now() >= self._ends_at
 
 
+class _TheDrive:
+    lock = threading.Lock()
+    waits_open = 0
+    waited_since = 0.0
+    waited_before = 0.0
+
+
+def seconds_spent_waiting_on_the_drive() -> float:
+    with _TheDrive.lock:
+        open_wait = now() - _TheDrive.waited_since if _TheDrive.waits_open else 0.0
+        return _TheDrive.waited_before + open_wait
+
+
+def seconds_not_spent_waiting_on_the_drive() -> float:
+    return now() - seconds_spent_waiting_on_the_drive()
+
+
+@contextlib.contextmanager
+def _waiting_on_the_drive():
+    with _TheDrive.lock:
+        if not _TheDrive.waits_open:
+            _TheDrive.waited_since = now()
+        _TheDrive.waits_open += 1
+    try:
+        yield
+    finally:
+        with _TheDrive.lock:
+            _TheDrive.waits_open -= 1
+            if not _TheDrive.waits_open:
+                _TheDrive.waited_before += now() - _TheDrive.waited_since
+
+
 def finished_within(work: Callable[[], object], budget_s: float, *, now: Callable[[], float] = now,
                     progress: Callable[[], object] | None = None) -> bool:
+    with _waiting_on_the_drive():
+        return _finished_within(work, budget_s, now=now, progress=progress)
+
+
+def _finished_within(work: Callable[[], object], budget_s: float, *, now: Callable[[], float],
+                     progress: Callable[[], object] | None) -> bool:
     budget = Budget(budget_s, now=now)
     last_progress = progress() if progress else None
     finished = threading.Event()
