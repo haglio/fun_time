@@ -11,10 +11,14 @@ class Rows(NamedTuple):
     bottom: int
 
 
+def _whole_pixels(bgra: np.ndarray) -> np.ndarray:
+    return bgra.view(np.uint32)[..., 0]
+
+
 def rows_changed(before: np.ndarray | None, after: np.ndarray) -> Rows | None:
     if before is None or before.shape != after.shape:
         return Rows(0, after.shape[0])
-    differs = np.flatnonzero((before.reshape(len(before), -1) != after.reshape(len(after), -1)).any(axis=1))
+    differs = np.flatnonzero((_whole_pixels(before) != _whole_pixels(after)).any(axis=1))
     if not differs.size:
         return None
     return Rows(int(differs[0]), int(differs[-1]) + 1)
