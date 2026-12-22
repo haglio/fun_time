@@ -204,7 +204,7 @@ def test_a_minimized_window_above_the_loading_screen_is_never_counted_as_seen(tm
             _sampled_a_while_longer(watcher)
     joined_within(watcher, 15.0)
 
-    counted = [str(stay) for stay in watcher.stays() if stay.what.startswith("'parked'")]
+    counted = watcher.stays_of("parked")
     assert not counted, (
         "a minimized window is drawn nowhere, yet it was counted over the loading "
         "screen: " + "; ".join(counted))
@@ -242,7 +242,7 @@ def test_the_stand_in_origenerator_parks_without_being_drawn_over_the_loading_sc
             _sampled_a_while_longer(watcher)
     joined_within(watcher, 15.0)
 
-    counted = [str(stay) for stay in watcher.stays() if stay.what.startswith("'Origenerator'")]
+    counted = watcher.stays_of("Origenerator")
     assert not counted, (
         "the stand-in Origenerator was drawn over the loading screen as it parked: "
         + "; ".join(counted))

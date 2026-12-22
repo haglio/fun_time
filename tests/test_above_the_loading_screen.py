@@ -75,3 +75,11 @@ def test_only_a_stay_past_the_budget_is_named():
 
 def test_the_budget_is_two_display_frames():
     assert VISIBLE_MS == 34.0
+
+
+def test_a_windows_stays_are_found_by_its_title_alone():
+    watcher = AboveTheLoadingScreen()
+    watcher.samples = _walk((10, PANEL), (10, OTHER), (10, PANEL))
+
+    assert watcher.stays_of("panel") == ["'panel' (hwnd=4242) for 8ms"] * 2
+    assert watcher.stays_of("pan") == []
