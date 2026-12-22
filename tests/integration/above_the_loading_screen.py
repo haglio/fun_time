@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass
 
 from fun_time.loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
-from fun_time.win32 import find_window_by_title, is_window_drawn
+from fun_time.win32 import find_window_by_title, is_window_drawn, window_title
 
 from .run_clock import Budget
 
@@ -15,7 +15,6 @@ _user32 = ctypes.WinDLL("user32", use_last_error=True)
 _user32.GetWindow.argtypes = [wt.HWND, wt.UINT]
 _user32.GetWindow.restype = wt.HWND
 _user32.IsWindowVisible.argtypes = [wt.HWND]
-_user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
 GW_HWNDPREV = 3
 
 _FRAME_AT_60HZ_ROUNDED_UP_MS = 17.0
@@ -30,15 +29,10 @@ _LONGEST_GAP_COUNTED_AS_WATCHED_MS = 6.0
 class Stay:
     what: str
     ms: float
+    title: str = ""
 
     def __str__(self) -> str:
         return f"{self.what} for {self.ms:.0f}ms"
-
-
-def _window_title(hwnd: int) -> str:
-    buf = ctypes.create_unicode_buffer(256)
-    _user32.GetWindowTextW(hwnd, buf, 256)
-    return buf.value
 
 
 def stays_from(samples: list[tuple[float, int, str]]) -> list[Stay]:
@@ -48,7 +42,7 @@ def stays_from(samples: list[tuple[float, int, str]]) -> list[Stay]:
 
     def close() -> None:
         if above[0]:
-            out.append(Stay(f"{above[1]!r} (hwnd={above[0]})", (previous - start) * 1000))
+            out.append(Stay(f"{above[1]!r} (hwnd={above[0]})", (previous - start) * 1000, above[1]))
 
     for when, hwnd, title in samples:
         unwatched = above[0] and (when - previous) * 1000 > _LONGEST_GAP_COUNTED_AS_WATCHED_MS
@@ -84,11 +78,14 @@ class AboveTheLoadingScreen(threading.Thread):
                 hwnd = _user32.GetWindow(hwnd, GW_HWNDPREV)
             hwnd = int(hwnd or 0)
             self.samples.append(
-                (time.monotonic(), hwnd, _window_title(hwnd) if hwnd else ""))
+                (time.monotonic(), hwnd, window_title(hwnd) if hwnd else ""))
             time.sleep(POLL_S)
 
     def stays(self) -> list[Stay]:
         return stays_from(self.samples)
+
+    def stays_of(self, title: str) -> list[str]:
+        return [str(stay) for stay in self.stays() if stay.title == title]
 
     def too_long(self) -> list[str]:
         return [str(stay) for stay in self.stays() if stay.ms > VISIBLE_MS]
