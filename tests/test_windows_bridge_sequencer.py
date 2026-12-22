@@ -492,7 +492,7 @@ class TestRunStartupSequence:
         assert given.args[0].commands.main_funestra_notice_file == manifest.commands.main_funestra_notice_file
 
     def test_genau_is_launched_knowing_where_the_librarys_records_are(self, cfg_factory, the_library, tmp_path):
-        records = library_layout.Filing(the_library, reorganized=True).records
+        records = library_layout.Filing(the_library).records
         cfg = load_config(cfg_factory())
         manifest_path = write_windows_bridge_manifest(cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME)
 

@@ -78,9 +78,9 @@ def _library_folder_of(video: Path) -> Path | None:
 
 def build_mirrored_funscript_path(video_path: str, metadata_root: Path | None = None) -> str:
     video = Path(video_path)
-    in_a_reorganized_library = library_layout.funscript_of(video)
-    if in_a_reorganized_library is not None:
-        return str(in_a_reorganized_library)
+    filed_funscript = library_layout.funscript_of(video)
+    if filed_funscript is not None:
+        return str(filed_funscript)
     library = _library_folder_of(video)
     if library is None:
         return ""

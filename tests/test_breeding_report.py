@@ -56,7 +56,7 @@ def test_build_breeding_rows_ranks_ai_videos_by_the_weight_their_gallery_counts_
 
 def test_an_ai_videos_own_record_is_never_read_for_the_leaderboard(tmp_path: Path):
     paths = _library(tmp_path, ["loved"])
-    filing = library_layout.Filing(tmp_path, reorganized=True)
+    filing = library_layout.Filing(tmp_path)
     metadata_root = filing.records
     record = filing.record_of(Path(paths["loved"]))
     record.parent.mkdir(parents=True)

@@ -105,14 +105,14 @@ def test_videos_in_reads_the_folder_and_asks_no_file_about_itself(tmp_path: Path
 FILED = "videos/2D/landscape/non_AI/full/other"
 
 
-def test_a_video_of_a_reorganized_library_names_its_funscript_in_the_funscripts_tree(tmp_path: Path):
+def test_a_video_of_the_library_names_its_funscript_in_the_funscripts_tree(tmp_path: Path):
     video = tmp_path / "items/originals" / FILED / "video one.mp4"
 
     assert build_mirrored_funscript_path(str(video)) == str(
         tmp_path / "funscripts/non_trash" / FILED / "video one.funscript")
 
 
-def test_of_a_reorganized_library_a_video_a_model_made_is_listed_once_as_made_until_it_is_enhanced(
+def test_a_video_a_model_made_is_listed_once_as_made_until_it_is_enhanced(
         tmp_path: Path):
     made_by_a_model = "videos/2D/portrait/AI/origenerator/A_Workflow"
     wanted = [tmp_path / "items/originals" / FILED / "video one.mp4",

@@ -112,7 +112,7 @@ class TestTheChoicesForAVideo:
         assert choices_for(videos / "2D" / "non_AI" / "scene one.mp4", [videos / "VR"]) == ()
         assert choices_for(videos / "2D" / "non_AI" / "scene one_180.mp4", [videos / "VR"]) == ()
 
-    def test_a_vr_video_of_a_reorganized_library_is_never_offered_flat_whatever_folders_were_named(self, tmp_path):
+    def test_a_vr_video_of_the_library_is_never_offered_flat_whatever_folders_were_named(self, tmp_path):
         videos = tmp_path / "library" / "items" / "originals" / "videos"
         vr_video = videos / "VR" / Projection.EQUIRECT_180_SBS / "non_AI" / "full" / "other" / "scene one.mp4"
         flat_video = videos / "2D" / "landscape" / "non_AI" / "full" / "other" / "scene two.mp4"

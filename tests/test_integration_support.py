@@ -72,7 +72,7 @@ from tests.made_up_clocks import SleepDrivenClock, StarvedRun, a_ticking_clock
 from tests.made_up_library import (
     a_folder_genau_plays_flicks_from,
     a_made_up_library_in_the_settings,
-    settings_of_a_reorganized_library,
+    settings_of_a_library,
 )
 from tests.made_up_machine import running
 
@@ -478,7 +478,7 @@ def test_the_integration_config_never_reaches_the_machines_osr2(isolated_ports):
 
 
 def test_a_runs_genau_plays_on_the_machines_numbers(tmp_path, monkeypatch):
-    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    _a_made_up_machine(tmp_path / "machine", monkeypatch)
     machine = integration_support.the_machines_config_path()
     raw = json.loads(machine.read_text(encoding="utf-8"))
     raw["genau"] = {"beats_per_loop": 2.0}
@@ -494,7 +494,7 @@ def test_a_runs_genau_plays_on_the_machines_numbers(tmp_path, monkeypatch):
 
 def test_a_runs_room_plays_each_main_video_with_the_funscript_the_run_copied_for_it(
         tmp_path, monkeypatch):
-    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    _a_made_up_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"
     try:
         config = load_integration_config(build_integration_config(run))
@@ -513,7 +513,7 @@ def test_a_runs_room_plays_each_main_video_with_the_funscript_the_run_copied_for
 
 
 def test_a_run_keeps_its_copies_of_the_main_videos_beside_the_machines_config(tmp_path, monkeypatch):
-    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    _a_made_up_machine(tmp_path / "machine", monkeypatch)
     machine = integration_support.the_machines_config_path()
     try:
         build_integration_config(tmp_path / "run")
@@ -525,7 +525,7 @@ def test_a_run_keeps_its_copies_of_the_main_videos_beside_the_machines_config(tm
 
 def test_a_run_whose_settings_name_a_library_a_test_made_plays_its_flicks_and_the_machines_satellites(
         tmp_path, monkeypatch):
-    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    _a_made_up_machine(tmp_path / "machine", monkeypatch)
     monkeypatch.setattr(integration_support, "RUN_ROOTS", [tmp_path / "test"])
     library = a_made_up_library_in_the_settings(monkeypatch, tmp_path / "test")
     (a_folder_genau_plays_flicks_from(library, made_by_a_model=True) / "made up.mp4").write_bytes(b"")
@@ -540,7 +540,7 @@ def test_a_run_whose_settings_name_a_library_a_test_made_plays_its_flicks_and_th
 
 def test_a_run_hosts_a_stand_in_origenerator_that_plays_the_runs_own_satellite_videos(
         tmp_path, monkeypatch):
-    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    _a_made_up_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"
     try:
         config = load_integration_config(build_integration_config(run))
@@ -686,11 +686,11 @@ def test_a_checkout_with_no_override_names_no_siblings(tmp_path, monkeypatch):
     assert integration_support.this_checkouts_siblings() == ""
 
 
-def _a_reorganized_machine(root: Path, monkeypatch) -> Path:
+def _a_made_up_machine(root: Path, monkeypatch) -> Path:
     library = root / "library"
     home = root / "home"
     (home / ".haglio").mkdir(parents=True)
-    (home / ".haglio" / "settings.json").write_text(json.dumps(settings_of_a_reorganized_library(
+    (home / ".haglio" / "settings.json").write_text(json.dumps(settings_of_a_library(
         library, genau_flick_words={"one": "pip", "many": "pips"})), encoding="utf-8")
     monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.setenv("HOME", str(home))
@@ -720,7 +720,7 @@ def _a_reorganized_machine(root: Path, monkeypatch) -> Path:
 
 def test_a_run_plays_samples_of_the_machines_flicks_from_a_library_of_its_own(
         tmp_path, monkeypatch):
-    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    _a_made_up_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"
     run.mkdir()
     monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: run)
@@ -739,7 +739,7 @@ def test_a_run_plays_samples_of_the_machines_flicks_from_a_library_of_its_own(
 
 
 def test_a_run_whose_library_stops_answering_plays_the_flicks_an_earlier_run_kept(tmp_path, monkeypatch):
-    library = _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    library = _a_made_up_machine(tmp_path / "machine", monkeypatch)
     for number in (1, 2):
         if number == 2:
             shutil.rmtree(library / "items")
@@ -756,9 +756,9 @@ def test_a_run_whose_library_stops_answering_plays_the_flicks_an_earlier_run_kep
     assert vr == {"round.mp4"}
 
 
-def test_on_a_reorganized_machine_a_run_samples_the_2d_videos_kino_plays_and_the_satellites_ai_ones(
+def test_on_a_made_up_machine_a_run_samples_the_2d_videos_kino_plays_and_the_satellites_ai_ones(
         tmp_path, monkeypatch):
-    _a_reorganized_machine(tmp_path / "machine", monkeypatch)
+    _a_made_up_machine(tmp_path / "machine", monkeypatch)
     run = tmp_path / "run"
     run.mkdir()
     monkeypatch.setattr(integration_support, "build_integration_temp_root", lambda: run)

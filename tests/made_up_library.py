@@ -26,24 +26,24 @@ def with_a_made_up_library(config: ProjectConfig, root: Path) -> ProjectConfig:
     return replace(config, paths=replace(config.paths, library=made_up_library(root)))
 
 
-def settings_of_a_reorganized_library(library: Path | str, **the_rest: object) -> dict:
-    return {**haglio_settings.load(), "library_root": str(library), "library_reorganized": True, **the_rest}
+def settings_of_a_library(library: Path | str, **the_rest: object) -> dict:
+    return {**haglio_settings.load(), "library_root": str(library), **the_rest}
 
 
 def write_settings_naming(folder: Path, library: Path, **the_rest: object) -> Path:
     settings = folder / SETTINGS_NAME
     settings.parent.mkdir(parents=True, exist_ok=True)
-    settings.write_text(json.dumps(settings_of_a_reorganized_library(library, **the_rest)), encoding="utf-8")
+    settings.write_text(json.dumps(settings_of_a_library(library, **the_rest)), encoding="utf-8")
     return settings
 
 
-def the_library_is_reorganized(monkeypatch, library: Path) -> Path:
+def the_library_is_in_the_settings(monkeypatch, library: Path) -> Path:
     monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(write_settings_naming(library.parent, library)))
     return library
 
 
 def a_made_up_library_in_the_settings(monkeypatch, root: Path) -> Path:
-    return the_library_is_reorganized(monkeypatch, made_up_library(root))
+    return the_library_is_in_the_settings(monkeypatch, made_up_library(root))
 
 
 def the_flicks_are_called_pips(monkeypatch, folder: Path) -> None:
