@@ -353,18 +353,18 @@ class GenauStart:
     shapes: Included = BOTH
 
 
-def _rect_args(prefix: str, rect) -> list[str]:
+def rect_args(prefix: str, rect) -> list[str]:
     return [word
             for field in ("x", "y", "width", "height")
             for word in (f"--{prefix}{field}", str(getattr(rect, field)))]
 
 
 def _where_a_show_it_opens_without_a_funestra_goes(plan: WindowLayoutPlan) -> list[str]:
-    return [*_rect_args("portrait-", plan.portrait), *_rect_args("landscape-", plan.landscape)]
+    return [*rect_args("portrait-", plan.portrait), *rect_args("landscape-", plan.landscape)]
 
 
 def origenerator_session_args(session: OrigeneratorSession) -> list[str]:
-    args = ["--fun-time", *_rect_args("", session.layout_plan.core_place)]
+    args = ["--fun-time", *rect_args("", session.layout_plan.core_place)]
     args.extend(_where_a_show_it_opens_without_a_funestra_goes(session.layout_plan))
     for satellite, funestra in session.funestras.items():
         args.extend([
@@ -539,8 +539,8 @@ def _launch_the_dashboard(
         "-m",
         m.modules.dashboard_module,
         str(manifest_path),
-        *_rect_args("", plan.dashboard),
-        *_rect_args("core-place-", plan.core_place),
+        *rect_args("", plan.dashboard),
+        *rect_args("core-place-", plan.core_place),
     ]
     kwargs = {**sibling_checkouts_kwargs(m.runtime.sibling_checkouts),
               **hidden_subprocess_kwargs(creationflags=AHEAD_OF_BACKGROUND_WORK)}
