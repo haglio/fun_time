@@ -412,6 +412,7 @@ def _a_loop(session, the_room, *, use_layers=False, clock=None, stopwatch=None,
             uploaded=None) -> FrameLoop:
     clock = clock or _AClock()
     loop = FrameLoop(_a_headset(session), the_room, use_layers=use_layers,
+                     say_it_is_worn=lambda _worn: None,
                      clock=clock, sleep=clock.sleep, stopwatch=stopwatch or _AStopwatch(),
                      uploaded=uploaded or UploadedBytes())
     loop.arranging = _Arranging()

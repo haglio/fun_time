@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from app_support.computer_load import read_computer_seconds
+from app_support.headset_worn import processors_for_test_runs
 from app_support.win32 import busy_seconds_of_the_job_this_process_runs_in
 from app_support.win32_loader import load_dll
 
@@ -74,10 +75,11 @@ _OVERDRAWN_AT_MOST_S = 1.0
 class RunClock:
     def __init__(self, *, run_busy: Callable[[], float] = busy_seconds_of_the_job_this_process_runs_in,
                  machine_busy: Callable[[], float] = machine_busy_seconds,
-                 processors: int | None = None, wall: Callable[[], float] = time.monotonic) -> None:
+                 processors: Callable[[], int] = lambda: processors_for_test_runs().bit_count(),
+                 wall: Callable[[], float] = time.monotonic) -> None:
         self._run_busy = run_busy
         self._machine_busy = machine_busy
-        self._processors = processors or os.cpu_count() or 1
+        self._processors = processors
         self._wall = wall
         self._lock = threading.Lock()
         self._seconds = 0.0
@@ -93,7 +95,7 @@ class RunClock:
             elapsed = now[0] - self._last[0]
             if elapsed > 0:
                 others = (now[1] - self._last[1]) - (now[2] - self._last[2])
-                free = self._processors * elapsed - others - self._overdrawn
+                free = self._processors() * elapsed - others - self._overdrawn
                 self._seconds += min(elapsed, max(0.0, free))
                 self._overdrawn = min(_OVERDRAWN_AT_MOST_S, max(0.0, -free))
             self._last = now

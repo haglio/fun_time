@@ -11,6 +11,8 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from app_support.headset_worn import worn_mark
+from app_support.his_mark import HisMark
 from app_support.win32 import set_app_user_model_id
 
 from fun_time import preview_marker
@@ -70,6 +72,7 @@ class WhatTheHeadsetReaches:
     ensure_ready: Callable[[], vr_runtime.Probe] = vr_runtime.ensure_ready
     say_why: Callable[..., None] = _say_why_the_headset_never_lit_up
     ahead_of_background_work: Callable[[], AbstractContextManager[None]] = ahead_of_background_work
+    worn_mark: Callable[[], HisMark] = worn_mark
     open_session: Callable[[], Bringup] = _open_the_session_on_the_headset
     renderer: Callable[[], Any] = SceneRenderer
     loading_screen: Callable[[Path], LoadingScreenUnit] = LoadingScreenUnit
@@ -108,8 +111,8 @@ def main(argv: list[str] | None = None, *,
         logger.error("VR not available: %s", ready.readiness.value)
         reaches.say_why(vr_runtime.explain(ready), work_on_this=not vr_runtime.only_the_user_can_bring_it_up(ready))
         return 1
-    with reaches.ahead_of_background_work():
-        return _run(manifest, vr, reaches)
+    with reaches.ahead_of_background_work(), reaches.worn_mark() as worn:
+        return _run(manifest, vr, reaches, worn)
 
 
 def _announce_into_the_event_log(state_dir: Path) -> None:
@@ -119,7 +122,7 @@ def _announce_into_the_event_log(state_dir: Path) -> None:
     logging.getLogger("fun_time_vr").addHandler(handler)
 
 
-def _run(manifest: LaunchManifest, vr: VrSettings, reaches: WhatTheHeadsetReaches) -> int:
+def _run(manifest: LaunchManifest, vr: VrSettings, reaches: WhatTheHeadsetReaches, worn: HisMark) -> int:
     opened = reaches.open_session()
     if opened.session is None:
         reaches.say_why(opened.message, work_on_this=True)
@@ -140,8 +143,8 @@ def _run(manifest: LaunchManifest, vr: VrSettings, reaches: WhatTheHeadsetReache
         "on" if vr.compositor_layers else "off",
     )
     try:
-        FrameLoop(headset, the_room, use_layers=vr.compositor_layers).show_the_room(
-            reaches.window_events())
+        FrameLoop(headset, the_room, use_layers=vr.compositor_layers,
+                  say_it_is_worn=worn.say).show_the_room(reaches.window_events())
     except KeyboardInterrupt:
         logger.info("Interrupted")
     finally:
