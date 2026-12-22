@@ -539,7 +539,7 @@ class TestScenes:
         assert engine.seeks == [90_000.0]
 
 
-def _a_headset_playing_from_a_reorganized_library(tmp_path, *filed_under: str) -> SimpleNamespace:
+def _a_headset_playing_from_the_library(tmp_path, *filed_under: str) -> SimpleNamespace:
     library = tmp_path / "library"
     videos = [library / "items" / "originals" / "videos" / folders / "non_AI" / "full" / "other" / f"scene {number}.mp4"
               for number, folders in enumerate(filed_under, 1)]
@@ -553,7 +553,7 @@ def _a_headset_playing_from_a_reorganized_library(tmp_path, *filed_under: str) -
 
 
 def test_a_vr_video_watched_in_another_projection_is_filed_under_it_once_the_headset_has_let_go_of_it(tmp_path):
-    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}")
+    headset = _a_headset_playing_from_the_library(tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}")
     headset.verbs.tick(now=0.0)
     headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
     still_where_it_played_from = headset.files[0].exists()
@@ -567,7 +567,7 @@ def test_a_vr_video_watched_in_another_projection_is_filed_under_it_once_the_hea
 
 
 def test_a_video_not_filed_as_a_vr_video_stays_where_it_is_filed_whatever_it_was_watched_in(tmp_path):
-    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, "2D/landscape")
+    headset = _a_headset_playing_from_the_library(tmp_path, "2D/landscape")
     headset.verbs.tick(now=0.0)
     headset.verbs.watch_in(Projection.RECTILINEAR_SBS)
 
@@ -577,8 +577,8 @@ def test_a_video_not_filed_as_a_vr_video_stays_where_it_is_filed_whatever_it_was
     assert not (tmp_path / "library" / "items" / "originals" / "videos" / "2D" / Projection.RECTILINEAR_SBS).exists()
 
 
-def test_a_vr_video_of_a_reorganized_library_never_cycles_onto_flat(tmp_path):
-    headset = _a_headset_playing_from_a_reorganized_library(tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}")
+def test_a_vr_video_of_the_library_never_cycles_onto_flat(tmp_path):
+    headset = _a_headset_playing_from_the_library(tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}")
     headset.verbs.tick(now=0.0)
 
     headset.verbs.apply("CYCLE_PROJECTION_BACK")
@@ -596,7 +596,7 @@ def test_a_video_in_a_library_laid_out_as_before_stays_where_it_is_whatever_it_w
 
 
 def test_a_video_another_program_still_holds_stays_put_and_the_rest_are_still_filed(tmp_path, caplog):
-    headset = _a_headset_playing_from_a_reorganized_library(
+    headset = _a_headset_playing_from_the_library(
         tmp_path, f"VR/{Projection.EQUIRECT_180_SBS}", f"VR/{Projection.FISHEYE_180_SBS}")
     headset.verbs.tick(now=0.0)
     headset.verbs.watch_in(Projection.RECTILINEAR_SBS)

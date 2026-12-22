@@ -71,7 +71,7 @@ from main_funestra.library import collapse_playlist_versions
 from tests.made_up_library import (
     SETTINGS_NAME,
     made_up_library,
-    settings_of_a_reorganized_library,
+    settings_of_a_library,
     write_settings_naming,
 )
 from tests.scratch import remove_scratch
@@ -753,7 +753,7 @@ def build_integration_config(tmp_path: Path) -> Path:
     config_path = integration_root / INTEGRATION_CONFIG_NAME
     config_path.write_text(json.dumps(config), encoding="utf-8")
     settings_of_the_run_at(config_path).write_text(
-        json.dumps(settings_of_a_reorganized_library(library)), encoding="utf-8")
+        json.dumps(settings_of_a_library(library)), encoding="utf-8")
     return config_path
 
 
@@ -805,7 +805,7 @@ def genau_where_this_machine_keeps_it() -> Iterator[None]:
 
 def _settings_of_the_machine(folder: Path, machines: dict) -> Path:
     settings = folder / "the_machines_settings.json"
-    settings.write_text(json.dumps(settings_of_a_reorganized_library(
+    settings.write_text(json.dumps(settings_of_a_library(
         machines["library_root"], genau_flick_words=machines["genau_flick_words"])), encoding="utf-8")
     return settings
 

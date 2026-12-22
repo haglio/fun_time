@@ -41,7 +41,7 @@ from fun_time.session_environment import SessionEnvironment
 from fun_time.session_handoff import VR, request_handoff
 from fun_time.windows_bridge_orchestrator import HotkeyScriptLaunch, SessionOver
 from tests.launcher_python import run_python_the_way_a_launcher_does
-from tests.made_up_library import the_library_is_reorganized
+from tests.made_up_library import the_library_is_in_the_settings
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 
@@ -937,7 +937,7 @@ class TestALaunchThatNamesNoOrigenerator:
 
 
 def test_starting_makes_no_folder_in_the_library(cfg_path: Path, tmp_path: Path, monkeypatch):
-    library = the_library_is_reorganized(monkeypatch, tmp_path / "a library not yet made")
+    library = the_library_is_in_the_settings(monkeypatch, tmp_path / "a library not yet made")
 
     orchestrator.ensure_runtime_files(load_config(cfg_path))
 

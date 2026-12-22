@@ -322,7 +322,7 @@ def _load_regen_config(raw: dict[str, Any] | None, project_dir: Path) -> RegenCo
         generate_video_url=str(values.get("generate_video_url", "https://example.com/video")),
         generate_image_url=str(values.get("generate_image_url", "https://example.com/create")),
         media_root=resolve_path(project_dir, str(media_root)) if media_root else None,
-        metadata_root=library_layout.Filing(the_library(), reorganized=True).records,
+        metadata_root=library_layout.Filing(the_library()).records,
     )
 
 
