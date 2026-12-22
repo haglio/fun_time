@@ -30,7 +30,7 @@ class _Machine:
 
     def clock(self) -> RunClock:
         return RunClock(run_busy=lambda: self.run, machine_busy=lambda: self.others + self.run,
-                        processors=16, wall=lambda: self.at)
+                        processors=lambda: 16, wall=lambda: self.at)
 
     def spend(self, seconds: float, *, others_hold: float, run_holds: float = 0.0) -> None:
         self.at += seconds
@@ -90,6 +90,18 @@ def test_the_runs_own_work_never_slows_its_clock():
     assert clock.seconds() == pytest.approx(10.0)
 
 
+def test_a_run_making_room_for_the_headset_has_only_the_processors_left_to_it():
+    machine = _Machine()
+    kept_to = [16]
+    clock = RunClock(run_busy=lambda: machine.run, machine_busy=lambda: machine.others + machine.run,
+                     processors=lambda: kept_to[0], wall=lambda: machine.at)
+
+    kept_to[0] = 4
+    machine.spend(100.0, others_hold=3.5)
+
+    assert clock.seconds() == pytest.approx(50.0)
+
+
 def test_each_stretch_is_counted_at_its_own_speed():
     machine = _Machine()
     clock = machine.clock()
@@ -111,7 +123,7 @@ class _AMachineWindowsCountsATickAtATime(_Machine):
 
     def clock(self) -> RunClock:
         return RunClock(run_busy=lambda: self.run, machine_busy=self._read_busy,
-                        processors=16, wall=lambda: self.at)
+                        processors=lambda: 16, wall=lambda: self.at)
 
     def _read_busy(self) -> float:
         self._readings += 1

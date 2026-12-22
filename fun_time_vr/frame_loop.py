@@ -195,11 +195,13 @@ def closing_screen_over_the_teardown(headset: Headset, loading_screen: LoadingSc
 
 class FrameLoop:
     def __init__(self, headset: Headset, the_room: TheRoom, *, use_layers: bool,
+                 say_it_is_worn: Callable[[bool], None],
                  clock: Clock = time.monotonic, sleep: Sleep = time.sleep,
                  stopwatch: Clock = time.perf_counter, uploaded: UploadedBytes = UPLOADED) -> None:
         self._headset = headset
         self._room = the_room
         self._use_layers = use_layers
+        self._say_it_is_worn = say_it_is_worn
         self._clock = clock
         self._sleep = sleep
         self._timing = FrameClock(headset.perf, uploaded=uploaded, stopwatch=stopwatch)
@@ -211,6 +213,7 @@ class FrameLoop:
         last_frame_time = clock()
         while session.running and not the_room.stop.is_set():
             session.poll_events()
+            self._say_it_is_worn(session.focused)
             the_room.note_the_wearer(session.focused, now=clock())
             if session.window_close_requested():
                 break

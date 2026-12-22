@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 import xr
+from app_support.headset_worn import worn_mark
 from app_support.win32 import set_app_user_model_id
 
 from fun_time import preview_marker
@@ -89,6 +90,8 @@ class _TheRoom:
 class _AHeadset:
     def __init__(self, *, readiness=Readiness.READY, opens=True, interrupted=False) -> None:
         self.journal: list[str] = []
+        self.said_worn: list[bool] = []
+        self.journal_when_worn_no_more: list[str] = []
         self.runtime = FakeOpenXR(self.journal)
         self.runtime.events.extend(
             [state_changed(xr.SessionState.READY), state_changed(xr.SessionState.FOCUSED)])
@@ -106,6 +109,7 @@ class _AHeadset:
             say_why=lambda message, *, work_on_this: journal.append(
                 f"say why{'' if work_on_this else ' with no Work on this'}: {message}"),
             ahead_of_background_work=self._ahead_of_background_work,
+            worn_mark=self._worn_mark,
             open_session=self._open_session,
             renderer=lambda: _TheRenderer(journal),
             loading_screen=_ALoadingScreenAlwaysShowing,
@@ -124,6 +128,11 @@ class _AHeadset:
             yield
         finally:
             self.journal.append("back behind background work")
+
+    @contextlib.contextmanager
+    def _worn_mark(self):
+        yield SimpleNamespace(say=self.said_worn.append)
+        self.journal_when_worn_no_more = list(self.journal)
 
     def _open_session(self) -> Bringup:
         self.journal.append("open the session")
@@ -153,9 +162,9 @@ def test_the_headset_process_reaches_the_real_things_unless_handed_stand_ins():
     reaches = WhatTheHeadsetReaches()
 
     assert (reaches.claim_identity, reaches.ensure_ready, reaches.ahead_of_background_work,
-            reaches.renderer, reaches.loading_screen, reaches.hang_the_room) == (
+            reaches.worn_mark, reaches.renderer, reaches.loading_screen, reaches.hang_the_room) == (
         set_app_user_model_id, vr_runtime.ensure_ready, ahead_of_background_work,
-        SceneRenderer, LoadingScreenUnit, hang_the_room)
+        worn_mark, SceneRenderer, LoadingScreenUnit, hang_the_room)
 
 
 class TestEnteringVR:
@@ -201,6 +210,14 @@ class TestEnteringVR:
         journal = headset.journal
         assert journal.index("ahead of background work") < journal.index("open the session")
         assert journal[-1] == "back behind background work"
+
+    def test_test_runs_hear_the_headset_is_worn_until_the_session_has_closed(self, tmp_path):
+        headset = _AHeadset()
+
+        _enter_vr(tmp_path, headset)
+
+        assert headset.said_worn == [True]
+        assert "close the renderer" in headset.journal_when_worn_no_more
 
     def test_the_loading_screen_is_up_before_the_funestras_are_built(self, tmp_path):
         headset = _AHeadset()
