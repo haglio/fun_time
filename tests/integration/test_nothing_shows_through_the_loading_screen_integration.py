@@ -24,6 +24,7 @@ from fun_time.win32 import (
     is_window_topmost,
     show_own_window,
 )
+from fun_time.window_names import ORIGENERATOR_TITLE
 from fun_time.windows_bridge_sequencer import (
     apply_topmost_bands,
 )
@@ -217,7 +218,7 @@ def _the_stand_in_origenerator_booting(checkout: Path):
          "--x", "100", "--y", "100", "--width", "400", "--height", "300"],
         cwd=checkout, env=environment_with_this_checkouts_siblings())
     try:
-        assert seen_within(lambda: find_window_for_process(process.pid, "Origenerator"),
+        assert seen_within(lambda: find_window_for_process(process.pid, ORIGENERATOR_TITLE),
                            seconds=30.0), "the stand-in Origenerator never put its splash up"
         yield process
     finally:
@@ -226,7 +227,7 @@ def _the_stand_in_origenerator_booting(checkout: Path):
 
 
 def _parked(process: subprocess.Popen) -> bool:
-    hwnd = find_window_for_process(process.pid, "Origenerator")
+    hwnd = find_window_for_process(process.pid, ORIGENERATOR_TITLE)
     return bool(hwnd) and is_window_minimized(hwnd)
 
 
@@ -242,7 +243,7 @@ def test_the_stand_in_origenerator_parks_without_being_drawn_over_the_loading_sc
             _sampled_a_while_longer(watcher)
     joined_within(watcher, 15.0)
 
-    counted = watcher.stays_of("Origenerator")
+    counted = watcher.stays_of(ORIGENERATOR_TITLE)
     assert not counted, (
         "the stand-in Origenerator was drawn over the loading screen as it parked: "
         + "; ".join(counted))
