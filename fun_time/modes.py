@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app_support import funscript, library_layout, library_plays
+from app_support.folder_listings import FolderListings
 from app_support.kino_folder import is_ai_video
 from app_support.mirrored_tree import LIBRARY_DIR_NAME
 from app_support.video_names import could_be_finished
 from funestra.flick_folder import SUPPORTED_VIDEO_EXTS
-from funestra.folder_listings import FolderListings
 from funestra.playlist import PlaylistItem, write_playlist
 from funestra.video_groups import (
     normalize_path_key,

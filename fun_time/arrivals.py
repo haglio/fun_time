@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 from app_support.bell import NewsListener
-from funestra.folder_listings import FolderListings
+from app_support.folder_listings import FolderListings
 from funestra.video_groups import normalize_path_key
 
 logger = logging.getLogger(__name__)
