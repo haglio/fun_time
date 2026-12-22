@@ -24,10 +24,12 @@ from fun_time.win32 import (
     is_window_topmost,
     show_own_window,
 )
+from fun_time.window_layout import WindowRect
 from fun_time.window_names import ORIGENERATOR_TITLE
 from fun_time.windows_bridge_sequencer import (
     apply_topmost_bands,
 )
+from fun_time.windows_bridge_startup import ORIGENERATOR_MODULE, rect_args
 
 from .above_the_loading_screen import AboveTheLoadingScreen
 from .hidden_desktop import CREATE_SUSPENDED
@@ -214,8 +216,8 @@ def test_a_minimized_window_above_the_loading_screen_is_never_counted_as_seen(tm
 @contextmanager
 def _the_stand_in_origenerator_booting(checkout: Path):
     process = subprocess.Popen(
-        [sys.executable, "-m", "origenerator", "--fun-time",
-         "--x", "100", "--y", "100", "--width", "400", "--height", "300"],
+        [sys.executable, "-m", ORIGENERATOR_MODULE, "--fun-time",
+         *rect_args("", WindowRect(100, 100, 400, 300))],
         cwd=checkout, env=environment_with_this_checkouts_siblings())
     try:
         assert seen_within(lambda: find_window_for_process(process.pid, ORIGENERATOR_TITLE),
