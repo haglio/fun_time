@@ -13,6 +13,7 @@ import pytest
 from app_support import processes
 
 from fun_time import raising_the_loading_screen, transition_screen
+from fun_time.fun_time_windows import find_origenerators_window
 from fun_time.loading_reveal import LoadingReveal
 from fun_time.loading_screen import WINDOW_TITLE as LOADING_SCREEN_TITLE
 from fun_time.overlay_progress import PROGRESS_FILENAME
@@ -29,7 +30,11 @@ from fun_time.window_names import ORIGENERATOR_TITLE
 from fun_time.windows_bridge_sequencer import (
     apply_topmost_bands,
 )
-from fun_time.windows_bridge_startup import ORIGENERATOR_MODULE, rect_args
+from fun_time.windows_bridge_startup import (
+    ORIGENERATOR_MODULE,
+    origenerator_launch_kwargs,
+    rect_args,
+)
 
 from .above_the_loading_screen import AboveTheLoadingScreen
 from .hidden_desktop import CREATE_SUSPENDED
@@ -40,7 +45,6 @@ from .integration_support import (
     build_integration_config,
     build_integration_temp_root,
     ended_within,
-    environment_with_this_checkouts_siblings,
     joined_within,
     seen_within,
     this_checkouts_siblings,
@@ -218,9 +222,10 @@ def _the_stand_in_origenerator_booting(checkout: Path):
     process = subprocess.Popen(
         [sys.executable, "-m", ORIGENERATOR_MODULE, "--fun-time",
          *rect_args("", WindowRect(100, 100, 400, 300))],
-        cwd=checkout, env=environment_with_this_checkouts_siblings())
+        **origenerator_launch_kwargs(origenerator_dir=checkout,
+                                     sibling_checkouts=this_checkouts_siblings()))
     try:
-        assert seen_within(lambda: find_window_for_process(process.pid, ORIGENERATOR_TITLE),
+        assert seen_within(lambda: find_origenerators_window(process.pid),
                            seconds=30.0), "the stand-in Origenerator never put its splash up"
         yield process
     finally:
@@ -229,7 +234,7 @@ def _the_stand_in_origenerator_booting(checkout: Path):
 
 
 def _parked(process: subprocess.Popen) -> bool:
-    hwnd = find_window_for_process(process.pid, ORIGENERATOR_TITLE)
+    hwnd = find_origenerators_window(process.pid)
     return bool(hwnd) and is_window_minimized(hwnd)
 
 
