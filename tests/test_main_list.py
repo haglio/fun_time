@@ -4,8 +4,9 @@ import json
 import os
 from pathlib import Path
 
+from app_support.drive_testing import files_that_never_answer
 from app_support.recorded_geometry import RECORDED_GEOMETRY
-from funestra.drive_testing import DiskLooks, files_that_never_answer
+from funestra.drive_testing import DiskLooks
 from funestra.modes import LengthMode
 
 from fun_time.main_list import MainList, MainListSettings, WrittenList

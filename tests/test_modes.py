@@ -3,7 +3,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from funestra.drive_testing import DiskLooks, files_that_never_answer
+from app_support.drive_testing import files_that_never_answer
+from funestra.drive_testing import DiskLooks
 
 from fun_time.modes import (
     build_mirrored_funscript_path,
