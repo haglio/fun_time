@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
-from app_support import haglio_settings, ports
+from app_support import ports
 from app_support.win32 import mutex_name
 
 from fun_time import config
@@ -17,6 +17,7 @@ from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.loopback_server import LOOPBACK_PORT
 from fun_time.project_paths import PROJECT_DIR, PROJECT_ICON
 from fun_time.single_instance import MUTEX_ORCHESTRATOR
+from tests.made_up_library import the_library_is_in_the_settings
 
 
 class TestLoadConfig:
@@ -174,12 +175,7 @@ class TestRegenConfig:
 class TestTheLibrary:
     @pytest.fixture
     def library(self, cfg_path: Path, tmp_path: Path, monkeypatch) -> Path:
-        library = tmp_path / "library"
-        settings = tmp_path / "library_settings.json"
-        settings.write_text(json.dumps({**haglio_settings.load(), "library_root": str(library)}),
-                            encoding="utf-8")
-        monkeypatch.setenv(haglio_settings.SETTINGS_ENV, str(settings))
-        return library
+        return the_library_is_in_the_settings(monkeypatch, tmp_path / "library")
 
     def test_genau_plays_the_flat_flicks_that_were_enhanced_and_the_ones_that_were_not(
             self, cfg_path: Path, library: Path):
