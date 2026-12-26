@@ -21,6 +21,7 @@ from fun_time.manifest import LaunchManifest, write_manifest_data
 from fun_time.modes import write_playlist_file
 from fun_time.runtime_flow import apply_mode_switch, write_flag_file
 from fun_time.satellite_control import read_satellite_status
+from fun_time_vr.between_frames import BetweenFrames
 from fun_time_vr.gl_contexts import SharedContexts, hidden_gl_window
 from fun_time_vr.layout import (
     LANDSCAPE,
@@ -320,7 +321,8 @@ def test_vr_pipeline_holds_frame_budget_and_obeys_the_channels():
 
     def pump_channels_keeping_what_the_worker_raises() -> None:
         try:
-            vrp._pump_channels(pipeline.units, stop, perf)
+            vrp._pump_channels(
+                pipeline.units, stop, perf, between_frames=BetweenFrames())
         except BaseException as exc:  # noqa: BLE001 — re-raised, and reported
             what_the_worker_died_of.append(exc)
             raise
@@ -402,7 +404,7 @@ def test_the_main_funestra_plays_once_kino_mode_unpauses_it():
         RoomLaunch(manifest, vr, SharedContexts(window)), remembered=Layout(), stop=stop)
     pump = threading.Thread(
         target=vrp._pump_channels, args=([main], stop, vrp.FramePerf(logger=vrp.logger)),
-        daemon=True, name="file-channels",
+        kwargs={"between_frames": BetweenFrames()}, daemon=True, name="file-channels",
     )
 
     def run_frames(count: int) -> None:
@@ -466,7 +468,7 @@ def test_the_main_funestra_marks_and_runs_an_ab_loop_in_the_headset():
         RoomLaunch(manifest, vr, SharedContexts(window)), remembered=Layout(), stop=stop)
     pump = threading.Thread(
         target=vrp._pump_channels, args=([main], stop, vrp.FramePerf(logger=vrp.logger)),
-        daemon=True, name="file-channels",
+        kwargs={"between_frames": BetweenFrames()}, daemon=True, name="file-channels",
     )
 
     def run_frames(count: int) -> None:

@@ -1686,7 +1686,7 @@ class TestWhenTheRoomIsUp:
 
 
 def test_the_eyes_are_handed_the_arrangement_the_pointer_was():
-    tree = ast.parse(inspect.getsource(frame_loop.FrameLoop.show_a_frame).lstrip())
+    tree = ast.parse(inspect.getsource(frame_loop))
     (drawn,) = [n for n in ast.walk(tree)
                 if isinstance(n, ast.Call) and ast.unparse(n.func) == "draw_eyes"]
 
@@ -1845,7 +1845,8 @@ class TestHangingTheRoom:
         by_name = self._workers_started(the_room, perf)
 
         assert by_name["main-funestra"]["args"] == ([the_room.main_unit], the_room.stop, perf)
-        assert by_name["main-funestra"]["kwargs"] == {"hz": TICK_HZ_FOR_A_SMOOTH_FLICK}
+        assert by_name["main-funestra"]["kwargs"] == {
+            "between_frames": the_room.between_frames, "hz": TICK_HZ_FOR_A_SMOOTH_FLICK}
 
     def test_file_channels_a_sync_drive_may_stall_pump_on_a_worker_of_their_own(
             self, tmp_path, faked_collaborators):
@@ -1855,6 +1856,7 @@ class TestHangingTheRoom:
         by_name = self._workers_started(the_room, perf)
 
         assert by_name["file-channels"]["args"] == (the_room.pumped, the_room.stop, perf)
+        assert by_name["file-channels"]["kwargs"] == {"between_frames": the_room.between_frames}
 
     def test_the_file_worker_polls_no_slower_than_the_desktops_dispatch_loop(self):
         assert PUMP_HZ >= 1 / LOOP_TICK_S

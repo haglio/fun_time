@@ -68,6 +68,7 @@ from main_funestra.library_flicks import LibraryFlicks
 from satellite.contract import SatelliteChannels
 
 from . import room
+from .between_frames import BetweenFrames
 from .controller_mesh import controllers_strip
 from .dash_panel import (
     DASH_DEG_PER_PX,
@@ -1505,23 +1506,28 @@ class _PumpFaults:
             )
 
 
-def _pump_channels(units: Sequence[Pumped], stop: threading.Event, perf: FramePerf,
-                   hz: float = PUMP_HZ) -> None:
+def _pump_channels(units: Sequence[Pumped], stop: threading.Event, perf: FramePerf, *,
+                   between_frames: BetweenFrames, hz: float = PUMP_HZ,
+                   clock: Callable[[], float] = time.monotonic) -> None:
     # Two threads on one mpv is the design of funestra.mpv_gate.
     period = 1.0 / hz
     faults = _PumpFaults()
     while not stop.is_set():
-        started = time.monotonic()
+        started = clock()
+        took = 0.0
         for unit in units:
+            between_frames.wait_for_an_opening()
+            its_turn = clock()
             try:
-                unit.pump(stop, started)
+                unit.pump(stop, its_turn)
             except Exception as exc:  # noqa: BLE001 - the whole point is that none escapes
                 faults.failed(unit, exc)
             else:
                 faults.worked(unit)
-        perf.note("pump", (time.monotonic() - started) * 1e3)
+            took += clock() - its_turn
+        perf.note("pump", took * 1e3)
         perf.flush_off_the_render_thread()
-        stop.wait(max(0.0, period - (time.monotonic() - started)))
+        stop.wait(max(0.0, period - (clock() - started)))
 
 
 def _scene_rotation(scene_yaw: float, tilt_deg: float) -> np.ndarray:
@@ -1598,6 +1604,7 @@ class TheRoom:
         self.pointing = pointing
         self.loading_screen_watch = loading_screen_watch
         self.stop = stop
+        self.between_frames = BetweenFrames()
         self.workers: tuple[threading.Thread, ...] = ()
         self.wear = HeadsetWear()
         dash_then_the_hud_hanging_from_where_it_went = (dash, main_hud_unit)
@@ -1615,10 +1622,12 @@ class TheRoom:
     def start_pumping(self, perf: FramePerf) -> None:
         self.workers = (
             start_daemon_thread(
-                target=_pump_channels, args=(self.pumped, self.stop, perf), name="file-channels"),
+                target=_pump_channels, args=(self.pumped, self.stop, perf),
+                kwargs={"between_frames": self.between_frames}, name="file-channels"),
             start_daemon_thread(
                 target=_pump_channels, args=([self.main_unit], self.stop, perf),
-                kwargs={"hz": TICK_HZ_FOR_A_SMOOTH_FLICK}, name="main-funestra"),
+                kwargs={"between_frames": self.between_frames, "hz": TICK_HZ_FOR_A_SMOOTH_FLICK},
+                name="main-funestra"),
         )
 
     def note_the_wearer(self, worn: bool, *, now: float) -> None:
