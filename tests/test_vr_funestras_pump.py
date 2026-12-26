@@ -5,6 +5,7 @@ import threading
 
 import pytest
 
+from fun_time_vr.between_frames import BetweenFrames
 from fun_time_vr.funestras import _close_channels, _pump_channels
 from fun_time_vr.perf import FramePerf
 
@@ -64,7 +65,49 @@ class _Stopper:
 def _run(units, *, turns):
     stop = threading.Event()
     _pump_channels([*units, _Stopper(stop, turns)], stop,
-                   FramePerf(logger=logging.getLogger("fun_time_vr.funestras")))
+                   FramePerf(logger=logging.getLogger("fun_time_vr.funestras")),
+                   between_frames=BetweenFrames())
+
+
+class _AFrameAlwaysBeingDrawn:
+    def __init__(self, journal: list, *, for_ms: float) -> None:
+        self.t = 100.0
+        self._journal = journal
+        self._for_ms = for_ms
+
+    def wait_for_an_opening(self) -> bool:
+        self._journal.append("wait")
+        self.t += self._for_ms / 1000
+        return True
+
+    def clock(self) -> float:
+        return self.t
+
+
+class _KeepsWhenItWasPumped(_Unit):
+    def __init__(self, journal: list) -> None:
+        super().__init__()
+        self._journal = journal
+
+    def pump(self, stop, now) -> None:
+        super().pump(stop, now)
+        self._journal.append(now)
+
+
+def test_each_unit_waits_for_the_frame_being_drawn_before_its_own_turn():
+    journal: list = []
+    frame = _AFrameAlwaysBeingDrawn(journal, for_ms=10.0)
+    stop = threading.Event()
+    noted: list[tuple[str, float]] = []
+    perf = FramePerf(logger=logging.getLogger("fun_time_vr.funestras"))
+    perf.note = lambda stage, ms: noted.append((stage, ms))
+
+    _pump_channels([_KeepsWhenItWasPumped(journal), _KeepsWhenItWasPumped(journal),
+                    _Stopper(stop, 1)],
+                   stop, perf, between_frames=frame, clock=frame.clock)
+
+    assert journal == ["wait", pytest.approx(100.01), "wait", pytest.approx(100.02), "wait"]
+    assert noted == [("pump", 0.0)], "the time a unit is held is not time it took"
 
 
 class TestOneUnitsFaultIsNotTheOthers:

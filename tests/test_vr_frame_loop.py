@@ -10,6 +10,7 @@ import pytest
 
 from fun_time.session_handoff import headset_is_held, release_the_headset
 from fun_time.session_handoff import hold_the_headset as ask_for_the_hold
+from fun_time_vr.between_frames import BetweenFrames
 from fun_time_vr.frame_loop import (
     CLOSING_SCREEN_WORTH_WAITING_S,
     NO_NEXT_SESSION_COMES_AFTER_S,
@@ -343,6 +344,7 @@ class _ARoom:
                  on_frames=lambda: None):
         self.loading_screen = loading_screen or _ALoadingScreen(showing=False)
         self._on_frames = on_frames
+        self.between_frames = BetweenFrames()
         self.stop = threading.Event()
         self.workers: list[threading.Thread] = []
         self.main_unit = main or SimpleNamespace(
@@ -464,6 +466,25 @@ class TestAFrame:
         assert the_room.told[0] == "frames"
         assert the_room.told[1] == ("began", {"blank": ("main",), "focused": True,
                                               "views_tracked": True})
+
+    def test_the_rooms_other_work_is_held_from_the_headsets_wait_ending_until_the_frame_is_handed_over(
+            self):
+        free: list[tuple[str, bool]] = []
+
+        def note(moment: str) -> None:
+            free.append((moment, the_room.between_frames.wait_for_an_opening(longest_s=0.0)))
+
+        the_room = _ARoom(on_frames=lambda: note("its videos' frames taken"))
+        session = _ASession(_a_frame())
+        begin, end = session.frame_begin, session.frame_end
+        session.frame_begin = lambda: (note("the headset waited for"), begin())[1]
+        session.frame_end = lambda *a, **kw: (end(*a, **kw), note("handed over"))[0]
+
+        self._show(session, the_room)
+        note("after it")
+
+        assert free == [("the headset waited for", True), ("its videos' frames taken", False),
+                        ("handed over", False), ("after it", True)]
 
     def test_every_stage_of_the_frame_is_timed(self):
         loop = self._show(_ASession(_a_frame()), _ARoom())

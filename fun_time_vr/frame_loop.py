@@ -233,12 +233,20 @@ class FrameLoop:
         self._sleep(0.01)
 
     def show_a_frame(self, *, elapsed_s: float, now: float) -> None:
+        session, timing = self._headset.session, self._timing
+        timing.waiting()
+        begun = session.frame_begin()
+        timing.waited(session.display_period_ms)
+        with self._room.between_frames.drawing():
+            self._draw_and_hand_over(begun, elapsed_s=elapsed_s, now=now)
+        timing.ended()
+
+    def _draw_and_hand_over(self, begun: tuple[bool, int, list], *, elapsed_s: float,
+                            now: float) -> None:
         headset, the_room, timing = self._headset, self._room, self._timing
         session = headset.session
         loading_screen = the_room.loading_screen
-        timing.waiting()
-        should_render, display_time, views = session.frame_begin()
-        timing.waited(session.display_period_ms)
+        should_render, display_time, views = begun
         the_room.render_latest_frames()
         the_room.loading_screen_watch.frame_began(
             blank=the_room.still_blank(), focused=session.focused,
@@ -268,7 +276,6 @@ class FrameLoop:
         timing.lap("end")
         the_room.loading_screen_watch.frame_ended(
             covered=covered, focused=session.focused, should_render=should_render, now=now)
-        timing.ended()
 
     def quads_the_runtime_holds_steady(self, arranged: Arranged) -> tuple[list[QuadLayer], set[str]]:
         quads: list[QuadLayer] = []
