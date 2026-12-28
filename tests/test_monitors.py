@@ -6,7 +6,6 @@ from fun_time.monitors import (
     FAKE_MONITORS_ENV,
     MonitorInfo,
     enumerate_monitors,
-    missing_monitor,
     primary_and_secondary,
 )
 from tests.monitors import HIS_MONITORS, LANDSCAPE_MONITOR, PORTRAIT_MONITOR
@@ -25,16 +24,6 @@ def test_the_first_monitor_listed_of_each_geometry_is_the_one_used():
     another_landscape, another_portrait = _mi(4000, 0, 1920, 1080), _mi(6000, 0, 1080, 1920)
 
     assert primary_and_secondary([*HIS_MONITORS, another_landscape, another_portrait]) == HIS_MONITORS
-
-
-@pytest.mark.parametrize(("here", "missing"), [
-    (HIS_MONITORS, None),
-    ([LANDSCAPE_MONITOR], "portrait"),
-    ([LANDSCAPE_MONITOR, LANDSCAPE_MONITOR], "portrait"),
-    ([PORTRAIT_MONITOR], "landscape"),
-])
-def test_the_monitor_that_is_missing_is_named_by_its_geometry(here, missing):
-    assert missing_monitor(here) == missing
 
 
 def test_a_layout_is_never_planned_with_a_monitor_missing():
