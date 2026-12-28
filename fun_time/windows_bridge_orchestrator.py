@@ -149,7 +149,7 @@ from .win32 import (
 )
 from .win32_events import ForegroundPicks, PressAndCaretWatch
 from .win32_process import is_process_alive
-from .window_layout import SecondaryMonitorRects, screen_layout, secondary_monitor_rects
+from .window_layout import SecondaryMonitorRects, screens_if_known, secondary_monitor_rects
 from .window_waits import THE_LOOPS_THREAD
 from .windows_bridge_dispatch_loop import (
     DispatchLoopRunner,
@@ -611,9 +611,8 @@ def clear_last_sessions_leftovers(
 
 
 def secondary_rects(manifest: LaunchManifest) -> Callable[..., SecondaryMonitorRects] | None:
-    try:
-        layout = screen_layout(manifest.layout)
-    except (ValueError, OSError):
+    layout = screens_if_known(manifest.layout)
+    if layout is None:
         return None
     return partial(secondary_monitor_rects, layout.secondary_monitor, layout.config)
 
@@ -658,7 +657,10 @@ def _reveal_the_app(
 
 def _cover_cores_place(manifest: LaunchManifest, *,
                        showing: LoadingFeed | None = None) -> CorePlaceholder:
-    return stand_unseen_over(screen_layout(manifest.layout).plan.core_place,
+    screens = screens_if_known(manifest.layout)
+    if screens is None:
+        return NO_PLACEHOLDER
+    return stand_unseen_over(screens.plan.core_place,
                              sibling_checkouts=manifest.runtime.sibling_checkouts, showing=showing)
 
 

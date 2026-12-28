@@ -52,6 +52,7 @@ from fun_time.manifest import (
 from fun_time.modes import (
     VideoShapes,
 )
+from fun_time.monitor_needed import refused_over_a_missing_monitor
 from fun_time.orchestrator import (
     end_unless_the_library_answers,
     ensure_runtime_files,
@@ -728,18 +729,28 @@ def set_up_logging(config) -> logging.Logger:
     return session_log
 
 
+def _lacks_origenerator_or_the_engine(config) -> bool:
+    if no_origenerator_set_up(config, log=logger.error):
+        return True
+    with timed_step(logger, "checking the video engine"):
+        return engine_missing_abort(config, log=logger.error)
+
+
 def main(argv: list[str] | None = None) -> int:
     put_this_session_ahead_of_background_work()
     args = build_parser().parse_args(argv)
     env = SessionEnvironment.from_environ(os.environ)
     config = apply_this_checkouts_overrides(load_config(args.config), integration=env.integration)
     set_up_logging(config)
+    tell_the_launcher = partial(tell_the_hidden_launcher_startup_resolved, config, VR_STARTUP_MARKER_NAME)
+    if refused_over_a_missing_monitor(log=logger.info, before_saying=tell_the_launcher):
+        return 1
     open_origenerator = off_the_screen_for_this_start(
         config.paths.origenerator_dir, opens_fun_time=not (args.check or env.integration))
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), "Another copy of Fun Time (desktop or VR) is already running.", log=logger.info,
-        before_asking=partial(tell_the_hidden_launcher_startup_resolved, config, VR_STARTUP_MARKER_NAME))
+        before_asking=tell_the_launcher)
     if _mutex_handle is None:
         return 1
 
@@ -758,17 +769,10 @@ def main(argv: list[str] | None = None) -> int:
         logger.info("Config validation succeeded")
         return 0
 
-    if no_origenerator_set_up(config, log=logger.error):
-        tell_the_hidden_launcher_startup_resolved(config, VR_STARTUP_MARKER_NAME)
+    lacks_what_it_runs_on = _lacks_origenerator_or_the_engine(config)
+    tell_the_launcher()
+    if lacks_what_it_runs_on:
         return 1
-
-    with timed_step(logger, "checking the video engine"):
-        engine_missing = engine_missing_abort(config, log=logger.error)
-    if engine_missing:
-        tell_the_hidden_launcher_startup_resolved(config, VR_STARTUP_MARKER_NAME)
-        return 1
-
-    tell_the_hidden_launcher_startup_resolved(config, VR_STARTUP_MARKER_NAME)
     ended = end_unless_the_library_answers(config, NullProgress(), log=logger, uncover=lambda: None)
     if ended is not None:
         return ended

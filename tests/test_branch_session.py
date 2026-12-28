@@ -47,8 +47,6 @@ def _write_a_config_relative_where_the_real_one_is(path: Path, **paths: str) -> 
             "broker_tray_launcher": "../broker/launch_broker_tray.vbs",
         },
         "layout": {
-            "primary_monitor": 1,
-            "secondary_monitor": 2,
             "main_top_ratio": 0.72,
             "landscape_width_ratio": 0.66,
         },

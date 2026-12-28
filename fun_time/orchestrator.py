@@ -24,6 +24,7 @@ from .funestra_engine import engine_missing_abort
 from .headset_power import put_the_headset_to_sleep, wake_the_headset
 from .live_priority import put_this_session_ahead_of_background_work
 from .manifest import write_windows_bridge_manifest
+from .monitor_needed import refused_over_a_missing_monitor
 from .overlay_progress import STARTING_PCLOUD
 from .process_identity import prepare_orchestrator_launcher
 from .project_paths import HOTKEY_SCRIPT_NAME, PROJECT_DIR
@@ -215,12 +216,15 @@ def main(argv: list[str] | None = None) -> int:
     state_dir = config.paths.state_dir
     logger = set_up_logging(config)
     log_the_start_up_to_here(logger, "Fun Time")
+    tell_the_launcher = partial(tell_the_hidden_launcher_startup_resolved, config)
+    if refused_over_a_missing_monitor(log=logger.info, before_saying=tell_the_launcher):
+        return 1
     open_origenerator = off_the_screen_for_this_start(
         config.paths.origenerator_dir, opens_fun_time=not (args.check or env.integration))
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), ANOTHER_COPY_IS_RUNNING, log=logger.info,
-        before_asking=partial(tell_the_hidden_launcher_startup_resolved, config))
+        before_asking=tell_the_launcher)
     if _mutex_handle is None:
         return 1
 
@@ -237,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if no_origenerator_set_up(config, log=logger.error, before_saying=startup.reached):
-        tell_the_hidden_launcher_startup_resolved(config)
+        tell_the_launcher()
         return 1
 
     open_event_log(state_dir, after_an_announcement=partial(wake_the_dashboard, state_dir))

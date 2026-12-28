@@ -94,7 +94,7 @@ from fun_time.event_log import (
 from fun_time.log_panel_model import LogPanelState, save_ui_state, ui_state_path
 from fun_time.loop_followers import poll_dashboard_commands
 from fun_time.manifest import write_windows_bridge_manifest
-from fun_time.monitors import MonitorInfo, get_logical_monitor_rects
+from fun_time.monitors import MonitorInfo, primary_and_secondary
 from fun_time.press_flash import PRESS_FLASH_S
 from fun_time.project_paths import PROJECT_ICON
 from fun_time.reference_dialog import ReferenceDialog
@@ -114,6 +114,7 @@ from tests.integration.integration_support import (
     environment_with_this_checkouts_siblings,
 )
 from tests.made_up_osr2_parts import a_part, center_of, published
+from tests.monitors import HIS_MONITORS
 
 
 def _scene(snapshot: DashboardSnapshot | None = None, **kwargs):
@@ -171,7 +172,6 @@ def _lay_out(widget: QWidget) -> None:
         _lay_out(child)
 
 
-HIS_MONITORS = (Rect(0, 0, 2560, 1392), Rect(2560, 0, 1440, 3440))
 
 
 def _placed_where_a_session_places_it(app_config, monitors=HIS_MONITORS):
@@ -401,7 +401,7 @@ def test_the_config_reads_only_what_the_bar_needs(cfg_path: Path, tmp_path: Path
 
     app_config = load_dashboard_app_config(manifest_path)
 
-    assert app_config.layout.primary_monitor == config.layout.primary_monitor
+    assert app_config.layout == config.layout
     assert app_config.dashboard_cmd_file.name == "dashboard_cmd.txt"
 
 
@@ -961,9 +961,7 @@ def test_the_quit_question_darkens_every_window_of_fun_time_not_only_the_dashboa
     finally:
         window.close()
 
-    primary, secondary = get_logical_monitor_rects(
-        _monitors(), configured_primary_number=dashboard_app_config.layout.primary_monitor,
-        configured_secondary_number=dashboard_app_config.layout.secondary_monitor)
+    primary, secondary = primary_and_secondary(_monitors())
     plan = compute_window_layout(primary_monitor=primary, secondary_monitor=secondary,
                                  layout_config=dashboard_app_config.layout)
     beside = [QRect(*place) for place in (plan.core_place, plan.landscape, secondary)]
@@ -1625,9 +1623,7 @@ def test_the_funestra_rects_come_from_the_layout_startup_positions_with(
 
     layout = dashboard_app_config.layout
 
-    primary, secondary = get_logical_monitor_rects(
-        _monitors(), configured_primary_number=layout.primary_monitor,
-        configured_secondary_number=layout.secondary_monitor)
+    primary, secondary = primary_and_secondary(_monitors())
     plan = compute_window_layout(
         primary_monitor=primary, secondary_monitor=secondary, layout_config=layout)
     main = compute_main_media_rect(secondary_monitor=secondary, layout_config=layout)
@@ -1684,9 +1680,7 @@ def test_a_main_funestra_message_lands_on_the_main_funestra_wherever_the_crown_h
     finally:
         window.close()
     layout = dashboard_app_config.layout
-    _primary, secondary = get_logical_monitor_rects(
-        _monitors(), configured_primary_number=layout.primary_monitor,
-        configured_secondary_number=layout.secondary_monitor)
+    _primary, secondary = primary_and_secondary(_monitors())
     assert target == secondary_monitor_rects(secondary, layout, majority=Crown.MAIN).main
 
 
@@ -1858,7 +1852,7 @@ def test_the_dashboards_config_names_the_one_directory_its_files_live_in(tmp_pat
     manifest_path = tmp_path / "state" / "windows_bridge_manifest.ini"
     manifest_path.parent.mkdir()
     manifest_path.write_text(
-        "[layout]\nprimary_monitor=0\nsecondary_monitor=1\n"
+        "[layout]\n"
         "main_top_ratio=0.5\nlandscape_width_ratio=0.5\n"
         "[commands]\ndashboard_state_file=dashboard_state.ini\n",
         encoding="utf-8",

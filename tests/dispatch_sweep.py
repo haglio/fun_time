@@ -76,8 +76,7 @@ def app_at_hand(root: Path, *, names_an_origenerator: bool = True):
     config_file = root / "fun_time_config.json"
     config_file.write_text(json.dumps({
         "paths": paths,
-        "layout": {"primary_monitor": 1, "secondary_monitor": 2,
-                   "main_top_ratio": 0.7, "landscape_width_ratio": 0.6},
+        "layout": {"main_top_ratio": 0.7, "landscape_width_ratio": 0.6},
         "audio_companion": {"host": "127.0.0.1", "port": 50556},
     }), encoding="utf-8")
     config = with_a_made_up_library(load_config(config_file), root)

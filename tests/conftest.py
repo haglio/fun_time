@@ -37,6 +37,7 @@ from tests.headset_refusal import his_headset_refused
 from tests.hosted_shows import an_origenerator_that_answers
 from tests.logging_state import logging_given_back
 from tests.made_up_library import a_made_up_library_in_the_settings
+from tests.monitors import HIS_MONITORS, only_these_monitors
 from tests.process_state import the_guard_for
 from tests.qt_application import application
 from tests.scratch import scratch_dir, scratch_root_of
@@ -60,6 +61,11 @@ _USER32_CALLS_THAT_CHANGE_A_WINDOW = (
     "SetWindowPos", "SetForegroundWindow", "ShowWindow", "PostMessageW", "BringWindowToTop",
     "SetActiveWindow",
 )
+
+
+@pytest.fixture(autouse=True)
+def _every_test_runs_on_his_two_monitors(monkeypatch):
+    only_these_monitors(monkeypatch, *HIS_MONITORS)
 
 
 @pytest.fixture(autouse=True)
@@ -297,8 +303,6 @@ def _write_config(tmp_path: Path, overrides: dict | None = None) -> Path:
             "state_dir": str(tmp_path / "state"),
         },
         "layout": {
-            "primary_monitor": 1,
-            "secondary_monitor": 2,
             "main_top_ratio": 0.727,
             "landscape_width_ratio": 0.666,
         },

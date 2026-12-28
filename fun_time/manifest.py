@@ -99,8 +99,6 @@ def build_windows_bridge_manifest(
             "port": str(config.loopback_port),
         },
         "layout": {
-            "primary_monitor": str(layout.primary_monitor),
-            "secondary_monitor": str(layout.secondary_monitor),
             "main_top_ratio": str(layout.main_top_ratio),
             "landscape_width_ratio": str(layout.landscape_width_ratio),
         },
@@ -269,8 +267,6 @@ class LaunchManifest:
             dashboard_enabled=_is_on_unless_blank_or_spelled_off(flag("dashboard", "enabled")),
             loopback_port=int(flag("loopback", "port")),
             layout=LayoutConfig(
-                primary_monitor=int(flag("layout", "primary_monitor")),
-                secondary_monitor=int(flag("layout", "secondary_monitor")),
                 main_top_ratio=float(flag("layout", "main_top_ratio")),
                 landscape_width_ratio=float(flag("layout", "landscape_width_ratio")),
             ),

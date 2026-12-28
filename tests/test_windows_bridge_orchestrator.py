@@ -137,6 +137,7 @@ from fun_time.windows_bridge_sequencer import StartupResult
 from tests.fun_time_window_fakes import HOSTED_HWND, HOSTED_PID, lookup_hosted
 from tests.hosted_shows import an_app_that_opens_each_slideshow_asked_of_it
 from tests.loading_screen_beats import heard_from_again_once_stale
+from tests.monitors import LANDSCAPE_MONITOR, only_these_monitors
 from tests.sleeps import sleeps_in
 from tests.test_windows_bridge_dispatch_loop import make_config
 
@@ -556,7 +557,7 @@ class TestClosingIsOpeningInReverse:
             children=children or {}, show_overlays=show_overlays)
         placeholder = MagicMock(hwnd=55)
         placeholder.take_it_down.side_effect = lambda: events.append("placeholder down")
-        with (patch.object(windows_bridge_orchestrator, "screen_layout",
+        with (patch.object(windows_bridge_orchestrator, "screens_if_known",
                           return_value=SimpleNamespace(plan=SimpleNamespace(core_place="rect"))),
               patch.object(windows_bridge_orchestrator, "stand_unseen_over",
                           side_effect=lambda rect, **_kw: events.append(("stood over", rect))
@@ -3739,7 +3740,6 @@ def test_the_reveal_seats_the_secondary_monitor_for_the_crown_the_app_came_back_
     status = Path(manifest.commands.main_funestra_status_file)
     status.parent.mkdir(parents=True, exist_ok=True)
     status.write_text("video=C:/fixtures/scene one.mp4\nportrait=1\n", encoding="utf-8")
-    monkeypatch.setenv("FUN_TIME_FAKE_MONITORS", "0,0,2560,1392;2560,0,1440,3440")
 
     with patch("fun_time.fun_time_windows.window_rect", return_value=None), \
          patch("fun_time.fun_time_windows.is_window_minimized", return_value=False), \
@@ -3750,11 +3750,28 @@ def test_the_reveal_seats_the_secondary_monitor_for_the_crown_the_app_came_back_
         (2001, 2560, 940, 1440, 2500), (3001, 2560, 0, 1440, 940)]
 
 
+def test_a_session_that_lost_a_monitor_while_it_ran_still_closes(cfg_factory, tmp_path, monkeypatch):
+    manifest = LaunchManifest.read(write_windows_bridge_manifest(
+        load_config(cfg_factory()), tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME))
+    only_these_monitors(monkeypatch, LANDSCAPE_MONITOR)
+    ending = windows_bridge_orchestrator._TheDesktopsEnding(
+        launch=SimpleNamespace(state_dir=tmp_path, manifest=manifest), hotkeys=None,
+        result=SimpleNamespace(hwnds_by_window={}), children={}, show_overlays=True)
+    closed = []
+
+    with patch.object(windows_bridge_orchestrator, "closing_screen_on_the_monitors",
+                      return_value=contextlib.nullcontext(NullProgress())), \
+         patch.object(windows_bridge_orchestrator, "hide_them_at_once"), \
+         ending.closing_screen(None, ""):
+        closed.append(True)
+
+    assert closed == [True]
+
+
 def test_the_desktop_rooms_loop_is_handed_the_secondary_monitor_to_arrange(
         cfg_factory, tmp_path, monkeypatch):
     manifest_path = write_windows_bridge_manifest(
         load_config(cfg_factory()), tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME)
-    monkeypatch.setenv("FUN_TIME_FAKE_MONITORS", "0,0,2560,1392;2560,0,1440,3440")
     fake_proc = MagicMock()
     fake_proc.wait.return_value = 0
 

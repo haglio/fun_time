@@ -1067,8 +1067,6 @@ class _KeptUpProgress(_TrackingProgress):
 
 
 FAKE_LAYOUT_CFG = LayoutConfig(
-    primary_monitor=0,
-    secondary_monitor=1,
     main_top_ratio=0.48,
     landscape_width_ratio=0.35,
 )

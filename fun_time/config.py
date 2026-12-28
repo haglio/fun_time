@@ -75,8 +75,6 @@ class PathsConfig:
 
 @dataclass(frozen=True)
 class LayoutConfig:
-    primary_monitor: int
-    secondary_monitor: int
     main_top_ratio: float
     landscape_width_ratio: float
 
@@ -294,15 +292,7 @@ def _load_paths_config(paths_raw: dict[str, Any], source_path: Path, project_dir
 
 
 def _load_layout_config(layout_raw: dict[str, Any], source_path: Path) -> LayoutConfig:
-    primary_monitor = layout_raw.get("primary_monitor")
-    secondary_monitor = layout_raw.get("secondary_monitor")
-    if primary_monitor is None:
-        raise ValueError(f"Missing required config value: config.layout.primary_monitor (in {source_path})")
-    if secondary_monitor is None:
-        raise ValueError(f"Missing required config value: config.layout.secondary_monitor (in {source_path})")
     return LayoutConfig(
-        primary_monitor=int(primary_monitor),
-        secondary_monitor=int(secondary_monitor),
         main_top_ratio=require_typed(layout_raw, "main_top_ratio", source_path, cast=float, context="config.layout"),
         landscape_width_ratio=require_typed(layout_raw, "landscape_width_ratio", source_path, cast=float, context="config.layout"),
     )

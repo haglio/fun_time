@@ -140,7 +140,7 @@ Sub Warn(message)
 End Sub
 
 Function AskFirst()
-  AskFirst = Quote(interpreter) & " " & "-m fun_time.another_copy"
+  AskFirst = Quote(interpreter) & " " & "-m fun_time.may_it_open"
 End Function
 
 Function HeKeptTheOtherCopy()

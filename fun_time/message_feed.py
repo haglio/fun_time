@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from fun_time.config import LayoutConfig
 from fun_time.crown import Crown
 from fun_time.event_log import (
     EVENT_LOG_FILENAME,
@@ -16,7 +15,7 @@ from fun_time.message_placement import FunestraRects, funestra_window, message_t
 from fun_time.overlay_progress import loading_screen_is_up
 from fun_time.shared_state import read_shared_state, shared_state_path
 from fun_time.unlogged_messages import UnloggedMessages
-from fun_time.window_layout import ScreenLayout, screen_layout, secondary_monitor_rects
+from fun_time.window_layout import ScreenLayout, secondary_monitor_rects
 
 FLASH_POLL_MS = 250
 
@@ -29,13 +28,6 @@ def funestra_rects(screens: ScreenLayout, majority: Crown = Crown.PORTRAIT) -> F
         landscape=screens.plan.landscape,
         dash=screens.plan.dashboard,
     )
-
-
-def screens_if_known(layout: LayoutConfig) -> ScreenLayout | None:
-    try:
-        return screen_layout(layout)
-    except (ValueError, OSError):
-        return None
 
 
 class MessageFeed:
