@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from fun_time.config import LayoutConfig
 from fun_time.crown import Crown
 from fun_time.dashboard_layout import Rect, dashboard_window_height
-from fun_time.monitors import enumerate_monitors, get_logical_monitor_rects
+from fun_time.monitors import enumerate_monitors, primary_and_secondary
 
 
 def clamp01(value: float) -> float:
@@ -32,11 +32,7 @@ class ScreenLayout:
 
 
 def screen_layout(layout_config: LayoutConfig) -> ScreenLayout:
-    primary_rect, secondary_rect = get_logical_monitor_rects(
-        enumerate_monitors(),
-        configured_primary_number=layout_config.primary_monitor,
-        configured_secondary_number=layout_config.secondary_monitor,
-    )
+    primary_rect, secondary_rect = primary_and_secondary(enumerate_monitors())
     return ScreenLayout(
         plan=compute_window_layout(
             primary_monitor=primary_rect,
@@ -46,6 +42,13 @@ def screen_layout(layout_config: LayoutConfig) -> ScreenLayout:
         config=layout_config,
         secondary_monitor=secondary_rect,
     )
+
+
+def screens_if_known(layout_config: LayoutConfig) -> ScreenLayout | None:
+    try:
+        return screen_layout(layout_config)
+    except (ValueError, OSError):
+        return None
 
 
 def where_the_windows_beside_the_dashboard_are(screens: ScreenLayout) -> list[WindowRect]:

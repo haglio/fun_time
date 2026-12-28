@@ -57,7 +57,7 @@ from fun_time.modes import (
     build_mirrored_funscript_path,
     matching_funscript,
 )
-from fun_time.monitors import MonitorRect
+from fun_time.monitors import FAKE_MONITORS_ENV, MonitorRect
 from fun_time.process_identity import NAMER
 from fun_time.process_sweep import Running, processes_matching
 from fun_time.win32 import find_window_by_title
@@ -74,6 +74,7 @@ from tests.made_up_library import (
     settings_of_a_library,
     write_settings_naming,
 )
+from tests.monitors import as_fake_monitors
 from tests.scratch import remove_scratch
 
 from . import run_clock
@@ -372,8 +373,7 @@ class FunTimeIntegrationSession:
         env["FUN_TIME_DISABLE_DASHBOARD"] = "1"
         env["FUN_TIME_MUTE_AUDIO"] = "1"
         env["FUN_TIME_RUN_INTEGRATION"] = "1"
-        env["FUN_TIME_FAKE_MONITORS"] = ";".join(
-            f"{m.x},{m.y},{m.width},{m.height}" for m in SESSION_MONITORS)
+        env[FAKE_MONITORS_ENV] = as_fake_monitors(SESSION_MONITORS)
         env[haglio_settings.SETTINGS_ENV] = str(settings_of_the_run_at(self.config.config_path))
         env.update(env_overrides or {})
         self._stderr_file = self.config.paths.state_dir / "orchestrator_stderr.log"

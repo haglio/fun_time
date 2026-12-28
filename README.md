@@ -71,10 +71,10 @@ Genau's playback settings — `shuffle_on_load` among them — are this config's
 
 The layout values that used to be hard-coded in AutoHotkey now live under `layout`.
 
-Monitor naming under `layout` now uses:
+Fun Time opens only with both of its monitors connected, and tells them apart by their shape:
 
-- `primary_monitor` — the monitor that shows the landscape satellite, the dashboard, and Origenerator Core
-- `secondary_monitor` — the monitor that shows the portrait satellite and the Main Funestra (Kino and Genau share its rect)
+- the primary monitor, the landscape one — the monitor that shows the landscape satellite, the dashboard, and Origenerator Core
+- the secondary monitor, the portrait one — the monitor that shows the portrait satellite and the Main Funestra (Kino and Genau share its rect)
 
 ## High-level architecture
 

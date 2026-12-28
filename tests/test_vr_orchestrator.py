@@ -155,7 +155,6 @@ def config(tmp_path, monkeypatch):
             "state_dir": "{state}"
           }},
           "layout": {{
-            "primary_monitor": 1, "secondary_monitor": 2,
             "main_top_ratio": 0.7, "landscape_width_ratio": 0.6
           }},
           "audio_companion": {{"host": "127.0.0.1", "port": 50556}},

@@ -3,6 +3,9 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes
 import os
+from collections.abc import Iterable
+
+from shared_ui.geometry import GEOMETRIES, LANDSCAPE, PORTRAIT, geometry_of_size
 
 from .dashboard_layout import Rect
 from .win32 import Win32Rect
@@ -11,8 +14,11 @@ MonitorRect = Rect
 MonitorInfo = MonitorRect
 
 
+FAKE_MONITORS_ENV = "FUN_TIME_FAKE_MONITORS"
+
+
 def enumerate_monitors() -> list[MonitorInfo]:
-    fake = os.environ.get("FUN_TIME_FAKE_MONITORS", "").strip()
+    fake = os.environ.get(FAKE_MONITORS_ENV, "").strip()
     if fake:
         return [
             MonitorInfo(x=int(x), y=int(y), width=int(w), height=int(h))
@@ -56,31 +62,21 @@ def enumerate_monitors() -> list[MonitorInfo]:
     return monitors
 
 
-def get_logical_monitor_rects(
-    monitors: list[MonitorInfo],
-    *,
-    configured_primary_number: int,
-    configured_secondary_number: int,
-) -> tuple[MonitorRect, MonitorRect]:
-    if not monitors:
-        raise ValueError("No monitors detected")
+def _first_monitor_of_each_geometry(monitors: Iterable[MonitorInfo]) -> dict[str, MonitorInfo]:
+    by_geometry: dict[str, MonitorInfo] = {}
+    for monitor in monitors:
+        by_geometry.setdefault(geometry_of_size(monitor.width, monitor.height), monitor)
+    return by_geometry
 
-    def _nearest_monitor_numbered(counting_from_one: int) -> MonitorInfo:
-        return monitors[max(0, min(len(monitors) - 1, counting_from_one - 1))]
 
-    configured_primary = _nearest_monitor_numbered(configured_primary_number)
-    configured_secondary = _nearest_monitor_numbered(configured_secondary_number)
+def missing_monitor(monitors: Iterable[MonitorInfo]) -> str | None:
+    here = _first_monitor_of_each_geometry(monitors)
+    return next((geometry for geometry in GEOMETRIES if geometry not in here), None)
 
-    primary_is_landscape = configured_primary.width >= configured_primary.height
-    secondary_is_portrait = configured_secondary.width < configured_secondary.height
 
-    if primary_is_landscape and secondary_is_portrait:
-        primary, secondary = configured_primary, configured_secondary
-    elif not primary_is_landscape and not secondary_is_portrait:
-        primary, secondary = configured_secondary, configured_primary
-    elif configured_primary.x <= configured_secondary.x:
-        primary, secondary = configured_primary, configured_secondary
-    else:
-        primary, secondary = configured_secondary, configured_primary
-
-    return primary, secondary
+def primary_and_secondary(monitors: Iterable[MonitorInfo]) -> tuple[MonitorRect, MonitorRect]:
+    here = _first_monitor_of_each_geometry(monitors)
+    try:
+        return here[LANDSCAPE], here[PORTRAIT]
+    except KeyError as missing:
+        raise ValueError(f"The {missing.args[0]} monitor is missing") from None

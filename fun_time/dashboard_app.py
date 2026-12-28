@@ -89,7 +89,7 @@ from fun_time.loading_reveal import LoadingReveal
 from fun_time.log_panel import LogPanelWidget
 from fun_time.loopback_inbox import PRESS_PORT_FILENAME, LoopbackInbox
 from fun_time.manifest import WINDOWS_BRIDGE_MANIFEST_FILENAME
-from fun_time.message_feed import FLASH_POLL_MS, MessageFeed, screens_if_known
+from fun_time.message_feed import FLASH_POLL_MS, MessageFeed
 from fun_time.message_overlay import MessageOverlay
 from fun_time.polled_files import file_stamp
 from fun_time.press_flash import PressFlash
@@ -97,7 +97,7 @@ from fun_time.project_paths import PROJECT_DIR, PROJECT_ICON
 from fun_time.reference_dialog import ReferenceDialog
 from fun_time.session_end import mark_session_end
 from fun_time.win32 import keep_in_topmost_band, set_taskbar_window_styles
-from fun_time.window_layout import where_the_windows_beside_the_dashboard_are
+from fun_time.window_layout import screens_if_known, where_the_windows_beside_the_dashboard_are
 
 logger = logging.getLogger(__name__)
 
@@ -171,8 +171,6 @@ def load_dashboard_app_config(manifest_path: Path) -> DashboardAppConfig:
     parser.read(manifest_path, encoding="utf-8")
 
     layout = LayoutConfig(
-        primary_monitor=parser.getint("layout", "primary_monitor"),
-        secondary_monitor=parser.getint("layout", "secondary_monitor"),
         main_top_ratio=parser.getfloat("layout", "main_top_ratio"),
         landscape_width_ratio=parser.getfloat("layout", "landscape_width_ratio"),
     )

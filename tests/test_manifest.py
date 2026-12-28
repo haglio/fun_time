@@ -64,8 +64,7 @@ _KEYS_EVERY_READER_SPELLS_VERBATIM: dict[str, set[str]] = {
     "dashboard": {"enabled"},
     "loopback": {"port"},
     "layout": {
-        "primary_monitor", "secondary_monitor", "main_top_ratio",
-        "landscape_width_ratio",
+        "main_top_ratio", "landscape_width_ratio",
     },
     "regen": {
         "generate_video_url", "generate_image_url", "media_root",

@@ -86,8 +86,7 @@ class TestLoadConfig:
 
     def test_loads_layout(self, cfg_path: Path):
         cfg = load_config(cfg_path)
-        assert cfg.layout.primary_monitor == 1
-        assert cfg.layout.secondary_monitor == 2
+        assert (cfg.layout.main_top_ratio, cfg.layout.landscape_width_ratio) == (0.727, 0.666)
 
     def test_loads_audio_companion(self, cfg_path: Path):
         cfg = load_config(cfg_path)
