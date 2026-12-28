@@ -5,7 +5,8 @@ import ctypes.wintypes
 import os
 from collections.abc import Iterable
 
-from shared_ui.geometry import GEOMETRIES, LANDSCAPE, PORTRAIT, geometry_of_size
+from shared_ui.both_monitors import by_geometry
+from shared_ui.geometry import LANDSCAPE, PORTRAIT
 
 from .dashboard_layout import Rect
 from .win32 import Win32Rect
@@ -62,20 +63,12 @@ def enumerate_monitors() -> list[MonitorInfo]:
     return monitors
 
 
-def _first_monitor_of_each_geometry(monitors: Iterable[MonitorInfo]) -> dict[str, MonitorInfo]:
-    by_geometry: dict[str, MonitorInfo] = {}
-    for monitor in monitors:
-        by_geometry.setdefault(geometry_of_size(monitor.width, monitor.height), monitor)
-    return by_geometry
-
-
-def missing_monitor(monitors: Iterable[MonitorInfo]) -> str | None:
-    here = _first_monitor_of_each_geometry(monitors)
-    return next((geometry for geometry in GEOMETRIES if geometry not in here), None)
+def of_each_geometry(monitors: Iterable[MonitorInfo]) -> dict[str, MonitorInfo]:
+    return by_geometry(monitors, size_of=lambda monitor: (monitor.width, monitor.height))
 
 
 def primary_and_secondary(monitors: Iterable[MonitorInfo]) -> tuple[MonitorRect, MonitorRect]:
-    here = _first_monitor_of_each_geometry(monitors)
+    here = of_each_geometry(monitors)
     try:
         return here[LANDSCAPE], here[PORTRAIT]
     except KeyError as missing:
