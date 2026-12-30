@@ -463,10 +463,10 @@ class TestTheModeASessionComesBackIn:
 
         assert source.index("open_the_main_list(") < source.index("resume_main_snippet(")
 
-    def test_the_reveal_releases_the_funestras_the_mode_puts_to_work(self):
+    def test_the_reveal_releases_the_funestras(self):
         (release,) = self._calls("run_vr_bridge", "release_the_funestras")
 
-        assert [ast.unparse(arg) for arg in release.args] == ["manifest", "carried.main_mode"]
+        assert [ast.unparse(arg) for arg in release.args] == ["manifest"]
         assert self._calls("run_vr_bridge", "write_flag_file") == []
 
 

@@ -9,7 +9,6 @@ from functools import partial
 from pathlib import Path
 
 from app_support.startup_steps import timed_step
-from funestra.main_hud import kino_shows
 from funestra.modes import MainMode
 
 from . import preview_marker
@@ -148,10 +147,9 @@ class _LaunchedChildren:
         return app.pid
 
 
-def release_the_funestras(m: LaunchManifest, main_mode: MainMode) -> None:
-    kinos_video_stays_held_under_genau = not kino_shows(main_mode)
-    write_flag_file(m.commands.main_funestra_paused_file, kinos_video_stays_held_under_genau)
-    for flag_file in (m.commands.genau_paused_file, m.commands.audio_paused_file):
+def release_the_funestras(m: LaunchManifest) -> None:
+    for flag_file in (m.commands.main_funestra_paused_file, m.commands.genau_paused_file,
+                      m.commands.audio_paused_file):
         write_flag_file(flag_file, False)
     tell_the_sound(m.commands.state_dir)
 
@@ -481,7 +479,7 @@ def _run_startup_phases(
 
     no_loading_screen_hides_the_videos_opening_seconds = not hide_windows
     if no_loading_screen_hides_the_videos_opening_seconds:
-        release_the_funestras(m, core.main_mode)
+        release_the_funestras(m)
 
     return StartupResult(
         main_funestra_pid=core.main_funestra_pid,

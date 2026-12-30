@@ -34,18 +34,13 @@ def apply_mode_switch(
     *,
     current_mode: str,
     target_mode: str,
-    omni_paused: bool,
-    main_funestra_paused_file: str | Path,
     main_funestra_cmd_file: str | Path,
 ) -> ModeSwitchFlowResult:
     plan = build_mode_switch_plan(
         current_mode=current_mode,
         target_mode=target_mode,
-        omni_paused=omni_paused,
     )
     if plan.is_transition:
-        if plan.main_funestra_should_play is not None:
-            write_flag_file(main_funestra_paused_file, not plan.main_funestra_should_play)
         append_command(Path(main_funestra_cmd_file), plan.show_cmd)
     return ModeSwitchFlowResult(
         next_mode=plan.target_mode,

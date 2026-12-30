@@ -36,12 +36,13 @@ logger = logging.getLogger(__name__)
 
 _STARTUP_CLEARS_IT_BEFORE_THE_FUNESTRAS_LAUNCH = frozenset({"omni_paused"})
 _A_KEYBOARD_SELECTION_ENDS_WITH_ITS_SESSION = frozenset({"active_funestra", "core_named_last"})
-_A_FLICK_WAITED_FOR_IS_ASKED_OF_THIS_SESSIONS_GENAU = frozenset({"genau_waits_for"})
+_THIS_SESSIONS_MAIN_FUNESTRA_AND_ORIGENERATOR_SAY_IT = frozenset({
+    "main_shown_by", "origenerators_map", "origenerators_column"})
 
 NOT_RESUMED = (
     _STARTUP_CLEARS_IT_BEFORE_THE_FUNESTRAS_LAUNCH
     | _A_KEYBOARD_SELECTION_ENDS_WITH_ITS_SESSION
-    | _A_FLICK_WAITED_FOR_IS_ASKED_OF_THIS_SESSIONS_GENAU
+    | _THIS_SESSIONS_MAIN_FUNESTRA_AND_ORIGENERATOR_SAY_IT
     | frozenset({"origenerator_core_ready", "majority"})
 )
 

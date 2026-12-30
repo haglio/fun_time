@@ -21,6 +21,7 @@ from fun_time import (
     command_dispatch,
     dashboard_actions,
     mode_switches,
+    origenerators_column,
     satellite_commands,
 )
 from fun_time.command_answering import REQUEST_NEWS
@@ -49,7 +50,8 @@ _A_DRAGGED_OSR2_BAR_POSTS = frozenset(f"robot_hand_{bar}" for bar in (AMPLITUDE,
 
 _TOLD_BY_THE_HOSTED_APP = frozenset(
     f"{funestra}_{satellite_commands.LOCK_HELD}" for funestra in ("portrait", "landscape")
-) | {mode_switches.PLAY_IN_KINO, mode_switches.PLAY_IN_GENAU, ORIGENERATOR_ACTIVATE}
+) | {mode_switches.PLAY_IN_KINO, mode_switches.PLAY_IN_GENAU, ORIGENERATOR_ACTIVATE,
+     origenerators_column.MAIN_NAV_MAP}
 
 
 def _loop_branch_ids() -> frozenset[str]:

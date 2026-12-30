@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from app_support.state_files import GENAU_DRIVE, GENAU_STATUS
+from funestra.modes import MainMode, read_mode
 from funestra.osr2_visualizer import DriveHud, read_drive
 from funestra.status import FunestraStatus
 
@@ -50,9 +51,18 @@ def reports_published_in(state_dir: Path, *, main_status_file: Path,
         headset_layout=headset_layout_at(Path(state_dir) / HEADSET_LAYOUT_FILENAME))
 
 
+def _shown_by(shown_by: str, state: BridgeState) -> BridgeState:
+    if shown_by == state.main_shown_by:
+        return state
+    told_before = bool(state.main_shown_by)
+    mode = read_mode(MainMode, shown_by, state.main_mode) if told_before else state.main_mode
+    return replace(state, main_shown_by=shown_by, main_mode=mode)
+
+
 def with_what_the_funestras_report(state: BridgeState, reports: FunestraReports) -> BridgeState:
     if reports.main is not None:
         main = reports.main
+        state = _shown_by(main.shown_by, state)
         state = replace(state, main_speed=main.speed, main_locked=main.locked,
                         main_snippet_video=main.video if main.snippet_bounds else "",
                         main_snippet_bounds_ms=" ".join(map(str, main.snippet_bounds or ())))

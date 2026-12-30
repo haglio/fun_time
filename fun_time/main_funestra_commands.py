@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from funestra.his_command import tell_a_funestra
 from funestra.hud_controls import why_it_cannot_step
 from funestra.hud_kinds import VIDEO
 from funestra.main_hud import kino_shows
+from funestra.modes import MainMode
 
 from main_funestra.snippet_verbs import RECORD_DOWN, RECORD_TAP, RECORD_UP
 
@@ -43,6 +45,11 @@ from .lock import SENT_TO_TRASH, UNFAVORITED, unfavorited
 from .mode_plan import MAIN_GENAU_MODE
 from .modes import same_file_to_windows, scripted_item
 from .origenerator_trash import trash_file_line
+from .origenerators_column import (
+    ColumnOnScreen,
+    ask_origenerator_to_play,
+    column_on_screen,
+)
 from .osr2_commands import FUNSCRIPT_MOVES, skip_ahead_refused
 from .shared_state import BridgeState
 from .vr_main_funestra_verbs import AIMED_AT_A_VIDEO, VR_MAIN_FUNESTRA_VERBS
@@ -71,11 +78,8 @@ MAIN_FUNESTRA_CMD_MAP = {
 }
 
 
-NAV_MAP_LOOPS = {
-    "main_seed_loop": "PLAY_COMPILATION",
-    "main_action_loop": "PLAY_FAMILY",
-    "main_no_loop": "END_COMPILATION",
-}
+LOOP_THE_COLUMN = "PLAY_FAMILY"
+END_THE_LOOP = "END_COMPILATION"
 
 
 MAIN_LOCK_COMMANDS = {
@@ -185,15 +189,50 @@ def _play_from_the_nav_map(command: Command, state: BridgeState, config: BridgeC
                            _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     if not command.argument:
         return state, []
+    column = column_on_screen(state, config)
+    if column is not None:
+        _play_from_origenerators_map(command.argument, column, config)
+        return state, []
     tell_a_funestra(_cmd_file_of_whatever_is_on_the_main_screen(state, config),
                     play_file(scripted_item(command.argument, config.regen_metadata_root)))
     return state, []
 
 
+def _play_from_origenerators_map(path: str, column: ColumnOnScreen, config: BridgeConfig) -> None:
+    item = column.item_at(path)
+    if item is None:
+        ask_origenerator_to_play(path, config)
+    else:
+        tell_a_funestra(config.main_funestra.cmd_file, play_file(item))
+
+
+def _loop_the_column(state: BridgeState, config: BridgeConfig, target_path: str) -> Result:
+    column = column_on_screen(state, config)
+    if column is None:
+        return _forward_to_main_funestra_on_screen(LOOP_THE_COLUMN, state, config, target_path)
+    if not column.kinos_list_is_on_it:
+        tell_a_funestra(config.main_funestra.cmd_file, play_file(column.on_screen))
+    tell_a_funestra(config.main_funestra.cmd_file, LOOP_THE_COLUMN)
+    for channel in (config.main_funestra, config.genau):
+        tell_a_funestra(channel.cmd_file, LOCK_OFF)
+    return state, []
+
+
+def _end_the_loop(state: BridgeState, config: BridgeConfig, target_path: str) -> Result:
+    if column_on_screen(state, config) is None:
+        return _forward_to_main_funestra_on_screen(END_THE_LOOP, state, config, target_path)
+    tell_a_funestra(config.main_funestra.cmd_file, END_THE_LOOP)
+    return state, []
+
+
 def _hold_from_the_nav_map(command: Command, state: BridgeState, config: BridgeConfig,
                            target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    column = column_on_screen(state, config)
+    pressed = column.item_at(command.argument) if column is not None else None
     state, _played = _play_from_the_nav_map(command, state, config, target_path)
-    return _main_lock(LOCK_ON, state, config, "")
+    mode = state.main_mode if pressed is None else MainMode.GENAU if pressed.in_genau else MainMode.KINO
+    _locked, ops = _main_lock(LOCK_ON, replace(state, main_mode=mode), config, "")
+    return state, ops
 
 
 def _gone_from_kinos_screen(target_path: str, config: BridgeConfig) -> bool:
@@ -243,8 +282,9 @@ HANDLERS: dict[str, Handler] = {
        for cmd, verb in MAIN_FUNESTRA_CMD_MAP.items()
        if cmd != SKIP_AHEAD and verb not in _MARKED_WHERE_THE_PLAYHEAD_WAS},
     SKIP_AHEAD: _skip_ahead_on_the_main_funestra,
-    **{cmd: partial(_forward_to_main_funestra_on_screen, verb)
-       for cmd, verb in NAV_MAP_LOOPS.items()},
+    "main_seed_loop": partial(_forward_to_main_funestra_on_screen, "PLAY_COMPILATION"),
+    "main_action_loop": _loop_the_column,
+    "main_no_loop": _end_the_loop,
     "genaumacher_save": _save_video,
     "main_trash": _trash_kinos_video,
 }

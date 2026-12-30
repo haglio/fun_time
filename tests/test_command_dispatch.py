@@ -11,7 +11,7 @@ from app_support import osr2_hold
 from app_support.osr2_device import Osr2Mode
 from app_support.testing import a_broker_says
 from funestra.file_channel import append_command
-from funestra.funestra_verbs import play_file
+from funestra.funestra_verbs import play_file, show_genau
 from funestra.hud_place import HudPlace
 from funestra.hud_placement import HudCorner, HudEdge
 from funestra.hud_title import ENHANCED_LABEL, FAVORITES_LABEL
@@ -19,7 +19,6 @@ from funestra.inclusion_pair import GEOMETRY
 from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, OSR2_RETRACTED
 from funestra.modes import LengthMode, MainMode
 from funestra.osr2_turns import TCODE_OFF
-from funestra.playlist import PlaylistItem
 from shared_ui.message_shape import answering_his_command, answering_what_he_said
 
 from fun_time.bridge_records import BridgeConfig, Op, WindowOp
@@ -30,7 +29,6 @@ from fun_time.crown import Crown
 from fun_time.event_log import FAVORITE, MESSAGE, SOURCE_LANDSCAPE, SOURCE_MAIN, SOURCE_PORTRAIT
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_news import FunestraNews
-from fun_time.funestra_status import GenauStatus
 from fun_time.gallery import Gallery, GalleryKeptOffTheLoop
 from fun_time.hosted_contract import WhenSaid
 from fun_time.hosted_words import routes_to_origenerator
@@ -42,7 +40,6 @@ from fun_time.media_metadata import (
 from fun_time.mode_switches import (
     PLAY_IN_GENAU,
     PLAY_IN_KINO,
-    genau_comes_up_once_the_flick_is_whole,
 )
 from fun_time.modes import scripted_item
 from fun_time.satellite_groups import send_satellite
@@ -826,7 +823,7 @@ def test_a_mode_switch_tells_the_main_funestra_which_of_kino_and_genau_has_its_w
     assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == ["SHOW kino"]
 
 
-def test_a_video_the_gallery_hands_over_plays_on_the_main_funestra_which_goes_to_kino_for_it(
+def test_a_video_the_gallery_hands_over_is_asked_of_the_main_funestra_which_brings_kino_up_on_it(
         tmp_path: Path):
     config = _make_config(tmp_path)
     video = tmp_path / "primary" / "video one.mp4"
@@ -834,9 +831,9 @@ def test_a_video_the_gallery_hands_over_plays_on_the_main_funestra_which_goes_to
     state, ops = dispatch_command(f"{PLAY_IN_KINO}|{video}", _make_state(main_mode=MainMode.GENAU),
                                   config)
 
-    assert state.main_mode is MainMode.KINO
-    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == [
-        "SHOW kino", play_file(scripted_item(str(video), config.regen_metadata_root))]
+    assert state.main_mode is MainMode.GENAU, "the mode follows what the Main Funestra says it shows"
+    assert _lines(config.main_funestra.cmd_file) == [
+        play_file(scripted_item(str(video), config.regen_metadata_root))]
     assert ops == [WindowOp(op="show_window", key="main_funestra"),
                    WindowOp(op="activate_window", key="main_funestra")]
 
@@ -846,15 +843,14 @@ def test_a_headset_sessions_main_funestra_is_handed_a_video_from_the_vr_folders_
     config = _make_config(tmp_path, vr_main_funestra=True)
     video = tmp_path / "videos" / "VR" / "finished" / "video one_LR_180.mp4"
 
-    state, _ops = dispatch_command(f"{PLAY_IN_KINO}|{video}", _make_state(main_mode=MainMode.GENAU),
-                                   config)
+    dispatch_command(f"{PLAY_IN_KINO}|{video}", _make_state(main_mode=MainMode.GENAU), config)
 
-    assert state.main_mode is MainMode.KINO
     assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines()[-1] == (
         play_file(scripted_item(str(video), config.regen_metadata_root)))
 
 
-def test_a_flick_the_gallery_hands_over_in_kino_is_decoded_while_kino_plays_on(tmp_path: Path):
+def test_a_flick_the_gallery_hands_over_is_asked_of_the_main_funestra_which_brings_genau_up_on_it(
+        tmp_path: Path):
     config = _make_config(tmp_path)
     flick = tmp_path / "genau" / "flicks" / "2D" / "flick one.mp4"
 
@@ -862,11 +858,10 @@ def test_a_flick_the_gallery_hands_over_in_kino_is_decoded_while_kino_plays_on(t
                                   config)
 
     assert state.main_mode is MainMode.KINO
-    assert state.genau_waits_for == str(flick)
-    assert not config.main_funestra.cmd_file.exists()
-    assert config.genau.cmd_file.read_text(encoding="utf-8").splitlines() == [
-        play_file(PlaylistItem(flick))]
-    assert ops == []
+    assert _lines(config.main_funestra.cmd_file) == [show_genau(flick)]
+    assert not config.genau.cmd_file.exists()
+    assert ops == [WindowOp(op="show_window", key="main_funestra"),
+                   WindowOp(op="activate_window", key="main_funestra")]
 
 
 def test_a_flick_the_gallery_hands_over_in_genau_plays_there_as_it_always_has(tmp_path: Path):
@@ -877,9 +872,7 @@ def test_a_flick_the_gallery_hands_over_in_genau_plays_there_as_it_always_has(tm
                                   config)
 
     assert state.main_mode is MainMode.GENAU
-    assert state.genau_waits_for == ""
-    assert config.genau.cmd_file.read_text(encoding="utf-8").splitlines() == [
-        play_file(PlaylistItem(flick))]
+    assert _lines(config.main_funestra.cmd_file) == [show_genau(flick)]
     assert ops == []
 
 
@@ -3159,75 +3152,6 @@ def test_kinos_trash_with_nothing_on_screen_does_nothing(tmp_path):
 
     assert (_lines(config.main_funestra.cmd_file), _lines(config.origenerator.cmd_file), ops) == (
         [], [], [])
-
-
-def _waiting_for(flick: Path) -> BridgeState:
-    return _make_state(main_mode=MainMode.KINO, genau_waits_for=str(flick))
-
-
-def test_kino_plays_on_while_genau_is_still_decoding_the_flick_the_gallery_asked_for(tmp_path):
-    config = _make_config(tmp_path)
-    flick = tmp_path / "genau" / "flicks" / "2D" / "flick one.mp4"
-
-    state, ops = genau_comes_up_once_the_flick_is_whole(
-        _waiting_for(flick), config, GenauStatus(flick=str(flick), whole=False))
-
-    assert (state.main_mode, state.genau_waits_for) == (MainMode.KINO, str(flick))
-    assert not config.main_funestra.cmd_file.exists()
-    assert ops == []
-
-
-def test_genau_comes_up_the_moment_the_whole_flick_the_gallery_asked_for_is_decoded(tmp_path):
-    config = _make_config(tmp_path)
-    flick = tmp_path / "genau" / "flicks" / "2D" / "flick one.mp4"
-
-    state, ops = genau_comes_up_once_the_flick_is_whole(
-        _waiting_for(flick), config, GenauStatus(flick=str(flick), whole=True))
-
-    assert (state.main_mode, state.genau_waits_for) == (MainMode.GENAU, "")
-    assert config.main_funestra.cmd_file.read_text(encoding="utf-8").splitlines() == ["SHOW genau"]
-    assert ops == [WindowOp(op="show_window", key="main_funestra"),
-                   WindowOp(op="activate_window", key="main_funestra")]
-
-
-def test_a_flick_genau_could_not_decode_leaves_kino_playing_and_is_waited_for_no_longer(
-        tmp_path, caplog):
-    config = _make_config(tmp_path)
-    flick = tmp_path / "genau" / "flicks" / "2D" / "flick one.mp4"
-
-    with caplog.at_level(logging.WARNING):
-        state, ops = genau_comes_up_once_the_flick_is_whole(
-            _waiting_for(flick), config, GenauStatus(flick=str(flick), unreadable=True))
-
-    assert (state.main_mode, state.genau_waits_for) == (MainMode.KINO, "")
-    assert not config.main_funestra.cmd_file.exists()
-    assert ops == []
-    assert "could not decode" in caplog.text
-
-
-def test_a_video_asked_for_while_a_flick_is_being_decoded_wins_and_the_flick_is_waited_for_no_longer(
-        tmp_path):
-    config = _make_config(tmp_path)
-    flick = tmp_path / "genau" / "flicks" / "2D" / "flick one.mp4"
-    video = tmp_path / "videos" / "video one.mp4"
-
-    state, _ops = dispatch_command(f"{PLAY_IN_KINO}|{video}", _waiting_for(flick), config)
-    state, ops = genau_comes_up_once_the_flick_is_whole(
-        state, config, GenauStatus(flick=str(flick), whole=True))
-
-    assert (state.main_mode, state.genau_waits_for) == (MainMode.KINO, "")
-    assert ops == []
-
-
-def test_the_flick_genau_names_is_the_one_asked_for_however_its_path_is_spelled(tmp_path):
-    config = _make_config(tmp_path)
-    flick = tmp_path / "genau" / "flicks" / "2D" / "flick one.mp4"
-    asked = _make_state(main_mode=MainMode.KINO, genau_waits_for=flick.as_posix())
-
-    state, _ops = genau_comes_up_once_the_flick_is_whole(
-        asked, config, GenauStatus(flick=str(flick), whole=True))
-
-    assert state.main_mode is MainMode.GENAU
 
 
 def test_a_press_on_the_main_huds_nav_map_plays_that_video_in_kino(tmp_path):

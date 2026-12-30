@@ -17,6 +17,7 @@ from fun_time.hud_transport import HudPublisher
 from fun_time.lock import go_to_line
 from fun_time.manifest import LaunchManifest
 from fun_time.origenerator_trash import trash_file_line
+from fun_time.origenerators_column import ask_origenerator_to_play
 from fun_time.runtime_flow import hand_the_satellite_to_the_app
 from fun_time.shared_state import BridgeState
 from fun_time.window_layout import WindowLayoutPlan, WindowRect
@@ -76,7 +77,8 @@ def _the_lines_it_writes(on_the_monitors: BridgeConfig, in_a_headset: BridgeConf
         *_written_by(on_the_monitors, _each_satellite_handed_to_the_app_at_startup, _the_apps_special_collections,
                      _each_hosted_satellite_told_whether_it_has_the_osr2,
                      _a_hosted_lock_on_a_video_no_website_made, _a_taken_over_copy_handed_back,
-                     _a_copy_parked_for_the_app_crossing_in),
+                     _a_copy_parked_for_the_app_crossing_in,
+                     _a_press_on_the_main_nav_map_for_the_app_to_play),
         *(what_an_adopted_app_is_told("{frames}", "{input}", in_a_headset=in_a_headset)
           for in_a_headset in (False, True)),
         *(said_to_the_hosted_app(funestra.label, "{words}")
@@ -140,6 +142,10 @@ def _a_hosted_lock_on_a_video_no_website_made(app: BridgeConfig) -> None:
 def _a_taken_over_copy_handed_back(app: BridgeConfig) -> None:
     see_the_hosted_app_out(app.state_dir, None, app.origenerator.cmd_file,
                            keep=False, taken_over=True)
+
+
+def _a_press_on_the_main_nav_map_for_the_app_to_play(app: BridgeConfig) -> None:
+    ask_origenerator_to_play("{file}", app)
 
 
 def _a_copy_parked_for_the_app_crossing_in(app: BridgeConfig) -> None:

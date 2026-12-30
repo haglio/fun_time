@@ -649,7 +649,7 @@ def _reveal_the_app(
 
     loading_screen.take_it_down()
 
-    release_the_funestras(manifest, result.main_mode)
+    release_the_funestras(manifest)
     release_the_headset(loading_screen.progress_file.parent)
     _band_again_after_the_overlay_hands_activation_on(hwnds_by_window)
     return placeholder

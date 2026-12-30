@@ -244,8 +244,7 @@ def test_an_old_mode_word_comes_back_as_a_mode_the_switch_plan_accepts(tmp_path:
         resumed = read_shared_state(state_file)
 
         assert resumed.main_mode == MAIN_KINO_MODE, saved_main
-        build_mode_switch_plan(current_mode=resumed.main_mode, target_mode=MainMode.GENAU,
-                               omni_paused=False)
+        build_mode_switch_plan(current_mode=resumed.main_mode, target_mode=MainMode.GENAU)
 
 
 @pytest.mark.parametrize("satellite", ["portrait", "landscape"])
@@ -311,7 +310,9 @@ _EXPECTED_STATE_KEYS = {
     "headset_layout": "",
     "genau_flick_seconds": "10", "genau_learned": "0", "genau_robot_hand_off": "0",
     "genau_locked": "1",
-    "genau_waits_for": "",
+    "main_shown_by": "",
+    "origenerators_map": "",
+    "origenerators_column": "",
 }
 
 

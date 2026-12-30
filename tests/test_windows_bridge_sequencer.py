@@ -548,13 +548,12 @@ class TestRunStartupSequence:
         assert genau_cmd.read_text(encoding="utf-8") == "", (
             "a hand started here would be on the OSR2 against a funscript about to take it")
 
-    def test_a_genau_reveal_leaves_kinos_video_held_under_genaus_flick(self, cfg_factory, tmp_path):
+    def test_a_genau_reveal_lets_go_of_every_funestra_since_the_main_one_holds_kino_under_genau(self, cfg_factory, tmp_path):
         paused = _seed_paused_flags(_make_manifest(cfg_factory, tmp_path)[1])
 
         _run_revealing_sequence(_make_manifest(cfg_factory, tmp_path)[1], tmp_path, "genau")
 
-        assert paused["main_funestra_paused_file"].read_text(encoding="utf-8").strip() == "1", (
-            "Kino's video playing under Genau's flick would be a second driver of the OSR2")
+        assert paused["main_funestra_paused_file"].read_text(encoding="utf-8").strip() == "0"
         assert paused["genau_paused_file"].read_text(encoding="utf-8").strip() == "0"
         assert paused["audio_paused_file"].read_text(encoding="utf-8").strip() == "0"
 
@@ -922,12 +921,12 @@ class TestPhase4Reveal:
         for flag in held:
             assert flag.read_text(encoding="utf-8").strip() == "1", flag.name
 
-    def test_the_release_starts_the_funestras_the_mode_shows(self, cfg_factory, tmp_path):
+    def test_the_release_starts_kino_genau_and_the_sound(self, cfg_factory, tmp_path):
         _cfg, manifest_path = _make_manifest(cfg_factory, tmp_path)
         m = LaunchManifest.read(manifest_path)
         _pause_every_funestra(m)
 
-        release_the_funestras(m, "kino")
+        release_the_funestras(m)
 
         assert Path(m.commands.main_funestra_paused_file).read_text(encoding="utf-8").strip() == "0"
         assert Path(m.commands.genau_paused_file).read_text(encoding="utf-8").strip() == "0"
@@ -939,7 +938,7 @@ class TestPhase4Reveal:
         _pause_every_funestra(m)
         sound = listen_for_the_session("127.0.0.1", 0, Path(m.commands.state_dir))
 
-        release_the_funestras(m, "genau")
+        release_the_funestras(m)
 
         word, _ = sound.recvfrom(4096)
         assert word.decode("utf-8") == READ_THE_FILES_AGAIN

@@ -5,14 +5,12 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from funestra.funestra_verbs import play_file
+from funestra.funestra_verbs import play_file, show_genau
 from funestra.his_command import tell_a_funestra
-from funestra.playlist import PlaylistItem
 
 from .bridge_records import BridgeConfig, Handler, Op, Route, WindowOp
 from .command_value import Command
 from .dashboard_actions import ORIGENERATOR_ACTIVATE
-from .funestra_status import GenauStatus
 from .mode_plan import MAIN_GENAU_MODE, MAIN_KINO_MODE
 from .modes import scripted_item
 from .runtime_flow import apply_mode_switch
@@ -41,11 +39,9 @@ def _dispatch_mode_switch(
     result = apply_mode_switch(
         current_mode=state.main_mode,
         target_mode=target_mode,
-        omni_paused=state.omni_paused,
-        main_funestra_paused_file=config.main_funestra.paused_file,
         main_funestra_cmd_file=config.main_funestra.cmd_file,
     )
-    state = replace(state, main_mode=result.next_mode, genau_waits_for="")
+    state = replace(state, main_mode=result.next_mode)
     if result.is_transition:
         ops.extend(_main_funestra_ops())
     if result.log_message:
@@ -89,10 +85,13 @@ PLAY_IN_KINO = "kino_play"
 
 def _play_in_kino(command: Command, state: BridgeState, config: BridgeConfig,
                   _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    state, ops = _dispatch_mode_switch(MAIN_KINO_MODE, state, config, [])
     tell_a_funestra(config.main_funestra.cmd_file,
                    play_file(scripted_item(command.argument, config.regen_metadata_root)))
-    return state, ops
+    return state, _comes_forward_to_show(MAIN_KINO_MODE, state)
+
+
+def _comes_forward_to_show(mode: str, state: BridgeState) -> list[WindowOp]:
+    return [] if state.main_mode == mode else _main_funestra_ops()
 
 
 PLAY_IN_GENAU = "genau_play"
@@ -100,24 +99,8 @@ PLAY_IN_GENAU = "genau_play"
 
 def _play_in_genau(command: Command, state: BridgeState, config: BridgeConfig,
                    _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
-    tell_a_funestra(config.genau.cmd_file, play_file(PlaylistItem(Path(command.argument))))
-    if state.main_mode == MAIN_GENAU_MODE:
-        return state, []
-    return replace(state, genau_waits_for=command.argument), []
-
-
-def genau_comes_up_once_the_flick_is_whole(
-        state: BridgeState, config: BridgeConfig, genau: GenauStatus,
-) -> tuple[BridgeState, list[WindowOp]]:
-    if not state.genau_waits_for or Path(genau.flick) != Path(state.genau_waits_for):
-        return state, []
-    if genau.whole:
-        return _dispatch_mode_switch(MAIN_GENAU_MODE, state, config, [])
-    if genau.unreadable:
-        logger.warning("Genau could not decode %s, so the Main Funestra stays in Kino",
-                       Path(genau.flick).name)
-        return replace(state, genau_waits_for=""), []
-    return state, []
+    tell_a_funestra(config.main_funestra.cmd_file, show_genau(Path(command.argument)))
+    return state, _comes_forward_to_show(MAIN_GENAU_MODE, state)
 
 
 VALUED: dict[str, Route] = {PLAY_IN_KINO: _play_in_kino, PLAY_IN_GENAU: _play_in_genau}
