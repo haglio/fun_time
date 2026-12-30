@@ -184,6 +184,32 @@ def test_the_loop_pressed_off_during_the_flick_lets_the_main_list_go_on_after_it
     assert (ended, main.up) == ("", (MainMode.KINO, ELSEWHERE))
 
 
+def _looping_on_the_first_of_two_flicks(main: SessionsMainFunestra) -> None:
+    around = HudModel(funestra="main", corner=HudCell(str(FLICK)),
+                      actions=(HudCell(str(FLICK_OF_ANOTHER_SEED)),))
+    column = [PlaylistItem(FLICK, in_genau=True), PlaylistItem(FLICK_OF_ANOTHER_SEED, in_genau=True)]
+    main.say(main.show_the_map_around(around, column), f"{PLAY_IN_GENAU}|{FLICK}")
+    main.say("main_action_loop")
+
+
+def test_a_column_of_only_flicks_goes_round_and_round(main):
+    _looping_on_the_first_of_two_flicks(main)
+    main.shown.clear()
+
+    main.pass_by(4 * A_FLICKS_SECONDS + 2)
+
+    assert main.seen()[:4] == [FLICK, FLICK_OF_ANOTHER_SEED] * 2
+
+
+def test_kino_pressed_on_a_column_of_only_flicks_ends_the_loop_and_plays_the_main_list(main):
+    _looping_on_the_first_of_two_flicks(main)
+
+    main.say("main_kino_activate")
+
+    assert (main.up, main.state.main_mode, main.hud().active_loop) == (
+        (MainMode.KINO, ELSEWHERE), MainMode.KINO, "")
+
+
 def test_an_item_of_another_column_ends_the_loop(main):
     _looping_on_the_flick(main)
     around = HudModel(funestra="main", corner=HudCell(str(OF_ANOTHER_SEED)))

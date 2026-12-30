@@ -21,6 +21,8 @@ MAIN_NAV_MAP = "main_nav_map"
 MAIN_NAV_PLAY = "MAIN_NAV_PLAY"
 MAIN_NAV_HOLD = "MAIN_NAV_HOLD"
 
+END_THE_LOOP = "END_COMPILATION"
+
 
 def _take_the_map(command: Command, state: BridgeState, config: BridgeConfig,
                   _target_path: str) -> Result:
@@ -35,6 +37,10 @@ class ColumnOnScreen:
     items: tuple[PlaylistItem, ...]
     kinos_list_is_on_it: bool
     loops: bool
+
+    @property
+    def is_all_genaus(self) -> bool:
+        return all(item.in_genau for item in self.items)
 
     def item_at(self, path: str) -> PlaylistItem | None:
         return _item_in(self.items, path)
@@ -54,6 +60,12 @@ def column_on_screen(state: BridgeState, config: BridgeConfig) -> ColumnOnScreen
         return None
     return ColumnOnScreen(on_screen, items, same_file_to_windows(main.video, main.on_screen),
                           loops=main.loop == COLUMN_LOOP)
+
+
+def leave_kino_a_list_with_something_to_show(state: BridgeState, config: BridgeConfig) -> None:
+    column = column_on_screen(state, config)
+    if column is not None and column.loops and column.is_all_genaus:
+        tell_a_funestra(config.main_funestra.cmd_file, END_THE_LOOP)
 
 
 def play_and_hold(item: PlaylistItem, config: BridgeConfig) -> list[WindowOp]:

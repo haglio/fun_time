@@ -15,7 +15,7 @@ from .command_value import Command
 from .dashboard_actions import ORIGENERATOR_ACTIVATE
 from .mode_plan import MAIN_GENAU_MODE, MAIN_KINO_MODE
 from .modes import scripted_item
-from .origenerators_column import play_and_hold
+from .origenerators_column import leave_kino_a_list_with_something_to_show, play_and_hold
 from .runtime_flow import apply_mode_switch
 from .shared_state import BridgeState
 
@@ -39,6 +39,8 @@ _MODE_SWITCH_COMMANDS: dict[str, str] = {
 def _dispatch_mode_switch(
     target_mode: str, state: BridgeState, config: BridgeConfig, ops: list[WindowOp]
 ) -> tuple[BridgeState, list[WindowOp]]:
+    if target_mode == MAIN_KINO_MODE:
+        leave_kino_a_list_with_something_to_show(state, config)
     result = apply_mode_switch(
         current_mode=state.main_mode,
         target_mode=target_mode,
