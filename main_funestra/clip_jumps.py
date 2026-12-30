@@ -4,7 +4,6 @@ import logging
 from pathlib import Path
 
 from funestra.modes import MessageLevel
-from funestra.playback import funscripts_of
 from funestra.playlist import PlaylistItem
 
 from .nav_map import KinoNavMap, kino_nav_map
@@ -23,6 +22,7 @@ class ClipJumps:
         self._messages = messages
         self._compilation = ""
         self._family: Path | None = None
+        self._origenerators_column: dict[Path, PlaylistItem] = {}
         self._video_the_map_is_for: Path | None = None
         self._map = KinoNavMap()
 
@@ -49,10 +49,18 @@ class ClipJumps:
         return self._map
 
     def _item(self, video: Path) -> PlaylistItem:
-        return PlaylistItem(video, self._funscripts.get(video))
+        return (self._origenerators_column.get(video)
+                or PlaylistItem(video, self._funscripts.get(video)))
 
-    def _swap_the_list_in_memory(self, items: list[PlaylistItem]) -> None:
-        self._playback.replace_playlist([item.path for item in items], funscripts_of(items))
+    def take_origenerators_column(self, column: list[PlaylistItem],
+                                  the_main_list: list[PlaylistItem]) -> None:
+        was_looping = self._family in self._origenerators_column
+        shown = {item.path: item for item in column}
+        if was_looping and self._family not in shown:
+            self.end_compilation(the_main_list)
+        self._origenerators_column = shown
+        if was_looping and self.loop:
+            self._enter_the_family(list(shown))
 
     def resume(self, compilation: str, video: Path | None) -> None:
         if not compilation or video is None:
@@ -82,7 +90,7 @@ class ClipJumps:
         current = self._playback.current_video
         if current not in {item.path for item in playlist}:
             playlist = [self._item(current), *playlist]
-        self._swap_the_list_in_memory(playlist)
+        self._playback.take_the_list(playlist)
 
     def play_compilation(self) -> None:
         current = self._playback.current_video
@@ -100,12 +108,14 @@ class ClipJumps:
         self._enter_the_family(in_turn)
 
     def _family_of(self, video: Path) -> list[Path]:
+        if video in self._origenerators_column:
+            return list(self._origenerators_column)
         full = self._nav.full_vid_of(video) or video
         clips = self._nav.clips_of(full)
         return [full, *clips] if clips else []
 
     def _enter_the_family(self, in_turn: list[Path]) -> None:
-        self._swap_the_list_in_memory([self._item(video) for video in in_turn])
+        self._playback.take_the_list([self._item(video) for video in in_turn])
         self._compilation = ""
         self._family = in_turn[0]
 
@@ -113,7 +123,7 @@ class ClipJumps:
         siblings = self._nav.compilation_playlist(current)
         if not siblings:
             return False
-        self._swap_the_list_in_memory([self._item(video) for video in siblings])
+        self._playback.take_the_list([self._item(video) for video in siblings])
         self._compilation = self._nav.compilation_of(current)
         self._family = None
         return True

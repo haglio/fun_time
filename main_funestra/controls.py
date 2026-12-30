@@ -3,10 +3,12 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from funestra.control_registry import Control, Verb, bind, look_up
 from funestra.funestra_verbs import RELOAD_PLAYLIST
+from funestra.playlist import read_playlist
 
 from .snippet_verbs import RECORD_DOWN, RECORD_TAP, RECORD_UP, SET_SNIPPET, SNIPPET_CANCEL
 
@@ -116,6 +118,16 @@ def _play_clip_jump(controls: KinoControls, _value: str) -> bool:
     return True
 
 
+ORIGENERATORS_COLUMN = "ORIGENERATORS_COLUMN"
+
+
+def _take_origenerators_column(controls: KinoControls, column: str) -> bool:
+    items = read_playlist(Path(column))
+    if items:
+        controls.modes.take_origenerators_column(items)
+    return True
+
+
 CONTROLS: tuple[Control, ...] = (
     Control(
         name="snippet",
@@ -141,6 +153,7 @@ CONTROLS: tuple[Control, ...] = (
             Verb("PLAY_COMPILATION", _play_compilation),
             Verb("END_COMPILATION", _end_compilation),
             Verb("PLAY_FAMILY", _play_family),
+            Verb(ORIGENERATORS_COLUMN, _take_origenerators_column, takes_a_value=True),
             Verb("PLAY_FULL_VID", _play_full_vid),
             Verb("PLAY_CLIP_JUMP", _play_clip_jump),
         ),

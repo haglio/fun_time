@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from funestra.main_hud import ModeHud
-from funestra.playback import funscripts_of
+from funestra.playlist import PlaylistItem
 
 from .gallery_names import NO_GALLERY_NAMES
 from .mode_memory import RememberedMode
@@ -14,7 +14,7 @@ from .status import LibraryStatus
 def reload_playlist(playback, jumps, resolve) -> None:
     items = resolve()
     if items:
-        playback.replace_playlist([item.path for item in items], funscripts_of(items))
+        playback.take_the_list(items)
     jumps.leave_compilation()
 
 
@@ -29,6 +29,9 @@ class Modes:
 
     def end_compilation(self) -> None:
         self._jumps.end_compilation(self._the_main_list())
+
+    def take_origenerators_column(self, column: list[PlaylistItem]) -> None:
+        self._jumps.take_origenerators_column(column, self._the_main_list())
 
     @property
     def hud(self) -> ModeHud:

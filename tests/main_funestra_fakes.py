@@ -16,19 +16,14 @@ class PlaylistMovesWithRestartsCounted:
     def playlist_length(self) -> int:
         return len(self.playlist)
 
-    def replace_playlist(self, playlist, funscripts=None) -> None:
-        self._take(playlist, funscripts)
+    def take_the_list(self, items) -> None:
+        self._take(items)
         if self.current_video not in self.playlist:
             self._restart_on_the_first()
 
-    def load_playlist(self, playlist, funscripts=None) -> None:
-        self._take(playlist, funscripts)
-        self._restart_on_the_first()
-
-    def _take(self, playlist, funscripts) -> None:
-        funscripts = funscripts or {}
-        self.replaced.append([PlaylistItem(path, funscripts.get(path)) for path in playlist])
-        self.playlist = list(playlist)
+    def _take(self, items) -> None:
+        self.replaced.append(items)
+        self.playlist = [item.path for item in items]
 
     def _restart_on_the_first(self) -> None:
         self.restarts += 1

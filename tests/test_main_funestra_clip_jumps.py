@@ -338,3 +338,73 @@ class TestTheNavMapThroughTheColumnsLoop:
         shown = jumps.nav_map
 
         assert (shown.row, shown.at, shown.column, shown.full) == ((first, second), 1, (scene,), scene)
+
+
+AN_IMAGE, ITS_VIDEO = Path("C:/made/up/image one.png"), Path("C:/made/up/video one.mp4")
+ITS_FLICK, ANOTHER_IMAGE = Path("C:/made/up/flick one.mp4"), Path("C:/made/up/image two.png")
+
+ORIGENERATORS_COLUMN = [
+    PlaylistItem(AN_IMAGE), PlaylistItem(ITS_VIDEO, Path("C:/made/up/video one.funscript")),
+    PlaylistItem(ITS_FLICK, in_genau=True)]
+
+
+class TestTheColumnOrigeneratorShows:
+    def _looping(self, tmp_path, current=ITS_VIDEO):
+        jumps, playback, messages = _jumps(_world(tmp_path)[0], current)
+        jumps.take_origenerators_column(ORIGENERATORS_COLUMN, [])
+        jumps.play_family()
+        return jumps, playback, messages
+
+    def test_the_loop_pressed_on_an_item_of_it_plays_all_of_it_its_flicks_in_genau(self, tmp_path):
+        jumps, playback, _messages = self._looping(tmp_path)
+
+        assert (playback.replaced, jumps.loop) == ([ORIGENERATORS_COLUMN], "action")
+
+    def test_a_video_of_the_library_keeps_its_own_column(self, tmp_path):
+        nav, _first, second, scene = _world(tmp_path)
+        jumps, playback, _messages = _jumps(nav, second)
+        jumps.take_origenerators_column(ORIGENERATORS_COLUMN, [])
+
+        jumps.play_family()
+
+        assert playback.playlist == [scene, second]
+
+    def test_ending_the_loop_on_its_flick_leaves_the_flick_genaus(self, tmp_path):
+        jumps, playback, _messages = self._looping(tmp_path, current=ITS_FLICK)
+
+        jumps.end_compilation([PlaylistItem(ANOTHER_IMAGE)])
+
+        assert playback.replaced[-1] == [PlaylistItem(ITS_FLICK, in_genau=True), PlaylistItem(ANOTHER_IMAGE)]
+
+    def test_another_items_column_ends_the_loop(self, tmp_path):
+        jumps, playback, _messages = self._looping(tmp_path)
+
+        jumps.take_origenerators_column([PlaylistItem(ANOTHER_IMAGE)], [PlaylistItem(ANOTHER_IMAGE)])
+
+        assert jumps.loop == ""
+        assert playback.playlist == [ITS_VIDEO, ANOTHER_IMAGE]
+
+    def test_the_same_column_shown_again_goes_on_looping_with_what_it_has_now(self, tmp_path):
+        jumps, playback, _messages = self._looping(tmp_path)
+        grown = [*ORIGENERATORS_COLUMN, PlaylistItem(Path("C:/made/up/video two.mp4"))]
+
+        jumps.take_origenerators_column(grown, [PlaylistItem(ANOTHER_IMAGE)])
+
+        assert (playback.replaced[-1], jumps.loop) == (grown, "action")
+
+    def test_the_same_column_handed_over_from_another_of_its_items_goes_on_looping(self, tmp_path):
+        jumps, playback, _messages = self._looping(tmp_path)
+        from_the_flick = [*ORIGENERATORS_COLUMN[2:], *ORIGENERATORS_COLUMN[:2]]
+
+        jumps.take_origenerators_column(from_the_flick, [PlaylistItem(ANOTHER_IMAGE)])
+
+        assert (playback.replaced[-1], jumps.loop) == (from_the_flick, "action")
+
+    def test_a_column_shown_leaves_a_loop_of_the_librarys_own_videos_alone(self, tmp_path):
+        nav, _first, second, scene = _world(tmp_path)
+        jumps, playback, _messages = _jumps(nav, second)
+        jumps.play_family()
+
+        jumps.take_origenerators_column(ORIGENERATORS_COLUMN, [PlaylistItem(ANOTHER_IMAGE)])
+
+        assert (playback.playlist, jumps.loop) == ([scene, second], "action")

@@ -8,13 +8,14 @@ from funestra.funestra import User
 from funestra.modes import MessageLevel
 from funestra.playback import Playback
 from funestra.playback_setup import PlaybackSetup
-from funestra.playlist import PlaylistItem
+from funestra.playlist import PlaylistItem, write_playlist
 from funestra.testing import FakeEngine
 
 from fun_time.funestra_status import kinos_nav_map_from
 from fun_time.media_metadata import recorded_for
 from main_funestra.cli import build_parser, kino_on
 from main_funestra.clip_nav import ClipNav
+from main_funestra.controls import ORIGENERATORS_COLUMN
 from main_funestra.kino import Kino, KinoLibrary
 from main_funestra.library import LibraryEntry
 from main_funestra.mode_memory import ModeMemory, RememberedMode
@@ -143,6 +144,22 @@ class TestItsVerbs:
 
         assert world.playback.playlist == [world.second, world.first]
         assert world.playback.current_video == world.first
+
+    def test_the_column_origenerator_wrote_is_looped_until_it_shows_another(self, tmp_path):
+        world = World(tmp_path)
+        flick, elsewhere = tmp_path / "flick one.mp4", tmp_path / "image two.png"
+        column, another = tmp_path / "column.txt", tmp_path / "another column.txt"
+        write_playlist(column, [PlaylistItem(world.first), PlaylistItem(flick, in_genau=True)])
+        write_playlist(another, [PlaylistItem(elsewhere)])
+
+        world.kino.apply_command(f"{ORIGENERATORS_COLUMN} {column}")
+        world.kino.apply_command("PLAY_FAMILY")
+        looping = (world.playback.playlist, world.kino.status_fields()["loop"])
+        world.kino.apply_command(f"{ORIGENERATORS_COLUMN} {another}")
+
+        assert looping == ([world.first, flick], "action")
+        assert (world.playback.playlist, world.kino.status_fields()["loop"]) == (
+            [world.second, world.first], "")
 
     def test_leaving_a_compilation_takes_up_the_list_fun_time_wrote(self, tmp_path):
         world = World(tmp_path)
