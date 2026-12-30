@@ -17,7 +17,7 @@ from fun_time.hud_transport import HudPublisher
 from fun_time.lock import go_to_line
 from fun_time.manifest import LaunchManifest
 from fun_time.origenerator_trash import trash_file_line
-from fun_time.origenerators_column import ask_origenerator_to_play
+from fun_time.origenerators_column import MAIN_NAV_HOLD, MAIN_NAV_PLAY, ask_origenerator_to
 from fun_time.runtime_flow import hand_the_satellite_to_the_app
 from fun_time.shared_state import BridgeState
 from fun_time.window_layout import WindowLayoutPlan, WindowRect
@@ -145,7 +145,8 @@ def _a_taken_over_copy_handed_back(app: BridgeConfig) -> None:
 
 
 def _a_press_on_the_main_nav_map_for_the_app_to_play(app: BridgeConfig) -> None:
-    ask_origenerator_to_play("{file}", app)
+    for verb in (MAIN_NAV_PLAY, MAIN_NAV_HOLD):
+        ask_origenerator_to(verb, "{file}", app)
 
 
 def _a_copy_parked_for_the_app_crossing_in(app: BridgeConfig) -> None:

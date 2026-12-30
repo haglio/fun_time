@@ -3,13 +3,15 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from funestra.funestra_verbs import LOCK_ON, play_file
 from funestra.his_command import tell_a_funestra
+from funestra.modes import MainMode
 from funestra.playlist import PlaylistItem, read_playlist
 
 from main_funestra.clip_jumps import COLUMN_LOOP
 from main_funestra.controls import ORIGENERATORS_COLUMN
 
-from .bridge_records import BridgeConfig, Result, Route
+from .bridge_records import BridgeConfig, Op, Result, Route, WindowOp
 from .command_value import Command
 from .hosted_contract import written_for_the_hosted_app
 from .modes import same_file_to_windows
@@ -17,6 +19,7 @@ from .shared_state import BridgeState
 
 MAIN_NAV_MAP = "main_nav_map"
 MAIN_NAV_PLAY = "MAIN_NAV_PLAY"
+MAIN_NAV_HOLD = "MAIN_NAV_HOLD"
 
 
 def _take_the_map(command: Command, state: BridgeState, config: BridgeConfig,
@@ -53,8 +56,14 @@ def column_on_screen(state: BridgeState, config: BridgeConfig) -> ColumnOnScreen
                           loops=main.loop == COLUMN_LOOP)
 
 
-def ask_origenerator_to_play(path: str, config: BridgeConfig) -> None:
-    written_for_the_hosted_app([f"{MAIN_NAV_PLAY}|{path}"], config)
+def play_and_hold(item: PlaylistItem, config: BridgeConfig) -> list[WindowOp]:
+    for verb in (play_file(item), LOCK_ON):
+        tell_a_funestra(config.main_funestra.cmd_file, verb)
+    return [WindowOp(op=Op.FOLLOW_THE_LOCK, key=MainMode.GENAU if item.in_genau else MainMode.KINO)]
+
+
+def ask_origenerator_to(verb: str, path: str, config: BridgeConfig) -> None:
+    written_for_the_hosted_app([f"{verb}|{path}"], config)
 
 
 VALUED: dict[str, Route] = {MAIN_NAV_MAP: _take_the_map}

@@ -9,11 +9,13 @@ from funestra.modes import MainMode
 from funestra.playlist import PlaylistItem
 from funestra.satellite_hud import HudCell, HudModel
 
-from fun_time.mode_switches import PLAY_IN_GENAU, PLAY_IN_KINO
+from fun_time.mode_switches import HOLD_IN_GENAU, HOLD_IN_KINO, PLAY_IN_GENAU, PLAY_IN_KINO
 from tests.session_main_funestra import A_FLICKS_SECONDS, SessionsMainFunestra
 
-IMAGE, VIDEO, FLICK, OF_ANOTHER_SEED, ELSEWHERE = (Path("C:/made/up") / name for name in (
+IMAGE, VIDEO, FLICK, OF_ANOTHER_SEED, FLICK_OF_ANOTHER_SEED, ELSEWHERE = (
+    Path("C:/made/up") / name for name in (
     "image one.png", "video one.mp4", "flick one.mp4", "image of another seed.png",
+    "flick of another seed.mp4",
     "video of the main list.mp4"))
 
 IMAGE_UP, VIDEO_UP, FLICK_UP = (
@@ -199,6 +201,27 @@ def test_a_press_on_the_maps_other_seeds_is_origenerators_to_play(main):
     main.say(f"main_play_video|{OF_ANOTHER_SEED}")
 
     assert (main.up, main.told_origenerator()) == (IMAGE_UP, [f"MAIN_NAV_PLAY|{OF_ANOTHER_SEED}"])
+
+
+@pytest.mark.parametrize(("answer", "item"), [
+    (HOLD_IN_KINO, PlaylistItem(OF_ANOTHER_SEED)),
+    (HOLD_IN_GENAU, PlaylistItem(FLICK_OF_ANOTHER_SEED, in_genau=True))])
+def test_another_seed_held_from_the_map_during_the_flick_is_the_one_that_is_locked(main, answer, item):
+    _looping_on_the_flick(main)
+
+    main.say(f"main_lock_video|{item.path}")
+    asked = main.told_origenerator()
+    main.say(main.show_the_map_around(
+        HudModel(funestra="main", corner=HudCell(str(item.path))), [item]), f"{answer}|{item.path}")
+    main.pass_by(3 * A_FLICKS_SECONDS)
+
+    assert asked == [f"MAIN_NAV_HOLD|{item.path}"]
+    assert main.up == (MainMode.GENAU if item.in_genau else MainMode.KINO, item.path)
+    main.say("main_lock_off")
+    main.pass_by(A_FLICKS_SECONDS + 0.5)
+    if not item.in_genau:
+        main.kinos_item_ends()
+    assert main.up == (MainMode.KINO, ELSEWHERE)
 
 
 def test_a_flick_held_from_the_map_is_locked_in_genau(main):
