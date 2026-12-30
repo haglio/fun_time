@@ -24,6 +24,7 @@ from fun_time.branch_session import describe_the_session_on_the_taskbar
 from fun_time.bridge_records import BridgeConfig
 from fun_time.checkout_overrides import apply_this_checkouts_overrides, sibling_checkouts_kwargs
 from fun_time.child_launch import open_child_log
+from fun_time.closing_on_an_error import WatchingLauncher
 from fun_time.config import DEFAULT_CONFIG_PATH, load_config
 from fun_time.ending_with_fun_time import tie_to_fun_time
 from fun_time.error_window import show_fun_time_error
@@ -742,15 +743,23 @@ def main(argv: list[str] | None = None) -> int:
     env = SessionEnvironment.from_environ(os.environ)
     config = apply_this_checkouts_overrides(load_config(args.config), integration=env.integration)
     set_up_logging(config)
-    tell_the_launcher = partial(tell_the_hidden_launcher_startup_resolved, config, VR_STARTUP_MARKER_NAME)
-    if refused_over_a_missing_monitor(log=logger.info, before_saying=tell_the_launcher):
+    launcher = WatchingLauncher(
+        partial(tell_the_hidden_launcher_startup_resolved, config, VR_STARTUP_MARKER_NAME))
+    return launcher.or_fun_time_says_why(
+        partial(_open_fun_time_vr, args, env, config, launcher),
+        state_dir=config.paths.state_dir, log_file=config.log_file("vr_orchestrator"), log=logger)
+
+
+def _open_fun_time_vr(args: argparse.Namespace, env: SessionEnvironment, config,
+                      launcher: WatchingLauncher) -> int:
+    if refused_over_a_missing_monitor(log=logger.info, before_saying=launcher.stop_watching):
         return 1
     open_origenerator = off_the_screen_for_this_start(
         config.paths.origenerator_dir, opens_fun_time=not (args.check or env.integration))
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), "Another copy of Fun Time (desktop or VR) is already running.", log=logger.info,
-        before_asking=tell_the_launcher)
+        before_asking=launcher.stop_watching)
     if _mutex_handle is None:
         return 1
 
@@ -770,7 +779,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     lacks_what_it_runs_on = _lacks_origenerator_or_the_engine(config)
-    tell_the_launcher()
+    launcher.stop_watching()
     if lacks_what_it_runs_on:
         return 1
     ended = end_unless_the_library_answers(config, NullProgress(), log=logger, uncover=lambda: None)

@@ -33,6 +33,7 @@ from fun_time import (
 from fun_time.config import DEFAULT_CONFIG_PATH, load_config
 from fun_time.nav_map_thumbnails import NavMapLibrary
 from fun_time_vr import orchestrator as vr_orchestrator
+from tests.error_windows import the_error_window_left_up
 from tests.headset_refusal import his_headset_refused
 from tests.hosted_shows import an_origenerator_that_answers
 from tests.logging_state import logging_given_back
@@ -88,6 +89,12 @@ def alert_sounds(monkeypatch):
     sounded: list[int] = []
     monkeypatch.setattr(winsound, "MessageBeep", sounded.append)
     return sounded
+
+
+@pytest.fixture(autouse=True)
+def error_windows_left_up():
+    with the_error_window_left_up() as shown:
+        yield shown
 
 
 @pytest.fixture(autouse=True)

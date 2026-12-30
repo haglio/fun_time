@@ -717,6 +717,17 @@ class TestTheCrossingBackToTheDesktop:
 
         popen.assert_not_called()
 
+    def test_an_error_that_ends_the_headset_session_is_said_in_fun_times_error_window(
+            self, config, error_windows_left_up: list[str]):
+        def an_error_of_its_own():
+            raise RuntimeError("an error of its own")
+
+        code, _popen = self._main(config, during_session=an_error_of_its_own)
+
+        assert code == 1
+        [said] = error_windows_left_up
+        assert str(config.log_file("vr_orchestrator")) in said
+
     def test_a_request_a_crash_left_behind_never_reaches_the_next_session(self, config):
         request_handoff(config.paths.state_dir, DESKTOP)
 
@@ -990,8 +1001,7 @@ def test_an_error_that_ends_fun_time_vr_puts_the_runtime_fun_time_woke_to_sleep(
          patch.object(orchestrator, "engine_missing_abort", return_value=False), \
          patch.object(orchestrator, "no_origenerator_set_up", return_value=False), \
          patch.object(orchestrator, "run_vr_bridge",
-                      side_effect=RuntimeError("an error of its own")), \
-         pytest.raises(RuntimeError, match="an error of its own"):
+                      side_effect=RuntimeError("an error of its own")):
         orchestrator.main([])
 
     assert stopped == [state_dir]

@@ -16,6 +16,7 @@ from app_support.win32 import stamp_pinned_shortcuts
 
 from .branch_session import describe_the_session_on_the_taskbar
 from .checkout_overrides import apply_this_checkouts_overrides
+from .closing_on_an_error import WatchingLauncher
 from .config import DEFAULT_CONFIG_PATH, load_config
 from .error_window import show_fun_time_error
 from .event_log import open_event_log
@@ -43,12 +44,14 @@ from .single_instance import (
     the_one_sessions_mutex,
     watch_the_startup,
 )
-from .standalone_origenerator import off_the_screen_for_this_start
+from .standalone_origenerator import OffTheScreen, off_the_screen_for_this_start
 from .unlogged_messages import wake_the_dashboard
 from .win32_taskbar import APP_USER_MODEL_ID
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from shared_ui.startup_watch import StartupWatch
 
     from .overlay_progress import ProgressReporter
     from .windows_bridge_orchestrator import SessionOver
@@ -171,7 +174,7 @@ def startup_marker_path(config, marker_name: str = STARTUP_MARKER_NAME) -> Path:
     return config.paths.state_dir / marker_name
 
 
-def tell_the_hidden_launcher_startup_resolved(config, marker_name: str = STARTUP_MARKER_NAME) -> None:
+def tell_the_hidden_launcher_startup_resolved(config, marker_name: str = STARTUP_MARKER_NAME) -> bool:
     marker = startup_marker_path(config, marker_name)
     try:
         marker.parent.mkdir(parents=True, exist_ok=True)
@@ -180,6 +183,8 @@ def tell_the_hidden_launcher_startup_resolved(config, marker_name: str = STARTUP
         logging.getLogger(__name__).warning(
             "Could not write startup marker %s", marker, exc_info=True
         )
+        return False
+    return True
 
 
 def set_up_logging(config) -> logging.Logger:
@@ -194,13 +199,13 @@ def set_up_logging(config) -> logging.Logger:
     return logger
 
 
-def _end_before_the_session(config, logger: logging.Logger,
-                            loading_screen: RaisedLoadingScreen) -> int | None:
+def _end_before_the_session(config, logger: logging.Logger, loading_screen: RaisedLoadingScreen,
+                            launcher: WatchingLauncher) -> int | None:
     loading_screen.progress.announce("engine")
     with timed_step(logger, "checking the video engine"):
         engine_missing = engine_missing_abort(config, log=logger.error,
                                               uncover=loading_screen.take_it_down)
-    tell_the_hidden_launcher_startup_resolved(config)
+    launcher.stop_watching()
     if engine_missing:
         return 1
     return end_unless_the_library_answers(
@@ -213,22 +218,38 @@ def main(argv: list[str] | None = None) -> int:
     env = SessionEnvironment.from_environ(os.environ)
     config = load_config(args.config)
     config = apply_this_checkouts_overrides(config, integration=env.integration)
-    state_dir = config.paths.state_dir
     logger = set_up_logging(config)
     log_the_start_up_to_here(logger, "Fun Time")
-    tell_the_launcher = partial(tell_the_hidden_launcher_startup_resolved, config)
-    if refused_over_a_missing_monitor(log=logger.info, before_saying=tell_the_launcher):
+    launcher = WatchingLauncher(partial(tell_the_hidden_launcher_startup_resolved, config))
+    return launcher.or_fun_time_says_why(
+        partial(_open_the_one_copy, args, env, config, logger, launcher),
+        state_dir=config.paths.state_dir, log_file=config.log_file("orchestrator"), log=logger)
+
+
+def _open_the_one_copy(args: argparse.Namespace, env: SessionEnvironment, config, logger: logging.Logger,
+                       launcher: WatchingLauncher) -> int:
+    if refused_over_a_missing_monitor(log=logger.info, before_saying=launcher.stop_watching):
         return 1
     open_origenerator = off_the_screen_for_this_start(
         config.paths.origenerator_dir, opens_fun_time=not (args.check or env.integration))
 
     _mutex_handle = claim_the_session_or_end_the_other(
         the_one_sessions_mutex(config), ANOTHER_COPY_IS_RUNNING, log=logger.info,
-        before_asking=tell_the_launcher)
+        before_asking=launcher.stop_watching)
     if _mutex_handle is None:
         return 1
 
     startup = watch_the_startup(logger.error)
+    try:
+        return _open_fun_time(args, env, config, logger, launcher, startup, open_origenerator)
+    except Exception:
+        startup.reached()
+        raise
+
+
+def _open_fun_time(args: argparse.Namespace, env: SessionEnvironment, config, logger: logging.Logger,
+                   launcher: WatchingLauncher, startup: StartupWatch, open_origenerator: OffTheScreen) -> int:
+    state_dir = config.paths.state_dir
     logger.info("Loaded config from %s", config.config_path)
     keep_the_transition_screen(state_dir)
     ensure_runtime_files(config)
@@ -241,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if no_origenerator_set_up(config, log=logger.error, before_saying=startup.reached):
-        tell_the_launcher()
+        launcher.stop_watching()
         return 1
 
     open_event_log(state_dir, after_an_announcement=partial(wake_the_dashboard, state_dir))
@@ -258,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
             stamp_the_users_pin_outside_every_checkout()
         describe_the_session_on_the_taskbar(PROJECT_DIR)
 
-        ended = _end_before_the_session(config, logger, loading_screen)
+        ended = _end_before_the_session(config, logger, loading_screen, launcher)
         if ended is not None:
             return ended
         with timed_step(logger, "naming the orchestrator's process"):

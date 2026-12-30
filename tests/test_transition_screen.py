@@ -61,8 +61,8 @@ def test_a_heartbeat_that_is_stopped_is_gone():
 
 def test_every_process_a_crossing_passes_through_keeps_its_screen_up():
     for func in (
-        desktop_orchestrator.main,
-        vr_orchestrator.main,
+        desktop_orchestrator._open_fun_time,
+        vr_orchestrator._open_fun_time_vr,
         session_handoff.run,
     ):
         assert "keep_the_transition_screen(" in inspect.getsource(func), func.__qualname__

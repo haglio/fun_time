@@ -609,8 +609,7 @@ class TestTheHeadsetIsAsleepBeforeTheRoomSaysWhyItClosed:
             request_handoff(config.paths.state_dir, VR)
             raise RuntimeError("an error of its own")
 
-        with _a_launch_with_the_machine_held_off(run_windows_bridge=MagicMock(side_effect=an_error_of_its_own)) as launch, \
-             pytest.raises(RuntimeError, match="an error of its own"):
+        with _a_launch_with_the_machine_held_off(run_windows_bridge=MagicMock(side_effect=an_error_of_its_own)) as launch:
             main(["--config", str(cfg_path)])
 
         launch.put_the_headset_to_sleep.assert_called_once_with(
@@ -714,6 +713,21 @@ class TestTheStartupWatch:
                     apply_this_checkouts_overrides=lambda config, **_: config)
 
         assert steps == ["claimed", "watched", "reached", "said"]
+
+    def test_a_start_that_fails_after_ending_another_copy_is_said_once_and_never_called_stuck(
+            self, cfg_path: Path, error_windows_left_up: list[str]):
+        steps: list[str] = []
+
+        def the_other_copy_is_ended(_mutex, _said, *, log, before_asking) -> int:
+            before_asking()
+            return 42
+
+        self._steps(cfg_path, steps,
+                    claim_the_session_or_end_the_other=MagicMock(side_effect=the_other_copy_is_ended),
+                    validate_programs=MagicMock(side_effect=FileNotFoundError("Missing file: made_up.exe")))
+
+        assert steps == ["watched", "reached"]
+        assert len(error_windows_left_up) == 1
 
 
 class TestTheLoadingScreenGoesUpFirst:
@@ -875,12 +889,15 @@ class TestStartupMarker:
         assert result == 0
         assert not startup_marker_path(load_config(cfg_path)).exists()
 
-    def test_a_crash_past_the_marker_is_fun_times_to_report_not_the_launchers(self, cfg_path: Path):
-        with _a_launch_with_the_machine_held_off(run_windows_bridge=MagicMock(side_effect=RuntimeError("a crash of its own"))), \
-             pytest.raises(RuntimeError, match="a crash of its own"):
-            main(["--config", str(cfg_path)])
+    def test_a_crash_past_the_marker_is_fun_times_to_report_not_the_launchers(
+            self, cfg_path: Path, error_windows_left_up: list[str]):
+        with _a_launch_with_the_machine_held_off(run_windows_bridge=MagicMock(side_effect=RuntimeError("a crash of its own"))):
+            result = main(["--config", str(cfg_path)])
 
+        assert result == 1
         assert startup_marker_path(load_config(cfg_path)).is_file()
+        [said] = error_windows_left_up
+        assert str(load_config(cfg_path).log_file("orchestrator")) in said
 
 
 _SESSION_LAYERS = ("orchestrator", "windows_bridge_orchestrator",
