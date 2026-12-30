@@ -44,6 +44,7 @@ from .mode_plan import MAIN_GENAU_MODE
 from .modes import same_file_to_windows, scripted_item
 from .origenerator_trash import trash_file_line
 from .origenerators_column import (
+    END_THE_LOOP,
     MAIN_NAV_HOLD,
     MAIN_NAV_PLAY,
     ColumnOnScreen,
@@ -80,7 +81,6 @@ MAIN_FUNESTRA_CMD_MAP = {
 
 
 LOOP_THE_COLUMN = "PLAY_FAMILY"
-END_THE_LOOP = "END_COMPILATION"
 
 
 MAIN_LOCK_COMMANDS = {
