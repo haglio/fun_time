@@ -6,6 +6,7 @@ from pathlib import Path
 from funestra.his_command import tell_a_funestra
 from funestra.playlist import PlaylistItem, read_playlist
 
+from main_funestra.clip_jumps import COLUMN_LOOP
 from main_funestra.controls import ORIGENERATORS_COLUMN
 
 from .bridge_records import BridgeConfig, Result, Route
@@ -30,6 +31,7 @@ class ColumnOnScreen:
     on_screen: PlaylistItem
     items: tuple[PlaylistItem, ...]
     kinos_list_is_on_it: bool
+    loops: bool
 
     def item_at(self, path: str) -> PlaylistItem | None:
         return _item_in(self.items, path)
@@ -47,7 +49,8 @@ def column_on_screen(state: BridgeState, config: BridgeConfig) -> ColumnOnScreen
     on_screen = _item_in(items, main.on_screen)
     if on_screen is None:
         return None
-    return ColumnOnScreen(on_screen, items, same_file_to_windows(main.video, main.on_screen))
+    return ColumnOnScreen(on_screen, items, same_file_to_windows(main.video, main.on_screen),
+                          loops=main.loop == COLUMN_LOOP)
 
 
 def ask_origenerator_to_play(path: str, config: BridgeConfig) -> None:

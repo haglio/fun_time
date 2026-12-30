@@ -119,12 +119,20 @@ def _step_through(verb: str, state: BridgeState, config: BridgeConfig,
     return state, []
 
 
+def _kinos_list_is_on_screen(state: BridgeState, config: BridgeConfig) -> bool:
+    if kino_shows(state.main_mode):
+        return True
+    column = column_on_screen(state, config)
+    return column is not None and column.kinos_list_is_on_it
+
+
 def _cmd_file_of_whatever_is_on_the_main_screen(state: BridgeState, config: BridgeConfig) -> Path:
-    return config.main_funestra.cmd_file if kino_shows(state.main_mode) else config.genau.cmd_file
+    kinos = _kinos_list_is_on_screen(state, config)
+    return config.main_funestra.cmd_file if kinos else config.genau.cmd_file
 
 
 def _locked_as_whatever_is_on_the_main_screen_reports(state: BridgeState, config: BridgeConfig) -> bool:
-    if kino_shows(state.main_mode):
+    if _kinos_list_is_on_screen(state, config):
         return read_main_funestra_status(config.main_funestra.status_file).locked
     return config.genau_status().locked
 
@@ -134,6 +142,13 @@ def _forward_to_whatever_is_on_the_main_funestra(
 ) -> tuple[BridgeState, list[WindowOp]]:
     tell_a_funestra(_cmd_file_of_whatever_is_on_the_main_screen(state, config), verb)
     return state, []
+
+
+def _step_the_list(verb: str, state: BridgeState, config: BridgeConfig, target_path: str) -> Result:
+    column = column_on_screen(state, config)
+    if column is not None and column.loops:
+        tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
+    return _forward_to_whatever_is_on_the_main_funestra(verb, state, config, target_path)
 
 
 def _forward_to_main_funestra_on_screen(verb: str, state: BridgeState, config: BridgeConfig,
@@ -199,6 +214,8 @@ def _play_from_the_nav_map(command: Command, state: BridgeState, config: BridgeC
 
 
 def _play_from_origenerators_map(path: str, column: ColumnOnScreen, config: BridgeConfig) -> None:
+    if column.loops:
+        tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
     item = column.item_at(path)
     if item is None:
         ask_origenerator_to_play(path, config)
@@ -213,8 +230,7 @@ def _loop_the_column(state: BridgeState, config: BridgeConfig, target_path: str)
     if not column.kinos_list_is_on_it:
         tell_a_funestra(config.main_funestra.cmd_file, play_file(column.on_screen))
     tell_a_funestra(config.main_funestra.cmd_file, LOOP_THE_COLUMN)
-    for channel in (config.main_funestra, config.genau):
-        tell_a_funestra(channel.cmd_file, LOCK_OFF)
+    tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
     return state, []
 
 
@@ -273,7 +289,7 @@ SKIP_AHEAD = "main_funestra_funscript_jump"
 
 HANDLERS: dict[str, Handler] = {
     **{cmd: partial(_step_through, verb) for cmd, verb in _PLAYHEAD_COMMANDS.items()},
-    **{cmd: partial(_forward_to_whatever_is_on_the_main_funestra, verb)
+    **{cmd: partial(_step_the_list, verb)
        for cmd, verb in _MAIN_TRANSPORT.items()},
     **{cmd: partial(_main_lock, verb) for cmd, verb in MAIN_LOCK_COMMANDS.items()},
     **{cmd: partial(_forward_to_the_vr_main_funestra, verb)
