@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -208,6 +209,35 @@ def test_kino_pressed_on_a_column_of_only_flicks_ends_the_loop_and_plays_the_mai
 
     assert (main.up, main.state.main_mode, main.hud().active_loop) == (
         (MainMode.KINO, ELSEWHERE), MainMode.KINO, "")
+
+
+def test_an_item_trashed_is_not_in_the_column_the_next_time_it_is_looped(main):
+    _looping_on_the_image(main)
+    main.kinos_item_ends()
+
+    main.say(f"main_trash|{VIDEO}")
+    without_the_video = replace(THE_MAP, actions=THE_MAP.actions[1:], action_count=2)
+    main.say(main.show_the_map_around(without_the_video, [THE_COLUMN[0], THE_COLUMN[2]]))
+    main.say("main_no_loop", "main_action_loop")
+    main.shown.clear()
+    for _ in range(2):
+        main.pass_by(A_FLICKS_SECONDS + 0.5)
+        main.kinos_item_ends()
+
+    assert VIDEO not in main.seen()
+    assert (main.hud().actions, main.hud().active_loop) == (without_the_video.actions, "action")
+
+
+def test_the_image_trashed_leaves_the_rest_of_the_column_looping(main):
+    _looping_on_the_image(main)
+
+    main.say(f"main_trash|{IMAGE}")
+    of_the_rest = HudModel(funestra="main", corner=THE_MAP.actions[0], actions=THE_MAP.actions[1:])
+    main.say(main.show_the_map_around(of_the_rest, THE_COLUMN[1:]))
+    main.kinos_item_ends()
+    main.pass_by(A_FLICKS_SECONDS + 0.5)
+
+    assert (main.up, main.hud().active_loop) == (VIDEO_UP, "action")
 
 
 def test_an_item_of_another_column_ends_the_loop(main):

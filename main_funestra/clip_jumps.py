@@ -56,7 +56,7 @@ class ClipJumps:
                                   the_main_list: list[PlaylistItem]) -> None:
         was_looping = self._family in self._origenerators_column
         shown = {item.path: item for item in column}
-        if was_looping and self._family not in shown:
+        if was_looping and self._playback.current_video not in shown:
             self.end_compilation(the_main_list)
         self._origenerators_column = shown
         if was_looping and self.loop:
