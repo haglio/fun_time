@@ -147,7 +147,7 @@ def _forward_to_whatever_is_on_the_main_funestra(
 
 def _step_the_list(verb: str, state: BridgeState, config: BridgeConfig, target_path: str) -> Result:
     column = column_on_screen(state, config)
-    if column is not None and column.loops:
+    if column is not None and column.kinos_list_is_on_it:
         tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
     return _forward_to_whatever_is_on_the_main_funestra(verb, state, config, target_path)
 
@@ -194,9 +194,13 @@ def _main_lock(verb: str, state: BridgeState, config: BridgeConfig,
         tell_a_funestra(config.main_funestra.cmd_file,
                        play_file(scripted_item(target_path, config.regen_metadata_root)))
         verb = LOCK_ON
-    locked = _locked_as_whatever_is_on_the_main_screen_reports(state, config)
+    holds = verb == LOCK_ON or (
+        verb == TOGGLE_LOCK and not _locked_as_whatever_is_on_the_main_screen_reports(state, config))
+    column = column_on_screen(state, config)
+    if holds and column is not None and column.kinos_list_is_on_it:
+        tell_a_funestra(config.main_funestra.cmd_file, END_THE_LOOP)
     tell_a_funestra(_cmd_file_of_whatever_is_on_the_main_screen(state, config), verb)
-    if verb == LOCK_ON or (verb == TOGGLE_LOCK and not locked):
+    if holds:
         return state, [WindowOp(op=Op.FOLLOW_THE_LOCK, key=state.main_mode)]
     return state, []
 
@@ -215,8 +219,7 @@ def _play_from_the_nav_map(command: Command, state: BridgeState, config: BridgeC
 
 
 def _play_from_origenerators_map(path: str, column: ColumnOnScreen, config: BridgeConfig) -> None:
-    if column.loops:
-        tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
+    tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
     item = column.item_at(path)
     if item is None:
         ask_origenerator_to(MAIN_NAV_PLAY, path, config)

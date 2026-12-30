@@ -114,57 +114,68 @@ def test_the_loop_pressed_on_a_flick_opened_by_itself_carries_on_from_the_flick(
     assert (opened, looping, main.up) == (FLICK_UP, FLICK_UP, IMAGE_UP)
 
 
-def test_the_flick_stays_for_as_long_as_genau_is_locked(main):
-    _looping_on_the_flick(main)
+def _looping_on(item: tuple[MainMode, Path], main: SessionsMainFunestra) -> None:
+    _looping_on_the_image(main)
+    while main.up != item:
+        main.kinos_item_ends()
 
-    main.say("main_lock_on")
-    main.pass_by(3 * A_FLICKS_SECONDS)
-    locked = main.up
+
+def _is_held(item: tuple[MainMode, Path], main: SessionsMainFunestra) -> None:
+    for _ in range(2):
+        main.pass_by(1.5 * A_FLICKS_SECONDS)
+        if item[0] is MainMode.KINO:
+            main.kinos_item_ends()
+    hud = main.hud()
+    assert (main.up, main.state.main_locked, hud.active_loop) == (item, True, "")
+    assert (hud.corner, hud.actions) == (THE_MAP.corner, THE_MAP.actions)
+
+
+@pytest.mark.parametrize("item", [IMAGE_UP, VIDEO_UP, FLICK_UP], ids=["image", "video", "flick"])
+@pytest.mark.parametrize("lock", ["main_lock_on", "main_lock", "main_lock_video|{}"])
+def test_a_lock_on_any_item_of_the_column_holds_it_and_ends_the_loop_for_good(main, item, lock):
+    _looping_on(item, main)
+
+    main.say(lock.format(item[1]))
+    _is_held(item, main)
     main.say("main_lock_off")
     main.pass_by(A_FLICKS_SECONDS + 0.5)
+    if item[0] is MainMode.KINO:
+        main.kinos_item_ends()
 
-    assert (locked, main.up) == (FLICK_UP, IMAGE_UP)
+    assert (main.up, main.hud().active_loop) == ((MainMode.KINO, ELSEWHERE), "")
 
 
-def _a_whole_round_from_the_image(main: SessionsMainFunestra) -> list[Path]:
-    main.shown.clear()
+@pytest.mark.parametrize("item", [IMAGE_UP, VIDEO_UP, FLICK_UP], ids=["image", "video", "flick"])
+def test_a_thumbnail_pressed_lets_go_of_the_lock_and_leaves_the_loop_off(main, item):
+    pressed = IMAGE_UP if item != IMAGE_UP else VIDEO_UP
+    _looping_on(item, main)
+
+    main.say("main_lock_on")
+    main.say(f"main_play_video|{pressed[1]}")
+    came_up = main.up, main.state.main_locked, main.hud().active_loop
     main.kinos_item_ends()
-    main.kinos_item_ends()
-    main.pass_by(A_FLICKS_SECONDS + 0.5)
-    return main.seen()
+
+    assert came_up == (pressed, False, "")
+    assert main.up not in (IMAGE_UP, VIDEO_UP, FLICK_UP)
 
 
-def test_a_lock_on_the_flick_is_let_go_by_next_and_does_not_come_back(main):
-    _looping_on_the_flick(main)
+@pytest.mark.parametrize("item", [IMAGE_UP, VIDEO_UP, FLICK_UP], ids=["image", "video", "flick"])
+def test_next_lets_go_of_the_lock_and_goes_on_with_the_main_list(main, item):
+    _looping_on(item, main)
 
     main.say("main_lock_on", "main_next")
 
-    assert (main.up, main.state.main_locked) == (IMAGE_UP, False)
-    assert _a_whole_round_from_the_image(main) == [VIDEO, FLICK, IMAGE]
+    assert (main.up, main.state.main_locked) == ((MainMode.KINO, ELSEWHERE), False)
 
 
-def test_a_lock_on_the_flick_is_let_go_by_a_press_on_a_thumbnail_and_does_not_come_back(main):
-    _looping_on_the_flick(main)
-
+def test_the_loop_pressed_after_a_lock_goes_round_the_column_again(main):
+    _looping_on(FLICK_UP, main)
     main.say("main_lock_on")
-    main.say(f"main_play_video|{IMAGE}")
 
-    assert (main.up, main.state.main_locked) == (IMAGE_UP, False)
-    assert _a_whole_round_from_the_image(main) == [VIDEO, FLICK, IMAGE]
-
-
-def test_a_lock_on_the_video_is_let_go_by_next_so_the_flick_after_it_plays_its_seconds(main):
-    _looping_on_the_image(main)
-    main.kinos_item_ends()
-
-    main.say("main_lock_on")
-    main.kinos_item_ends()
-    held = main.up
-    main.say("main_next")
-    stepped = main.up
+    main.say("main_action_loop")
     main.pass_by(A_FLICKS_SECONDS + 0.5)
 
-    assert (held, stepped, main.up) == (VIDEO_UP, FLICK_UP, IMAGE_UP)
+    assert (main.up, main.hud().active_loop) == (IMAGE_UP, "action")
 
 
 def test_next_goes_on_to_the_item_after_the_flick(main):
