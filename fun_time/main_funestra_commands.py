@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -21,7 +20,6 @@ from funestra.his_command import tell_a_funestra
 from funestra.hud_controls import why_it_cannot_step
 from funestra.hud_kinds import VIDEO
 from funestra.main_hud import kino_shows
-from funestra.modes import MainMode
 
 from main_funestra.snippet_verbs import RECORD_DOWN, RECORD_TAP, RECORD_UP
 
@@ -46,9 +44,12 @@ from .mode_plan import MAIN_GENAU_MODE
 from .modes import same_file_to_windows, scripted_item
 from .origenerator_trash import trash_file_line
 from .origenerators_column import (
+    MAIN_NAV_HOLD,
+    MAIN_NAV_PLAY,
     ColumnOnScreen,
-    ask_origenerator_to_play,
+    ask_origenerator_to,
     column_on_screen,
+    play_and_hold,
 )
 from .osr2_commands import FUNSCRIPT_MOVES, skip_ahead_refused
 from .shared_state import BridgeState
@@ -218,7 +219,7 @@ def _play_from_origenerators_map(path: str, column: ColumnOnScreen, config: Brid
         tell_a_funestra(config.main_funestra.cmd_file, LOCK_OFF)
     item = column.item_at(path)
     if item is None:
-        ask_origenerator_to_play(path, config)
+        ask_origenerator_to(MAIN_NAV_PLAY, path, config)
     else:
         tell_a_funestra(config.main_funestra.cmd_file, play_file(item))
 
@@ -244,11 +245,14 @@ def _end_the_loop(state: BridgeState, config: BridgeConfig, target_path: str) ->
 def _hold_from_the_nav_map(command: Command, state: BridgeState, config: BridgeConfig,
                            target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     column = column_on_screen(state, config)
-    pressed = column.item_at(command.argument) if column is not None else None
-    state, _played = _play_from_the_nav_map(command, state, config, target_path)
-    mode = state.main_mode if pressed is None else MainMode.GENAU if pressed.in_genau else MainMode.KINO
-    _locked, ops = _main_lock(LOCK_ON, replace(state, main_mode=mode), config, "")
-    return state, ops
+    if column is None:
+        state, _played = _play_from_the_nav_map(command, state, config, target_path)
+        return _main_lock(LOCK_ON, state, config, "")
+    pressed = column.item_at(command.argument)
+    if pressed is None:
+        ask_origenerator_to(MAIN_NAV_HOLD, command.argument, config)
+        return state, []
+    return state, play_and_hold(pressed, config)
 
 
 def _gone_from_kinos_screen(target_path: str, config: BridgeConfig) -> bool:

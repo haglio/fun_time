@@ -7,12 +7,15 @@ from pathlib import Path
 
 from funestra.funestra_verbs import play_file, show_genau
 from funestra.his_command import tell_a_funestra
+from funestra.modes import MainMode
+from funestra.playlist import PlaylistItem
 
 from .bridge_records import BridgeConfig, Handler, Op, Route, WindowOp
 from .command_value import Command
 from .dashboard_actions import ORIGENERATOR_ACTIVATE
 from .mode_plan import MAIN_GENAU_MODE, MAIN_KINO_MODE
 from .modes import scripted_item
+from .origenerators_column import play_and_hold
 from .runtime_flow import apply_mode_switch
 from .shared_state import BridgeState
 
@@ -103,7 +106,20 @@ def _play_in_genau(command: Command, state: BridgeState, config: BridgeConfig,
     return state, _comes_forward_to_show(MAIN_GENAU_MODE, state)
 
 
-VALUED: dict[str, Route] = {PLAY_IN_KINO: _play_in_kino, PLAY_IN_GENAU: _play_in_genau}
+HOLD_IN_KINO = "kino_hold"
+HOLD_IN_GENAU = "genau_hold"
+
+
+def _hold(mode: MainMode, command: Command, state: BridgeState, config: BridgeConfig,
+          _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
+    listed = scripted_item(command.argument, config.regen_metadata_root)
+    item = PlaylistItem(listed.path, listed.funscript, in_genau=mode == MainMode.GENAU)
+    return state, [*_comes_forward_to_show(mode, state), *play_and_hold(item, config)]
+
+
+VALUED: dict[str, Route] = {
+    PLAY_IN_KINO: _play_in_kino, PLAY_IN_GENAU: _play_in_genau,
+    HOLD_IN_KINO: partial(_hold, MainMode.KINO), HOLD_IN_GENAU: partial(_hold, MainMode.GENAU)}
 
 HANDLERS: dict[str, Handler] = {
     **{cmd: partial(_mode_switch, target) for cmd, target in _MODE_SWITCH_COMMANDS.items()},

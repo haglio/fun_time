@@ -82,6 +82,7 @@
     "HAND_OVER|{frames}|{input}",
     "LANDSCAPE_SAY:clear filter",
     "LANDSCAPE_SAY:{words}",
+    "MAIN_NAV_HOLD|{file}",
     "MAIN_NAV_PLAY|{file}",
     "PORTRAIT_SAY:clear filter",
     "PORTRAIT_SAY:{words}",
