@@ -26,39 +26,29 @@ def test_the_verb_each_mode_says_to_the_main_funestra():
     assert (show_verb("kino"), show_verb("genau")) == ("SHOW kino", "SHOW genau")
 
 
-def test_kino_to_genau_gives_genau_the_window_and_pauses_kinos_video():
-    plan = build_mode_switch_plan(current_mode="kino", target_mode="genau", omni_paused=False)
+def test_kino_to_genau_gives_genau_the_window():
+    plan = build_mode_switch_plan(current_mode="kino", target_mode="genau")
     assert plan.target_mode == "genau"
     assert plan.is_transition is True
     assert plan.show_cmd == "SHOW genau"
-    assert plan.main_funestra_should_play is False
 
 
-def test_genau_to_kino_gives_kino_the_window_and_starts_its_video():
-    plan = build_mode_switch_plan(current_mode="genau", target_mode="kino", omni_paused=False)
+def test_genau_to_kino_gives_kino_the_window():
+    plan = build_mode_switch_plan(current_mode="genau", target_mode="kino")
     assert plan.is_transition is True
     assert plan.show_cmd == "SHOW kino"
-    assert plan.main_funestra_should_play is True
-
-
-def test_a_switch_while_paused_still_says_who_has_the_window_and_starts_nobody():
-    for current, target in (("kino", "genau"), ("genau", "kino")):
-        plan = build_mode_switch_plan(current_mode=current, target_mode=target, omni_paused=True)
-        assert plan.show_cmd == f"SHOW {target}", f"{current}->{target}"
-        assert plan.main_funestra_should_play is None
 
 
 def test_same_mode_is_noop():
     for mode in ("kino", "genau"):
-        plan = build_mode_switch_plan(current_mode=mode, target_mode=mode, omni_paused=False)
+        plan = build_mode_switch_plan(current_mode=mode, target_mode=mode)
         assert plan.is_transition is False
         assert plan.show_cmd is None
-        assert plan.main_funestra_should_play is None
 
 
 def test_a_mode_that_is_not_the_main_funestras_is_refused():
     with pytest.raises(ValueError, match="Not a Main Funestra mode: 'origenerator'"):
-        build_mode_switch_plan(current_mode="kino", target_mode="origenerator", omni_paused=False)
+        build_mode_switch_plan(current_mode="kino", target_mode="origenerator")
 
 
 def test_the_main_funestras_modes_are_the_two():

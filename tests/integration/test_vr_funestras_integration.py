@@ -19,7 +19,7 @@ from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.funestra_status import read_main_funestra_status
 from fun_time.manifest import LaunchManifest, write_manifest_data
 from fun_time.modes import write_playlist_file
-from fun_time.runtime_flow import apply_mode_switch, write_flag_file
+from fun_time.runtime_flow import write_flag_file
 from fun_time.satellite_control import read_satellite_status
 from fun_time_vr.between_frames import BetweenFrames
 from fun_time_vr.gl_contexts import SharedContexts, hidden_gl_window
@@ -379,7 +379,7 @@ def _paused_as_a_headset_session_opens(commands) -> None:
     write_flag_file(Path(commands.main_funestra_paused_file), True)
 
 
-def test_the_main_funestra_plays_once_kino_mode_unpauses_it():
+def test_the_main_funestra_plays_once_the_session_lets_go_of_its_pause():
     temp_root = build_integration_temp_root()
     config = load_integration_config(build_integration_config(temp_root))
     manifest_path = write_manifest_data(
@@ -420,18 +420,14 @@ def test_the_main_funestra_plays_once_kino_mode_unpauses_it():
         run_frames(120)
         assert published_status(
             read_main_funestra_status, Path(commands.main_funestra_status_file)).paused, (
-            "the Main Funestra should still be holding where genau mode left it"
+            "the Main Funestra should still be holding where the session opened it"
         )
 
-        apply_mode_switch(
-            current_mode="genau", target_mode="kino", omni_paused=False,
-            main_funestra_paused_file=commands.main_funestra_paused_file,
-            main_funestra_cmd_file=commands.main_funestra_cmd_file,
-        )
+        write_flag_file(Path(commands.main_funestra_paused_file), False)
 
         position = wait_for(
             lambda: (run_frames(9) or read_main_funestra_status(Path(commands.main_funestra_status_file)).position_ms),
-            desc="the Main Funestra's position to advance once kino mode unpaused it",
+            desc="the Main Funestra's position to advance once it was let go",
         )
         assert position > 0
         assert main.owns_the_slot, "SHOW kino rides the switch into kino mode"

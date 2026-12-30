@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 from funestra.main_hud import OSR2_DRIVING
-from funestra.modes import MainMode
 
 from fun_time.main_list import MainList, MainListSettings
 from fun_time.main_list_builds import BUILDS_HERE, MainListBuild
@@ -37,12 +36,10 @@ def _paused(files) -> PausedFiles:
     )
 
 
-def _mode_switch(files, *, current, target, omni_paused=False):
+def _mode_switch(files, *, current, target):
     return apply_mode_switch(
         current_mode=current,
         target_mode=target,
-        omni_paused=omni_paused,
-        main_funestra_paused_file=files["main_funestra_paused_file"],
         main_funestra_cmd_file=files["main_funestra_cmd_file"],
     )
 
@@ -52,20 +49,20 @@ def _main_funestra_cmds(files) -> list[str]:
     return cmd_file.read_text(encoding="utf-8").split("\n")[:-1] if cmd_file.exists() else []
 
 
-def test_kino_to_genau_hands_genau_the_window_and_holds_the_video(flow_files):
+def test_kino_to_genau_hands_genau_the_window_and_leaves_the_pause_alone(flow_files):
     result = _mode_switch(flow_files, current="kino", target="genau")
 
     assert result.next_mode == "genau"
     assert result.is_transition is True
-    assert flow_files["main_funestra_paused_file"].read_text(encoding="utf-8") == "1"
+    assert not flow_files["main_funestra_paused_file"].exists()
     assert _main_funestra_cmds(flow_files) == ["SHOW genau"]
 
 
-def test_genau_to_kino_starts_the_video_and_hands_kino_the_window(flow_files):
+def test_genau_to_kino_hands_kino_the_window_and_leaves_the_pause_alone(flow_files):
     result = _mode_switch(flow_files, current="genau", target="kino")
 
     assert result.next_mode == "kino"
-    assert flow_files["main_funestra_paused_file"].read_text(encoding="utf-8") == "0"
+    assert not flow_files["main_funestra_paused_file"].exists()
     assert _main_funestra_cmds(flow_files) == ["SHOW kino"]
 
 
@@ -77,15 +74,6 @@ def test_a_mode_switch_leaves_who_drives_the_osr2_to_the_arbiter(flow_files):
     assert not flow_files["audio_paused_file"].exists()
     assert not flow_files["genau_cmd_file"].exists()
     assert not any(verb.startswith("SET_TCODE_ENABLED") for verb in _main_funestra_cmds(flow_files))
-
-
-def test_a_mode_switch_during_omnipause_hands_over_the_window_and_resumes_nothing(flow_files):
-    result = _mode_switch(flow_files, current="kino", target="genau", omni_paused=True)
-
-    assert result.next_mode == "genau"
-    assert not flow_files["genau_cmd_file"].exists()
-    assert _main_funestra_cmds(flow_files) == ["SHOW genau"]
-    assert not flow_files["main_funestra_paused_file"].exists()
 
 
 def test_a_mode_switch_queues_its_verb_behind_what_the_file_already_holds(flow_files):
@@ -172,22 +160,20 @@ def test_with_no_broker_omnipause_still_freezes_the_app(flow_files):
     assert not flow_files["broker_cmd_file"].exists()
 
 
-def _leave_omnipause(files, *, main_mode, broker=True,
-                     osr2_control=OSR2_DRIVING):
+def _leave_omnipause(files, *, broker=True, osr2_control=OSR2_DRIVING):
     return apply_leave_omnipause(
         omni_paused=True,
-        main_mode=main_mode,
         osr2_control=osr2_control,
         paused=_paused(files),
         broker_cmd_file=files["broker_cmd_file"] if broker else None,
     )
 
 
-def test_apply_leave_omnipause_in_kino_mode_resumes_main_funestra_and_lifts_the_hand(flow_files):
+def test_apply_leave_omnipause_resumes_the_main_funestra_and_lifts_the_hand(flow_files):
     flow_files["genau_paused_file"].write_text("1", encoding="utf-8")
     flow_files["main_funestra_paused_file"].write_text("1", encoding="utf-8")
 
-    result = _leave_omnipause(flow_files, main_mode=MainMode.KINO)
+    result = _leave_omnipause(flow_files)
 
     assert result.paused is False
     assert flow_files["main_funestra_paused_file"].read_text(encoding="utf-8") == "0"
@@ -198,12 +184,12 @@ def test_apply_leave_omnipause_in_kino_mode_resumes_main_funestra_and_lifts_the_
     assert flow_files["landscape_paused_file"].read_text(encoding="utf-8") == "0"
 
 
-def test_leaving_omnipause_in_kino_never_starts_genau_against_a_funscript_still_driving(flow_files):
+def test_leaving_omnipause_never_starts_genau_against_a_funscript_still_driving(flow_files):
     flow_files["genau_paused_file"].write_text("1", encoding="utf-8")
     flow_files["audio_paused_file"].write_text("1", encoding="utf-8")
     flow_files["main_funestra_paused_file"].write_text("1", encoding="utf-8")
 
-    _leave_omnipause(flow_files, main_mode=MainMode.KINO)
+    _leave_omnipause(flow_files)
 
     assert flow_files["genau_paused_file"].read_text(encoding="utf-8") == "0"
     assert not flow_files["genau_cmd_file"].exists()
@@ -212,17 +198,17 @@ def test_leaving_omnipause_in_kino_never_starts_genau_against_a_funscript_still_
     assert flow_files["landscape_paused_file"].read_text(encoding="utf-8") == "0"
 
 
-def test_apply_leave_omnipause_in_genau_mode_lifts_genaus_flags_and_leaves_its_hand_to_the_arbiter(
+def test_apply_leave_omnipause_lifts_every_flag_and_leaves_genaus_hand_to_the_arbiter(
         flow_files):
     flow_files["genau_paused_file"].write_text("1", encoding="utf-8")
     flow_files["audio_paused_file"].write_text("1", encoding="utf-8")
 
-    _leave_omnipause(flow_files, main_mode=MainMode.GENAU, broker=False)
+    _leave_omnipause(flow_files, broker=False)
 
     assert flow_files["genau_paused_file"].read_text(encoding="utf-8") == "0"
     assert flow_files["audio_paused_file"].read_text(encoding="utf-8") == "0"
     assert not flow_files["genau_cmd_file"].exists()
-    assert not flow_files["main_funestra_paused_file"].exists(), "the Main Funestra pause state untouched"
+    assert flow_files["main_funestra_paused_file"].read_text(encoding="utf-8") == "0"
     assert flow_files["portrait_paused_file"].read_text(encoding="utf-8") == "0"
     assert flow_files["landscape_paused_file"].read_text(encoding="utf-8") == "0"
 

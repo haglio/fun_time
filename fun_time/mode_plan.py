@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from funestra.funestra_verbs import SHOW
-from funestra.main_hud import kino_shows
 from funestra.modes import MainMode
 
 MAIN_KINO_MODE = MainMode.KINO
@@ -18,7 +17,6 @@ class ModeSwitchPlan:
     target_mode: MainMode
     is_transition: bool
     show_cmd: str | None
-    main_funestra_should_play: bool | None
     log_message: str
 
 
@@ -30,7 +28,6 @@ def build_mode_switch_plan(
     *,
     current_mode: MainMode,
     target_mode: MainMode,
-    omni_paused: bool,
 ) -> ModeSwitchPlan:
     for mode in (current_mode, target_mode):
         if mode not in MAIN_MODES:
@@ -40,7 +37,6 @@ def build_mode_switch_plan(
             target_mode=target_mode,
             is_transition=False,
             show_cmd=None,
-            main_funestra_should_play=None,
             log_message=f"Already in {target_mode} mode",
         )
 
@@ -48,7 +44,6 @@ def build_mode_switch_plan(
         target_mode=target_mode,
         is_transition=True,
         show_cmd=show_verb(target_mode),
-        main_funestra_should_play=None if omni_paused else kino_shows(target_mode),
         log_message=f"Switched to {target_mode} mode",
     )
 

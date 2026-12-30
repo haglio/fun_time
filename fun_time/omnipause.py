@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
-from funestra.main_hud import OSR2_DRIVING, OSR2_RETRACTED, kino_shows
+from funestra.main_hud import OSR2_DRIVING, OSR2_RETRACTED
 from funestra.omnipause import ENTER, LEAVE, TOGGLE, Turn, turn, turn_the_room
 from funestra.osr2_hold_asked import Osr2Hold, ask_as_it_changes
 
@@ -63,14 +63,11 @@ def apply_enter_omnipause(
 def apply_leave_omnipause(
     *,
     omni_paused: bool,
-    main_mode: str,
     paused: PausedFiles,
     broker_cmd_file: str | Path | None = None,
     osr2_control: str = OSR2_DRIVING,
 ) -> Turn:
-    told = [_flagging(paused.genau), _flagging(paused.audio)]
-    if kino_shows(main_mode):
-        told.append(_flagging(paused.main_funestra))
+    told = [_flagging(paused.genau), _flagging(paused.audio), _flagging(paused.main_funestra)]
     if broker_cmd_file is not None:
         told.append(_asking_the_broker(partial(write_broker_command, broker_cmd_file),
                                        omni_paused, osr2_control))
@@ -119,7 +116,6 @@ def _leave_as_only_the_toggle_does(
 ) -> tuple[BridgeState, list[WindowOp]]:
     turned = apply_leave_omnipause(
         omni_paused=state.omni_paused,
-        main_mode=state.main_mode,
         paused=PausedFiles.of(config),
         broker_cmd_file=config.broker_cmd_file,
         osr2_control=state.osr2_control,

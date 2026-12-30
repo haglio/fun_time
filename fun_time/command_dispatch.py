@@ -17,6 +17,7 @@ from . import (
     max_intensity,
     mode_switches,
     omnipause,
+    origenerators_column,
     osr2_commands,
     satellite_commands,
     special_collections,
@@ -151,7 +152,7 @@ def _bound_once(domains: Iterable[object]) -> dict[tuple[Scope, str], Route]:
 
 _DOMAINS = (satellite_commands, main_funestra_commands, main_list_commands, special_collections,
             audio_commands, omnipause, mode_switches, osr2_commands, genau_commands, crown,
-            hud_moves, max_intensity, funscripts_switch)
+            hud_moves, max_intensity, funscripts_switch, origenerators_column)
 
 ROUTES: dict[tuple[Scope, str], Route] = _bound_once(_DOMAINS)
 

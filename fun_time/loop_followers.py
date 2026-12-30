@@ -22,7 +22,7 @@ from .funestra_settings import with_what_the_funestras_report
 from .hud_feed import HudFeed
 from .latest_arrivals import LatestArrivals
 from .lock import a_lock_holds
-from .mode_switches import core_takes_its_place, genau_comes_up_once_the_flick_is_whole
+from .mode_switches import core_takes_its_place
 from .origenerator_opening import OrigeneratorOpening
 from .satellite_speeds import SatelliteSpeeds
 from .shared_state import BridgeState, read_shared_state, write_shared_state
@@ -148,17 +148,6 @@ class LocksWhatTheMainFunestraHolds:
                 core_is_there=answering.lock_follower.core_is_at(held)))
 
 
-class GenauWhenTheFlickIsWhole:
-    def tick(self, now: float, answering: CommandAnswering) -> None:
-        if not answering.state.genau_waits_for:
-            return
-        config = answering.config
-        state, ops = genau_comes_up_once_the_flick_is_whole(
-            answering.state, config, config.genau_status())
-        if state is not answering.state:
-            answering.take(state, ops)
-
-
 @dataclass(frozen=True)
 class LoopParts:
     config: BridgeConfig
@@ -197,7 +186,6 @@ def the_followers(parts: LoopParts) -> tuple[Follower, ...]:
         )),
         EachTick(lambda now, answering: parts.latest_arrivals.deliver(answering.state)),
         LocksWhatTheMainFunestraHolds(),
-        GenauWhenTheFlickIsWhole(),
         EachTick(lambda now, answering: answering.watch.sample_due(
             now=now, omni_paused=answering.state.omni_paused,
             genau_on_screen=not kino_shows(answering.state.main_mode))),

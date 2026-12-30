@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
@@ -12,7 +12,13 @@ from funestra.hud_title import compilation_name
 from funestra.main_hud import OSR2_CONTROL_UNANSWERED, kino_shows
 from funestra.modes import LengthMode, MainMode, Osr2State
 from funestra.osr2_turns import ScriptedStatus
-from funestra.satellite_hud import HudCell, HudModel, next_up_waits_for
+from funestra.satellite_hud import (
+    HudCell,
+    HudModel,
+    next_up_waits_for,
+    wearing_the_map_of,
+)
+from funestra.video_groups import same_file
 
 from .content import fill_height_name, genau_flick_noun
 from .fun_time_funestras import FunTimeFunestra
@@ -66,13 +72,14 @@ class MainFunestraInputs:
     osr2_control: str = OSR2_CONTROL_UNANSWERED
     paused: bool = False
     thumbnail_of: Callable[[Path], str] = lambda _video: ""
+    origenerators_map: HudModel | None = None
 
 
 def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
     main_funestra, genau = inputs.main_funestra, inputs.genau
     video = kino_shows(inputs.main_mode)
     flick = genau_flick_noun()
-    return HudModel(
+    model = HudModel(
         funestra=FunTimeFunestra.MAIN.label,
         kind=HudKind.MAIN,
         facts=HudFacts(
@@ -116,6 +123,19 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
         **(_kinos_nav_map(main_funestra, inputs.thumbnail_of) if video
            else _genaus_nav_map(genau, inputs.thumbnail_of)),
     )
+    around = inputs.origenerators_map
+    if around is None:
+        return model
+    return _with_the_column_next(wearing_the_map_of(
+        replace(around, active_loop=main_funestra.loop), model, main_funestra.on_screen), main_funestra)
+
+
+def _with_the_column_next(model: HudModel, main_funestra: MainFunestraStatus) -> HudModel:
+    if not model.active_loop:
+        return model
+    coming = next((cell for cell in (model.corner, *model.actions)
+                   if cell is not None and same_file(cell.path, main_funestra.coming)), None)
+    return model if coming is None else replace(model, next_up=coming, next_up_waits=False)
 
 
 FULL_VIDEO = "Full video"

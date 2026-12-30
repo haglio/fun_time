@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from app_support import broker_state
 from app_support.broker_state import BrokerState
 from app_support.osr2_device import Osr2Mode, Osr2Trouble
@@ -116,6 +118,8 @@ class HudFeed:
             is_favorite=self._main_funestra_shows_a_favorite(state.main_mode, main_funestra, genau),
             thumbnail_of=(self._thumbnails if kino_shows(state.main_mode)
                           else self._stroke_thumbnails).thumbnail_of,
+            origenerators_map=(published_hud(Path(state.origenerators_map))
+                               if state.origenerators_map else None),
         ))))
         self.publisher.publish_text(DASHBOARD_OSR2_PART, main_hud_text(osr2_part(
             with_the_osr2, Osr2PartFacts(

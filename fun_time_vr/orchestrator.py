@@ -112,7 +112,7 @@ from fun_time.session_handoff import (
     say_the_crossing_is_cancelled,
     what_esc_offers,
 )
-from fun_time.shared_state import BridgeState, shared_state_path
+from fun_time.shared_state import shared_state_path
 from fun_time.single_instance import (
     claim_the_session_or_end_the_other,
     the_one_sessions_mutex,
@@ -448,7 +448,7 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True,
         project_dir=config.project_dir)
 
     try:
-        carried = watched(lambda: _resume_the_room_and_launch(launch, config, launched), progress)
+        watched(lambda: _resume_the_room_and_launch(launch, config, launched), progress)
         with progress.loading_screen_kept_up():
             joined = _wait_for_funestra(
                 launch.main_funestra_status_file, launched.funestra, progress)
@@ -467,7 +467,7 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True,
         return _end_a_failed_launch(launch, launched, ahk_proc, why=stalled.why)
 
     try:
-        controls = _open_the_room(launch, launched, carried, hud_publisher)
+        controls = _open_the_room(launch, launched, hud_publisher)
     except StartupCancelled:
         return _cancel_vr_startup(launch, launched, ahk_proc)
     except OrigeneratorNeverCameUp as never:
@@ -494,13 +494,12 @@ def _end_a_failed_launch(
     return 1
 
 
-def _resume_the_room_and_launch(launch: _Launch, config, launched: _Launched) -> BridgeState:
-    carried = _resume_the_room(launch)
+def _resume_the_room_and_launch(launch: _Launch, config, launched: _Launched) -> None:
+    _resume_the_room(launch)
     _launch_the_children(launch, config, launched)
-    return carried
 
 
-def _resume_the_room(launch: _Launch) -> BridgeState:
+def _resume_the_room(launch: _Launch) -> None:
     manifest, commands, state_dir = launch.manifest, launch.commands, launch.state_dir
     launch.progress.advance("services")
     _end_a_funestra_left_holding_the_headset(launch)
@@ -510,7 +509,6 @@ def _resume_the_room(launch: _Launch) -> BridgeState:
         state_dir=state_dir)
     resume_genau_shapes(Path(commands.genau_cmd_file),
                         genau_flick_shapes(carried, launch.bridge_config))
-    return carried
 
 
 def _end_a_funestra_left_holding_the_headset(launch: _Launch) -> None:
@@ -550,9 +548,7 @@ def _no_windows_on_the_desktop() -> FunTimeWindows:
     return FunTimeWindows(pids=ChildPids())
 
 
-def _open_the_room(
-    launch: _Launch, launched: _Launched, carried: BridgeState, hud_publisher,
-) -> TheControls:
+def _open_the_room(launch: _Launch, launched: _Launched, hud_publisher) -> TheControls:
     manifest, state_dir, progress = launch.manifest, launch.state_dir, launch.progress
     publishing_to_the_dashboard_in_the_room = Publishing(
         dashboard_enabled=True, hud_publisher=hud_publisher)
@@ -572,7 +568,7 @@ def _open_the_room(
     progress.advance("finalizing")
 
     progress.finish()
-    release_the_funestras(manifest, carried.main_mode)
+    release_the_funestras(manifest)
     drop_transition_screen(state_dir)
     write_pids_file(launch.pids_file, launched.children)
     launch.loading_screen.clear()
