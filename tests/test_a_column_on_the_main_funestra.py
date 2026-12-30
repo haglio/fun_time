@@ -123,6 +123,47 @@ def test_the_flick_stays_for_as_long_as_genau_is_locked(main):
     assert (locked, main.up) == (FLICK_UP, IMAGE_UP)
 
 
+def _a_whole_round_from_the_image(main: SessionsMainFunestra) -> list[Path]:
+    main.shown.clear()
+    main.kinos_item_ends()
+    main.kinos_item_ends()
+    main.pass_by(A_FLICKS_SECONDS + 0.5)
+    return main.seen()
+
+
+def test_a_lock_on_the_flick_is_let_go_by_next_and_does_not_come_back(main):
+    _looping_on_the_flick(main)
+
+    main.say("main_lock_on", "main_next")
+
+    assert (main.up, main.state.main_locked) == (IMAGE_UP, False)
+    assert _a_whole_round_from_the_image(main) == [VIDEO, FLICK, IMAGE]
+
+
+def test_a_lock_on_the_flick_is_let_go_by_a_press_on_a_thumbnail_and_does_not_come_back(main):
+    _looping_on_the_flick(main)
+
+    main.say("main_lock_on")
+    main.say(f"main_play_video|{IMAGE}")
+
+    assert (main.up, main.state.main_locked) == (IMAGE_UP, False)
+    assert _a_whole_round_from_the_image(main) == [VIDEO, FLICK, IMAGE]
+
+
+def test_a_lock_on_the_video_is_let_go_by_next_so_the_flick_after_it_plays_its_seconds(main):
+    _looping_on_the_image(main)
+    main.kinos_item_ends()
+
+    main.say("main_lock_on")
+    main.kinos_item_ends()
+    held = main.up
+    main.say("main_next")
+    stepped = main.up
+    main.pass_by(A_FLICKS_SECONDS + 0.5)
+
+    assert (held, stepped, main.up) == (VIDEO_UP, FLICK_UP, IMAGE_UP)
+
+
 def test_next_goes_on_to_the_item_after_the_flick(main):
     _looping_on_the_flick(main)
 
