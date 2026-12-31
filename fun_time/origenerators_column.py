@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from funestra.funestra_verbs import LOCK_ON, play_file
+from funestra.funestra_verbs import LOCK_ON, SET_PACE, play_file
 from funestra.his_command import tell_a_funestra
 from funestra.modes import MainMode
 from funestra.playlist import PlaylistItem, read_playlist
@@ -25,8 +25,9 @@ END_THE_LOOP = "END_COMPILATION"
 
 def _take_the_map(command: Command, state: BridgeState, config: BridgeConfig,
                   _target_path: str) -> Result:
-    nav_map, _, column = command.argument.partition("|")
-    tell_a_funestra(config.main_funestra.cmd_file, f"{ORIGENERATORS_COLUMN} {column}")
+    nav_map, column, clip_seconds = command.argument.split("|")
+    for verb in (f"{SET_PACE} {clip_seconds}", f"{ORIGENERATORS_COLUMN} {column}"):
+        tell_a_funestra(config.main_funestra.cmd_file, verb)
     return replace(state, origenerators_map=nav_map, origenerators_column=column), []
 
 
