@@ -553,6 +553,19 @@ def test_a_start_goes_through_with_every_file_the_last_session_left_damaged(
     assert _run_start_core_session(kwargs) == MainMode.KINO
 
 
+def test_a_start_after_a_crash_opens_at_the_volume_the_last_start_was_handed(tmp_path: Path):
+    kwargs = _start_core_session_kwargs(tmp_path)
+    _seed_resumable_session(kwargs)
+    settings = shared_state_path(kwargs["state_dir"])
+    write_shared_state(settings, BridgeState(volume=40))
+    _run_start_core_session(kwargs)
+    settings.write_bytes(bytes(settings.stat().st_size))
+
+    _run_start_core_session(kwargs)
+
+    assert read_shared_state(settings).volume == 40
+
+
 def _left_playing_at(kwargs: dict, *, main: float) -> None:
     write_shared_state(shared_state_path(kwargs["state_dir"]), BridgeState(main_speed=main))
 

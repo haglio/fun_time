@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -46,6 +47,19 @@ def test_a_video_watched_to_the_end_is_recorded_as_a_completion(tmp_path):
 
     stats = load_watch_stats(tmp_path / "watch_stats.json")
     assert stats[normalize_path_key(str(video))]["completions"] == 1
+
+
+def test_a_count_reaches_the_disk_itself_as_it_is_recorded(tmp_path, monkeypatch):
+    video = _a_video_whose_stats_survive_pruning(tmp_path, "alpha.mp4")
+    sampler = make_sampler(tmp_path)
+    flushed: list[int] = []
+    monkeypatch.setattr(os, "fsync", lambda fd: flushed.append(os.fstat(fd).st_ino))
+
+    for now, fraction in ((100.0, 0.9), (101.1, 0.0)):
+        _publish(tmp_path / "portrait_status.txt", video, fraction=fraction)
+        sampler.sample_due(now=now, omni_paused=False)
+
+    assert flushed == [(tmp_path / "watch_stats.json").stat().st_ino]
 
 
 def test_an_image_on_a_satellite_books_nothing_however_far_its_hold_has_run(tmp_path):

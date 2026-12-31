@@ -10,7 +10,6 @@ from pathlib import Path
 from app_support import ports
 from funestra.channel_manifest import add_channel_arguments
 from funestra.messages import MessageWriter
-from funestra.play_points import play_points_filename
 from funestra.playlist import PlaylistItem, read_playlist
 from shared_ui.geometry import GEOMETRIES
 
@@ -24,6 +23,7 @@ from .kino import Kino, KinoLibrary
 from .library import collapse_playlist_versions
 from .library_source import LibrarySource, NoGallery, TheGallerysAnswers, build_library_source
 from .mode_memory import ModeMemory
+from .state_names import PLAY_POINTS
 
 MAIN_FUNESTRAS_CHANNELS = ("playlist", "command", "paused", "status", "notice", "console",
                            "drive", "dashboard_cmd", "osr2_port")
@@ -124,9 +124,6 @@ def _state_path(args, name: str) -> Path:
 
 def mode_memory(args) -> ModeMemory:
     return ModeMemory(_state_path(args, "main_player_mode.txt"))
-
-
-PLAY_POINTS = play_points_filename("main_player")
 
 
 def play_points_path(args) -> Path:

@@ -19,7 +19,7 @@ from .audio_volume import MAX_VOLUME
 from .crown import Crown
 from .fun_time_funestras import FunTimeFunestra
 from .mode_plan import STARTUP_MAIN_MODE
-from .polled_files import READER_HOLD_BUDGET_S, FileStamp, file_stamp, replace_despite_readers
+from .polled_files import READER_HOLD_BUDGET_S, FileStamp, file_stamp, replace_to_outlast_a_crash
 
 logger = logging.getLogger(__name__)
 
@@ -170,6 +170,10 @@ def _settings_in(text: str) -> configparser.ConfigParser | None:
     return parser if "state" in parser else None
 
 
+def are_whole_settings(text: str) -> bool:
+    return _settings_in(text) is not None
+
+
 def _saved_settings(state_file: Path) -> configparser.ConfigParser | None:
     try:
         return _settings_in(read_whole(state_file))
@@ -195,7 +199,7 @@ def _publish(state_file: Path, parser: configparser.ConfigParser) -> None:
     text = written.getvalue()
     if _LAST_WRITTEN.get(state_file) == (text, file_stamp(state_file)):
         return
-    if not replace_despite_readers(state_file, text):
+    if not replace_to_outlast_a_crash(state_file, text):
         logger.warning("Could not write %s: another process kept it open for %gs",
                        state_file.name, READER_HOLD_BUDGET_S)
         return

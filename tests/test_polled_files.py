@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -10,7 +11,12 @@ from funestra.playlist import read_playlist
 from fun_time import polled_files
 from fun_time.modes import write_playlist_file
 from fun_time.runtime_flow import write_flag_file
-from fun_time.shared_state import BridgeState, read_shared_state, write_shared_state
+from fun_time.shared_state import (
+    BridgeState,
+    read_shared_state,
+    shared_state_path,
+    write_shared_state,
+)
 
 
 @contextmanager
@@ -64,3 +70,38 @@ def test_the_room_state_lands_though_a_reader_is_partway_through_reading_it(tmp_
         write_shared_state(state_file, BridgeState(omni_paused=True))
 
     assert read_shared_state(state_file).omni_paused is True
+
+
+def _flushed(monkeypatch) -> list[int]:
+    flushed: list[int] = []
+    monkeypatch.setattr(os, "fsync", lambda fd: flushed.append(os.fstat(fd).st_ino))
+    return flushed
+
+
+def test_the_settings_reach_the_disk_itself_at_every_write(tmp_path: Path, monkeypatch):
+    flushed = _flushed(monkeypatch)
+
+    write_shared_state(shared_state_path(tmp_path), BridgeState(volume=40))
+
+    assert flushed == [shared_state_path(tmp_path).stat().st_ino]
+
+
+def test_a_flag_never_waits_on_the_disk(tmp_path: Path, monkeypatch):
+    flushed = _flushed(monkeypatch)
+
+    write_flag_file(tmp_path / "main_player_paused.txt", True)
+
+    assert flushed == []
+
+
+def test_a_disk_that_refuses_the_flush_still_leaves_the_settings_written(
+        tmp_path: Path, monkeypatch, caplog):
+    def refuse(_fd):
+        raise OSError("a made-up disk error")
+    monkeypatch.setattr(os, "fsync", refuse)
+
+    with caplog.at_level(logging.WARNING, logger="fun_time.polled_files"):
+        write_shared_state(shared_state_path(tmp_path), BridgeState(volume=40))
+
+    assert read_shared_state(shared_state_path(tmp_path)).volume == 40
+    assert "shared_bridge_state.ini" in caplog.text

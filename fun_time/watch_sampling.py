@@ -9,6 +9,7 @@ from funestra.watch_stats import WatchTracker, record_watch_event
 from .command_value import Command
 from .fun_time_funestras import FunTimeFunestra
 from .funestra_status import GenauStatus, MainFunestraStatus
+from .polled_files import outlast_a_crash
 from .satellite_control import SatelliteStatus
 from .vr_main_funestra_verbs import VR_MAIN_FUNESTRA_VERBS
 
@@ -85,7 +86,7 @@ class WatchSampler:
             else:
                 watched, fraction = status.video, status.fraction
             for event, video in self._trackers[which].observe(watched, fraction):
-                record_watch_event(self.stats_file, video, event)
+                self._record(video, event)
 
     def _sample_genau(self, *, now: float) -> None:
         status = self._genau_status()
@@ -100,7 +101,11 @@ class WatchSampler:
             return
         fraction = status.position_ms / status.duration_ms
         for event, video in self._trackers[1].observe(status.video, fraction):
-            record_watch_event(self.stats_file, video, event)
+            self._record(video, event)
+
+    def _record(self, video: str, event: str) -> None:
+        record_watch_event(self.stats_file, video, event)
+        outlast_a_crash(self.stats_file)
 
     def note_command(self, command: str) -> None:
         for which, nav_commands in NAV_COMMANDS.items():
