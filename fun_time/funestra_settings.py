@@ -39,20 +39,13 @@ class FunestraReports:
     headset_layout: str | None = None
 
 
-def _genau_drive_left_in(state_dir: Path) -> DriveHud | None:
-    try:
-        return read_drive(state_dir / GENAU_DRIVE)
-    except UnicodeDecodeError:
-        return None
-
-
 def reports_published_in(state_dir: Path, *, main_status_file: Path,
                          satellite_status_files: Mapping[FunTimeFunestra, Path]) -> FunestraReports:
     return FunestraReports(
         main=published_main_funestra_status(Path(main_status_file)),
         satellites={funestra: published_satellite_status(Path(status_file))
                     for funestra, status_file in satellite_status_files.items()},
-        genau_drive=_genau_drive_left_in(Path(state_dir)),
+        genau_drive=read_drive(Path(state_dir) / GENAU_DRIVE),
         genau=published_genau_status(Path(state_dir) / GENAU_STATUS),
         headset_layout=headset_layout_at(Path(state_dir) / HEADSET_LAYOUT_FILENAME))
 
