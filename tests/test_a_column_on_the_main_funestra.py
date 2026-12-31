@@ -11,7 +11,7 @@ from funestra.playlist import PlaylistItem
 from funestra.satellite_hud import HudCell, HudModel
 
 from fun_time.mode_switches import HOLD_IN_GENAU, HOLD_IN_KINO, PLAY_IN_GENAU, PLAY_IN_KINO
-from tests.session_main_funestra import A_FLICKS_SECONDS, SessionsMainFunestra
+from tests.session_main_funestra import A_FLICKS_SECONDS, AN_IMAGES_SECONDS, SessionsMainFunestra
 
 IMAGE, VIDEO, FLICK, OF_ANOTHER_SEED, FLICK_OF_ANOTHER_SEED, ELSEWHERE = (
     Path("C:/made/up") / name for name in (
@@ -66,6 +66,12 @@ def test_the_loop_plays_the_whole_column_round_and_round(main):
         assert main.up == IMAGE_UP
 
     assert main.seen() == [VIDEO, FLICK, IMAGE] * 3
+
+
+def test_the_image_has_origenerators_clip_seconds_for_its_time_on_the_main_funestra(main):
+    _the_image_opened_from_the_gallery(main)
+
+    assert main.engine.clip_seconds == AN_IMAGES_SECONDS
 
 
 def test_the_nav_map_is_the_same_column_throughout_with_the_item_on_screen_lit(main):

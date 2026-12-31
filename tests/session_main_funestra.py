@@ -39,6 +39,7 @@ from tests.bridge_configs import made_up_bridge_config
 
 VIEWPORT = (1280, 720)
 A_FLICKS_SECONDS = 10
+AN_IMAGES_SECONDS = 4
 
 
 class _SaysNothing:
@@ -131,7 +132,7 @@ class SessionsMainFunestra:
         hud, listed = (self.config.state_dir / f"origenerators {what}.txt" for what in ("map", "column"))
         hud.write_text(hud_text(around), encoding="utf-8")
         write_playlist(listed, column)
-        return f"main_nav_map|{hud}|{listed}"
+        return f"main_nav_map|{hud}|{listed}|{AN_IMAGES_SECONDS}"
 
     def told_origenerator(self) -> list[str]:
         told = self.config.origenerator.cmd_file
