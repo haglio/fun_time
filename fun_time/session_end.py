@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 ASKED = "asked"
 A_PART = "part"
 THE_HOTKEYS = "ahk"
+THE_HOTKEY_PROGRAM = "the program behind its hotkeys"
+THE_SCRIPT_SAID_WHY_ITSELF = 2
 
 SESSION_END_MARKER = "session_end.txt"
 FORCE_QUIT_MARKER = "force_quit.txt"
@@ -83,4 +85,7 @@ def wait_for_the_session_to_end(
         if closed is not None:
             return SessionEnd(A_PART, 1, closed)
         time.sleep(poll_s)
-    return SessionEnd(THE_HOTKEYS, hotkeys.wait())
+    exit_code = hotkeys.wait()
+    if marker.exists() or exit_code == THE_SCRIPT_SAID_WHY_ITSELF:
+        return SessionEnd(THE_HOTKEYS, exit_code)
+    return SessionEnd(A_PART, 1, THE_HOTKEY_PROGRAM)

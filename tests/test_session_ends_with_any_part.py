@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
 from fun_time import funestra_deaths
 from fun_time.funestra_deaths import the_part_that_closed
-from fun_time.session_end import wait_for_the_session_to_end
+from fun_time.session_end import SessionEnd, mark_session_end, wait_for_the_session_to_end
 from fun_time.windows_bridge_orchestrator import ChildProcess
 
 
@@ -67,3 +72,25 @@ def test_a_process_whose_end_ends_the_session_is_named_as_what_ended_it(tmp_path
         _StillRunning(), tmp_path, parts={}, ending_it={"funestras": _Ended()}, poll_s=0)
 
     assert (ended.by, ended.exit_code) == ("funestras", 0)
+
+
+def _ended_by_a_hotkey_script_that_left(tmp_path: Path, exit_code: int) -> SessionEnd:
+    return wait_for_the_session_to_end(
+        SimpleNamespace(poll=lambda: exit_code, wait=lambda: exit_code), tmp_path, parts={}, poll_s=0.0)
+
+
+@pytest.mark.parametrize("exit_code", [0, 0xC0000005])
+def test_a_hotkey_script_that_closes_itself_is_named_like_any_part(tmp_path: Path, exit_code: int):
+    ended = _ended_by_a_hotkey_script_that_left(tmp_path, exit_code)
+
+    assert (ended.by, ended.exit_code, ended.closed) == ("part", 1, "the program behind its hotkeys")
+
+
+def test_a_hotkey_script_that_said_what_was_wrong_itself_is_not_said_again(tmp_path: Path):
+    assert _ended_by_a_hotkey_script_that_left(tmp_path, 2).closed is None
+
+
+def test_a_hotkey_script_leaving_a_session_asked_to_end_closed_nothing_by_itself(tmp_path: Path):
+    mark_session_end(tmp_path, "the quit chord")
+
+    assert _ended_by_a_hotkey_script_that_left(tmp_path, 0).closed is None

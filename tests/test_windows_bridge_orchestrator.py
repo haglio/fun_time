@@ -79,7 +79,7 @@ from fun_time.overlay_progress import (
     ready_file_for,
 )
 from fun_time.raising_the_loading_screen import open_the_loading_screen
-from fun_time.session_end import SESSION_END_MARKER, force_quit_marker_path
+from fun_time.session_end import SESSION_END_MARKER, force_quit_marker_path, mark_session_end
 from fun_time.session_ending import TheControls, silence_the_funestras, stop_everything
 from fun_time.session_environment import ORDINARY_SESSION, SessionEnvironment
 from fun_time.session_handoff import (
@@ -162,6 +162,14 @@ def _a_session(**kwargs) -> SessionOver:
         ahk_exe=kwargs.pop("ahk_exe"), script=kwargs.pop("hotkey_script"),
         project_dir=kwargs.pop("project_dir"))
     return run_session(loading_screen=loading_screen, hotkeys=hotkeys, **kwargs)
+
+
+def _a_hotkey_script_leaving_once_asked(state_dir: Path) -> MagicMock:
+    def left(**_timeout) -> int:
+        mark_session_end(state_dir, "the quit chord (Ctrl+Alt+Q)")
+        return 0
+
+    return MagicMock(wait=MagicMock(side_effect=left))
 
 
 def _fake_startup_result() -> StartupResult:
@@ -774,8 +782,7 @@ class TestRunPythonOrchestratedBridge:
             calls.append("startup_sequence")
             return _fake_startup_result()
 
-        fake_ahk_proc = MagicMock()
-        fake_ahk_proc.wait.return_value = 0
+        fake_ahk_proc = _a_hotkey_script_leaving_once_asked(tmp_path / "state")
         fake_loading_proc = MagicMock()
         fake_loading_proc.wait.return_value = 0
 
@@ -892,8 +899,7 @@ class TestRunPythonOrchestratedBridge:
             cfg, tmp_path / WINDOWS_BRIDGE_MANIFEST_FILENAME
         )
 
-        fake_proc = MagicMock()
-        fake_proc.wait.return_value = 0
+        fake_proc = _a_hotkey_script_leaving_once_asked(tmp_path / "state")
 
         with patch("fun_time.windows_bridge_orchestrator.run_startup_sequence",
                    side_effect=lambda **kwargs: _fake_startup_result()), \
@@ -2402,8 +2408,7 @@ class TestStartupCancellation:
 
         fake_loading_proc = MagicMock()
         fake_loading_proc.wait.return_value = 0
-        fake_ahk_proc = MagicMock()
-        fake_ahk_proc.wait.return_value = 0
+        fake_ahk_proc = _a_hotkey_script_leaving_once_asked(state_dir)
 
         popen_cmds: list[list] = []
 
