@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from typing import NamedTuple
 
 import numpy as np
@@ -67,9 +68,17 @@ class LatestFrame:
         self._lock = threading.Lock()
         self._flick_frame: FlickFrame | None = None
 
-    def show(self, flick_frame: FlickFrame, _viewport: tuple[int, int]) -> None:
+    def show(self, flick_frame: FlickFrame, _viewport: tuple[int, int], *,
+             fills_height: bool = False) -> None:
         with self._lock:
             self._flick_frame = flick_frame
+
+    def get_ready(self, _soonest_first: Sequence[FlickFrame], _viewport: tuple[int, int], *,
+                  fills_height: bool = False) -> None:
+        pass
+
+    def has_ready(self, _coming: FlickFrame) -> bool:
+        return True
 
     def hide(self) -> None:
         with self._lock:

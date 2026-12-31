@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from funestra.flick_overlay import FlickFrame
 from funestra.funestra import HudSurface, UsersFrames
 from funestra.satellite_hud import MARGIN
@@ -100,6 +101,19 @@ class TestTheLatestFrame:
 
         assert latest.flick_frame.frame is frame
         assert latest.flick_frame.played == 3
+
+    @pytest.mark.parametrize("fills_height", [False, True])
+    def test_it_takes_every_word_a_funestra_shows_a_frame_with_since_the_headset_sizes_it_itself(
+            self, fills_height):
+        latest, frame = LatestFrame(), FlickFrame(frame=np.zeros((8, 16, 3), dtype=np.uint8))
+
+        latest.get_ready([frame], (640, 480), fills_height=fills_height)
+        latest.show(frame, (640, 480), fills_height=fills_height)
+
+        assert latest.flick_frame is frame
+
+    def test_a_frame_is_ready_the_moment_it_is_decoded_since_nothing_scales_it_here(self):
+        assert LatestFrame().has_ready(FlickFrame(frame=np.zeros((8, 16, 3), dtype=np.uint8)))
 
     def test_there_is_none_before_one_is_up_and_none_again_once_it_is_down(self):
         latest = LatestFrame()
