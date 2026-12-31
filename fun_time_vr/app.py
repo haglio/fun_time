@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None, *,
     if ready.readiness is not vr_runtime.Readiness.READY:
         logger.error("VR not available: %s", ready.readiness.value)
         reaches.say_why(vr_runtime.explain(ready), work_on_this=not vr_runtime.only_the_user_can_bring_it_up(ready))
-        return 1
+        return vr_runtime.SAID_WHY_ITSELF
     with reaches.ahead_of_background_work(), reaches.worn_mark() as worn:
         return _run(manifest, vr, reaches, worn)
 
@@ -126,7 +126,7 @@ def _run(manifest: LaunchManifest, vr: VrSettings, reaches: WhatTheHeadsetReache
     opened = reaches.open_session()
     if opened.session is None:
         reaches.say_why(opened.message, work_on_this=True)
-        return 1
+        return vr_runtime.SAID_WHY_ITSELF
     session = opened.session
     headset = Headset(session, reaches.renderer(), FramePerf(logger=logger))
     state_dir = Path(manifest.commands.dashboard_cmd_file).parent

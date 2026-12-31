@@ -22,7 +22,7 @@ from fun_time_vr.funestras import LoadingScreenUnit, hang_the_room
 from fun_time_vr.orchestrator import build_vr_manifest
 from fun_time_vr.render import SceneRenderer
 from fun_time_vr.scheduling import ahead_of_background_work
-from fun_time_vr.vr_runtime import Probe, Readiness, explain
+from fun_time_vr.vr_runtime import SAID_WHY_ITSELF, Probe, Readiness, explain
 from fun_time_vr.vr_session import VRSession
 from tests.logging_state import logging_given_back
 from tests.made_up_library import with_a_made_up_library
@@ -180,7 +180,7 @@ class TestEnteringVR:
             self, tmp_path, readiness):
         headset = _AHeadset(readiness=readiness)
 
-        assert _enter_vr(tmp_path, headset) == 1
+        assert _enter_vr(tmp_path, headset) == SAID_WHY_ITSELF
 
         assert headset.journal == [
             f"claim {_the_identity()}", "make sure the runtime is up",
@@ -189,14 +189,14 @@ class TestEnteringVR:
     def test_a_runtime_that_failed_some_other_way_offers_work_on_this(self, tmp_path):
         headset = _AHeadset(readiness=Readiness.FAILED)
 
-        assert _enter_vr(tmp_path, headset) == 1
+        assert _enter_vr(tmp_path, headset) == SAID_WHY_ITSELF
 
         assert headset.journal[-1] == f"say why: {explain(Probe(Readiness.FAILED))}"
 
     def test_a_session_the_headset_will_not_open_says_why(self, tmp_path):
         headset = _AHeadset(opens=False)
 
-        assert _enter_vr(tmp_path, headset) == 1
+        assert _enter_vr(tmp_path, headset) == SAID_WHY_ITSELF
 
         assert headset.journal[-3:] == [
             "open the session", "say why: the headset answered and would not open",
