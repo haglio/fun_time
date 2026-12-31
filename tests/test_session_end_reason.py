@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+from itertools import pairwise
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,6 +16,7 @@ from fun_time.manifest import (
 from fun_time.session_end import (
     FORCE_QUIT_MARKER,
     SESSION_END_MARKER,
+    THE_SCRIPT_SAID_WHY_ITSELF,
     describe_session_end,
     force_quit_asked,
     force_quit_marker_path,
@@ -86,6 +88,15 @@ def test_the_hotkey_script_stamps_the_marker_on_every_deliberate_end():
     exit_branch = mailbox[mailbox.index('(action = "exit")'):]
     assert "KeepOrMarkSessionEnd(" in exit_branch
     assert "ExitApp()" in exit_branch
+
+
+def test_every_failure_the_hotkey_script_shows_a_window_for_ends_in_the_code_saying_so():
+    lines = [line.strip() for line in _hotkey_script().splitlines()]
+    after_a_window = [then for said, then in pairwise(lines) if said.startswith("Tell(\"")]
+    every_failure = [line for line in lines if line.startswith("ExitApp ")]
+
+    assert after_a_window == every_failure
+    assert set(every_failure) == {f"ExitApp {THE_SCRIPT_SAID_WHY_ITSELF}"}
 
 
 def test_the_command_channel_keeps_the_phrase_whatever_asked_left():
