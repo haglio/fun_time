@@ -9,7 +9,8 @@ from funestra.funestra import Channels
 from fun_time.fun_time_funestras import FunTimeFunestra
 from fun_time.osr2_section import osr2_readout_path
 
-from .cli import MAIN_FUNESTRAS_CHANNELS, PLAY_POINTS, play_points_path
+from .cli import MAIN_FUNESTRAS_CHANNELS, play_points_path
+from .state_names import PLAY_POINTS
 
 
 @dataclass(frozen=True)

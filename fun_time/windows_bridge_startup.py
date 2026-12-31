@@ -39,6 +39,7 @@ from .fun_time_funestras import FunTimeFunestra
 from .funestra_settings import reports_published_in
 from .funestra_status import read_main_funestra_status
 from .gallery import the_librarys_origenerator
+from .good_copies import start_on_whole_files, what_a_crash_must_not_cost
 from .hosted_contract import the_args_it_declares
 from .kinos_library import kinos_library_args
 from .live_priority import AHEAD_OF_BACKGROUND_WORK
@@ -270,6 +271,7 @@ def carry_the_last_session_in(
     leave_a_park_for_the_brokers_next_tick(commands)
     ensure_broker(commands.broker_state_dir or None, the_broker_launcher(commands))
     main_funestra_status = read_main_funestra_status(Path(commands.main_funestra_status_file))
+    start_on_whole_files(what_a_crash_must_not_cost(state_dir))
     empty_the_satellites_lists([Path(s.channels.playlist) for s in satellites])
     carried = resume_shared_state(
         shared_state_path(state_dir), last_reported=reports_published_in(
