@@ -7,10 +7,11 @@ import re
 import subprocess
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Protocol
 
-from app_support import broker_state, osr2_hold
+from app_support import broker_state
 from app_support.processes import kill_process_tree
 from app_support.siblings import primary_checkout_of
 from app_support.startup_steps import timed_step
@@ -20,6 +21,7 @@ from funestra import broker
 from funestra.file_channel import append_command
 from funestra.his_command import tell_funscripts_on, tell_the_max_intensity
 from funestra.inclusion_pair import BOTH, Included
+from funestra.osr2_hold_asked import ask_as_the_app_starts
 from funestra.program.launch import Asked, launch_command
 from funestra.program.placement import WindowPlacement
 from funestra.robot_hand import FULL_INTENSITY
@@ -300,7 +302,7 @@ def the_main_list(m: LaunchManifest, state_dir: Path) -> MainList:
 
 
 def leave_a_park_for_the_brokers_next_tick(commands: CommandFiles) -> None:
-    write_broker_command(commands.broker_cmd_file, osr2_hold.PARK)
+    ask_as_the_app_starts(partial(write_broker_command, commands.broker_cmd_file))
 
 
 def _start_a_funestra(cmd: list[str], *, log_file: str | Path, sibling_checkouts: str | None) -> int:

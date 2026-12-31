@@ -3,10 +3,12 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 
 from funestra.main_hud import OSR2_DRIVING, OSR2_RETRACTED, kino_shows
 from funestra.omnipause import ENTER, LEAVE, TOGGLE, Turn, turn, turn_the_room
+from funestra.osr2_hold_asked import Osr2Hold, ask_as_it_changes
 
 from .bridge_records import BridgeConfig, Handler, WindowOp
 from .broker_control import write_broker_command
@@ -44,12 +46,14 @@ def apply_enter_omnipause(
     omni_paused: bool,
     paused: PausedFiles,
     broker_cmd_file: str | Path | None = None,
+    osr2_control: str = OSR2_DRIVING,
     write_flag: Callable[[str | Path, bool], None] = write_flag_file,
     tell_the_broker: Callable[[str | Path, str], None] = write_broker_command,
 ) -> Turn:
     told: list[Callable[[Turn], None]] = []
     if broker_cmd_file is not None:
-        told.append(lambda turned: tell_the_broker(broker_cmd_file, turned.osr2_told))
+        told.append(_asking_the_broker(partial(tell_the_broker, broker_cmd_file),
+                                       omni_paused, osr2_control))
     told += [_flagging(flag, write_flag) for flag in (
         paused.genau, paused.audio, paused.main_funestra, paused.portrait, paused.landscape,
         paused.origenerator) if flag is not None]
@@ -68,10 +72,17 @@ def apply_leave_omnipause(
     if kino_shows(main_mode):
         told.append(_flagging(paused.main_funestra))
     if broker_cmd_file is not None:
-        told.append(lambda turned: write_broker_command(broker_cmd_file, turned.osr2_told))
+        told.append(_asking_the_broker(partial(write_broker_command, broker_cmd_file),
+                                       omni_paused, osr2_control))
     told += [_flagging(flag) for flag in (paused.portrait, paused.landscape, paused.origenerator)
              if flag is not None]
-    return turn_the_room(LEAVE, paused=omni_paused, told=told, osr2_control=osr2_control)
+    return turn_the_room(LEAVE, paused=omni_paused, told=told)
+
+
+def _asking_the_broker(ask: Callable[[str], None], was_paused: bool,
+                       osr2_control: str) -> Callable[[Turn], None]:
+    was = Osr2Hold(was_paused, osr2_control)
+    return lambda turned: ask_as_it_changes(ask, was, replace(was, paused=turned.paused))
 
 
 def _flagging(flag: str | Path,
@@ -95,6 +106,7 @@ def _dispatch_enter_omnipause(
         omni_paused=state.omni_paused,
         paused=PausedFiles.of(config),
         broker_cmd_file=config.broker_cmd_file,
+        osr2_control=state.osr2_control,
     )
     tell_the_sound(config.state_dir)
     logger.info(turned.log_line)

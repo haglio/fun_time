@@ -14,8 +14,9 @@ from funestra.funestra_verbs import (
     rate_at_percent,
 )
 from funestra.his_command import tell_a_funestra
-from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, hold_verb, kino_shows
+from funestra.main_hud import OSR2_CONTROL_BUTTONS, OSR2_DRIVING, OSR2_PARKED, kino_shows
 from funestra.modes import Osr2State
+from funestra.osr2_hold_asked import Osr2Hold, ask_as_it_changes
 from funestra.said_to_the_osr2 import WHILE_THE_ROBOT_HAND_IS_NOT_DRIVING
 
 from . import genau_commands
@@ -117,7 +118,9 @@ def _osr2_speed_at(command: Command, state: BridgeState, config: BridgeConfig,
 def robot_hand_hold(control: str, state: BridgeState, config: BridgeConfig,
                 _target_path: str) -> tuple[BridgeState, list[WindowOp]]:
     if config.broker_cmd_file is not None:
-        write_broker_command(config.broker_cmd_file, hold_verb(control))
+        ask_as_it_changes(partial(write_broker_command, config.broker_cmd_file),
+                          Osr2Hold(state.omni_paused, state.osr2_control),
+                          Osr2Hold(state.omni_paused, control))
     return replace(state, osr2_control=control), []
 
 

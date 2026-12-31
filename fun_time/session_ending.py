@@ -7,15 +7,15 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Protocol
 
-from app_support import osr2_hold
 from app_support.osr2_turn_off_reminder import remind_to_turn_off
 from app_support.threading_utils import wait_until
 from funestra.file_channel import append_command
-from funestra.main_hud import HOLD_VERB
+from funestra.osr2_hold_asked import ask_as_the_app_quits
 
 from .broker_control import write_broker_command
 from .fun_time_funestras import FunTimeFunestra
@@ -131,7 +131,7 @@ def silence_the_funestras(manifest: LaunchManifest) -> None:
 def hold_the_osr2(commands: CommandFiles) -> None:
     ending = read_shared_state(shared_state_path(Path(commands.state_dir))) or BridgeState()
     append_command(Path(commands.genau_cmd_file), "PAUSE")
-    write_broker_command(commands.broker_cmd_file, HOLD_VERB.get(ending.osr2_control, osr2_hold.PARK))
+    ask_as_the_app_quits(partial(write_broker_command, commands.broker_cmd_file), ending.osr2_control)
 
 
 def stop_everything(manifest: LaunchManifest, controls: TheControls) -> None:
