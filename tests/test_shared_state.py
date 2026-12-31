@@ -118,7 +118,7 @@ class TestSharedState:
         state_file = tmp_path / "shared_state.ini"
         state_file.write_text(
             "[state]\nportrait_locked = 0\nlandscape_locked = 0\nmain_mode = video\n"
-            "omni_paused = 0\n",
+            "omni_paused = 0\n\n",
             encoding="utf-8",
         )
 
@@ -139,7 +139,7 @@ class TestSharedState:
 
     def test_a_switch_that_starts_on_reads_on_from_a_file_written_before_it(self, tmp_path):
         state_file = tmp_path / "shared_state.ini"
-        state_file.write_text("[state]\nmain_mode = video\n", encoding="utf-8")
+        state_file.write_text("[state]\nmain_mode = video\n\n", encoding="utf-8")
 
         loaded = read_shared_state(state_file)
 
@@ -252,7 +252,7 @@ def test_an_old_mode_word_comes_back_as_a_mode_the_switch_plan_accepts(tmp_path:
 @pytest.mark.parametrize("saved", ["kino", "origenerator", "video", "player"])
 def test_a_satellite_mode_an_older_session_saved_is_read_past(tmp_path: Path, satellite, saved):
     state_file = tmp_path / SHARED_STATE_FILENAME
-    state_file.write_text(f"[state]\n{satellite}_mode = {saved}\nmax_intensity = 38\n",
+    state_file.write_text(f"[state]\n{satellite}_mode = {saved}\nmax_intensity = 38\n\n",
                           encoding="utf-8")
 
     assert read_shared_state(state_file) == BridgeState(max_intensity=38)
@@ -261,7 +261,7 @@ def test_a_satellite_mode_an_older_session_saved_is_read_past(tmp_path: Path, sa
 def test_a_satellite_mode_an_older_session_saved_is_gone_from_the_next_file_written(
         tmp_path: Path):
     state_file = tmp_path / SHARED_STATE_FILENAME
-    state_file.write_text("[state]\nportrait_mode = origenerator\nlandscape_mode = kino\n",
+    state_file.write_text("[state]\nportrait_mode = origenerator\nlandscape_mode = kino\n\n",
                           encoding="utf-8")
 
     write_shared_state(state_file, read_shared_state(state_file))
@@ -330,7 +330,7 @@ def test_the_file_carries_exactly_these_keys_spelled_exactly_this_way(tmp_path: 
 
 def test_a_number_a_hand_edit_spoiled_reads_as_that_fields_default(tmp_path):
     state_file = tmp_path / "shared_state.ini"
-    state_file.write_text("[state]\nmain_mode = video\nvolume = loud\n", encoding="utf-8")
+    state_file.write_text("[state]\nmain_mode = video\nvolume = loud\n\n", encoding="utf-8")
 
     loaded = read_shared_state(state_file)
 
@@ -353,7 +353,7 @@ def test_a_file_from_before_a_satellite_had_one_mode_loads_and_drops_what_it_no_
     gone = ("locked", "filter", "favorites_filter", "enhancement", "latest", "loop",
             "nav_map_anchor", "widen_video", "nav_anchor", "handed_over", "mode", "speed")
     state_file.write_text("[state]\nmain_mode = kino\nportrait_hud_corner = lower_right\n" + "".join(
-        f"{satellite}_{name} = 1\n" for satellite in ("portrait", "landscape") for name in gone),
+        f"{satellite}_{name} = 1\n" for satellite in ("portrait", "landscape") for name in gone) + "\n",
         encoding="utf-8")
 
     loaded = read_shared_state(state_file)

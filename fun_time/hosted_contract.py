@@ -46,9 +46,9 @@ def publish_actions_heard_as(state_dir: Path, vocabulary: HostedVocabulary) -> N
 def published_actions_heard_as(state_dir: Path) -> dict[str, tuple[str, ...]]:
     try:
         told = json.loads((Path(state_dir) / ACTIONS_HEARD_AS_FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return {name: tuple(forms) for name, forms in told.items()}
+    except (OSError, ValueError, AttributeError):
         return {}
-    return {name: tuple(forms) for name, forms in told.items()}
 
 
 def what_it_answers_by_voice(checkout: str | Path, *, python_exe: str | Path,

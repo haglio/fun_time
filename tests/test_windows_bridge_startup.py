@@ -14,14 +14,17 @@ import pytest
 from app_support import osr2_hold
 from app_support.osr2_device import Osr2Mode
 from app_support.startup_steps import STEP_LINE
+from app_support.state_files import GENAU_DRIVE, GENAU_STATUS
 from app_support.testing import a_broker_says
 from funestra.channel_manifest import channel_flag
 from funestra.inclusion_pair import BOTH
 from funestra.modes import MainMode
+from funestra.play_points import play_points_filename
 from funestra.playlist import read_playlist
 from funestra.program.launch import Asked, launch_command
 from funestra.program.placement import WindowPlacement
 from funestra.robot_hand import FULL_INTENSITY
+from funestra.watch_stats import watch_stats_path
 from shared_ui.preview import Preview
 
 from fun_time import audio_commands, preview_marker
@@ -35,6 +38,7 @@ from fun_time.funestra_deaths import (
     logs_as_they_stand,
     raise_if_a_funestra_died,
 )
+from fun_time.funestra_settings import HEADSET_LAYOUT_FILENAME
 from fun_time.hosted_contract import CONTRACT_FILE as HOSTED_CONTRACT_FILE
 from fun_time.main_list import MainList, MainListSettings, WrittenList
 from fun_time.process_identity import NAMER
@@ -69,6 +73,7 @@ from fun_time.windows_bridge_startup import (
 )
 from main_funestra.cli import build_parser as main_funestra_parser
 from satellite.contract import SatelliteChannels
+from tests.crash_damage import Damage, every_damage
 from tests.dispatch_sweep import desktop_manifest
 from tests.made_up_machine import running
 
@@ -530,6 +535,22 @@ def test_start_core_session_puts_the_primary_back_in_the_snippet_it_was_running(
     assert "SET_SNIPPET 2000 4000" in kwargs["main_funestra_cmd_file"].read_text(
         encoding="utf-8"
     ).splitlines()
+
+
+@every_damage
+def test_a_start_goes_through_with_every_file_the_last_session_left_damaged(
+        tmp_path: Path, damage: Damage):
+    kwargs = _start_core_session_kwargs(tmp_path)
+    _seed_resumable_session(kwargs)
+    state_dir = kwargs["state_dir"]
+    write_shared_state(shared_state_path(state_dir), BridgeState(volume=40))
+    for name in (GENAU_DRIVE, GENAU_STATUS, HEADSET_LAYOUT_FILENAME, "main_player_status.txt",
+                 watch_stats_path(state_dir).name, play_points_filename("portrait")):
+        (state_dir / name).write_text("made_up=1\n", encoding="utf-8")
+    for left in state_dir.iterdir():
+        left.write_bytes(damage(left.read_bytes()))
+
+    assert _run_start_core_session(kwargs) == MainMode.KINO
 
 
 def _left_playing_at(kwargs: dict, *, main: float) -> None:

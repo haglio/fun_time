@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, fields, replace
 from enum import Enum
 from pathlib import Path
 
+from app_support.file_channel import read_whole
 from funestra.flick_advance import FlickAdvanceState
 from funestra.hud_place import HudPlace
 from funestra.main_hud import OSR2_DRIVING
@@ -149,9 +150,35 @@ def _session_fields():
     return [f for f in fields(BridgeState) if f.default_factory is not SatelliteState]
 
 
-def write_shared_state(state_file: Path, state: BridgeState) -> None:
-    parser = configparser.ConfigParser()
+def _settings_parser() -> configparser.ConfigParser:
+    parser = configparser.ConfigParser(interpolation=None)
     parser.optionxform = str
+    return parser
+
+
+_EVERY_WRITE_ENDS_ON_A_BLANK_LINE = "\n\n"
+
+
+def _settings_in(text: str) -> configparser.ConfigParser | None:
+    if "\0" in text or not text.endswith(_EVERY_WRITE_ENDS_ON_A_BLANK_LINE):
+        return None
+    parser = _settings_parser()
+    try:
+        parser.read_string(text)
+    except configparser.Error:
+        return None
+    return parser if "state" in parser else None
+
+
+def _saved_settings(state_file: Path) -> configparser.ConfigParser | None:
+    try:
+        return _settings_in(read_whole(state_file))
+    except (OSError, ValueError):
+        return None
+
+
+def write_shared_state(state_file: Path, state: BridgeState) -> None:
+    parser = _settings_parser()
     parser["state"] = {
         key: text for f in _session_fields()
         for key, text in _written_under(f.name, getattr(state, f.name)).items()
@@ -215,12 +242,8 @@ _LAST_SESSIONS_KEYS = {
 
 
 def migrate_shared_state(state_file: Path) -> bool:
-    if not state_file.exists():
-        return False
-    parser = configparser.ConfigParser()
-    parser.optionxform = str
-    parser.read(str(state_file), encoding="utf-8")
-    if "state" not in parser:
+    parser = _saved_settings(state_file)
+    if parser is None:
         return False
     section = parser["state"]
     old_keys = [old for old in _LAST_SESSIONS_KEYS if old in section]
@@ -235,19 +258,13 @@ def migrate_shared_state(state_file: Path) -> bool:
 
 
 def written_with(state_file: Path, key: str) -> bool:
-    parser = configparser.ConfigParser()
-    parser.optionxform = str
-    parser.read(str(state_file), encoding="utf-8")
-    return "state" in parser and key in parser["state"]
+    parser = _saved_settings(state_file)
+    return parser is not None and key in parser["state"]
 
 
 def read_shared_state(state_file: Path) -> BridgeState | None:
-    if not state_file.exists():
-        return None
-    parser = configparser.ConfigParser()
-    parser.optionxform = str
-    parser.read(str(state_file), encoding="utf-8")
-    if "state" not in parser:
+    parser = _saved_settings(state_file)
+    if parser is None:
         return None
     s = parser["state"]
     return BridgeState(

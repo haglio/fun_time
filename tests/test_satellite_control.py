@@ -10,6 +10,7 @@ from fun_time.satellite_control import (
     published_satellite_status,
     read_satellite_status,
 )
+from tests.crash_damage import Damage, every_damage
 
 
 class TestReadSatelliteStatus:
@@ -51,6 +52,13 @@ class TestReadSatelliteStatus:
     def test_a_file_that_cannot_be_read_reads_as_the_status_handed_as_fallback(self, tmp_path):
         last_known = SatelliteStatus(video="C:/clips/last.mp4")
         assert read_satellite_status(tmp_path, fallback=last_known) == last_known
+
+    @every_damage
+    def test_a_status_a_crash_damaged_reads_as_nothing_published(self, tmp_path, damage: Damage):
+        status = tmp_path / "s.txt"
+        status.write_bytes(damage(b"video=C:/clips/a.mp4\nposition_ms=1200\nspeed=1.0\n"))
+        assert read_satellite_status(status).position_ms == 0
+        assert published_satellite_status(status) is None
 
     def test_a_volume_that_is_not_a_number_reads_as_none(self, tmp_path):
         status = tmp_path / "s.txt"
