@@ -15,7 +15,7 @@ from funestra.watch_stats import watch_stats_path
 from main_funestra.state_names import PLAY_POINTS
 
 from .fun_time_funestras import FunTimeFunestra
-from .polled_files import replace_to_outlast_a_crash
+from .polled_files import replace_despite_readers
 from .shared_state import are_whole_settings, shared_state_path
 
 logger = logging.getLogger(__name__)
@@ -77,7 +77,7 @@ def start_on_whole_files(files: tuple[KeptFile, ...], *,
 def _start_on_a_whole(kept: KeptFile, now: Callable[[], datetime]) -> None:
     whole = kept.whole_at(kept.path)
     if whole is not None:
-        replace_to_outlast_a_crash(kept.last_good, whole)
+        replace_despite_readers(kept.last_good, whole, outlasts_a_crash=True)
         return
     aside = kept.set_aside_as(now())
     retried_while_held(lambda: os.replace(kept.path, aside))
@@ -90,5 +90,5 @@ def _bring_back_the_last_good(kept: KeptFile) -> None:
     if whole is None:
         logger.warning("No good copy of %s was kept, so it starts empty", kept.path.name)
         return
-    replace_to_outlast_a_crash(kept.path, whole)
+    replace_despite_readers(kept.path, whole, outlasts_a_crash=True)
     logger.warning("%s starts from the copy kept when Fun Time last started", kept.path.name)

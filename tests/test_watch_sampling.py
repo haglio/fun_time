@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
+from app_support.drive_testing import files_flushed_to_the_disk
 from funestra.video_groups import normalize_path_key
 from funestra.watch_stats import load_watch_stats
 
@@ -49,15 +49,14 @@ def test_a_video_watched_to_the_end_is_recorded_as_a_completion(tmp_path):
     assert stats[normalize_path_key(str(video))]["completions"] == 1
 
 
-def test_a_count_reaches_the_disk_itself_as_it_is_recorded(tmp_path, monkeypatch):
+def test_a_count_reaches_the_disk_itself_as_it_is_recorded(tmp_path):
     video = _a_video_whose_stats_survive_pruning(tmp_path, "alpha.mp4")
     sampler = make_sampler(tmp_path)
-    flushed: list[int] = []
-    monkeypatch.setattr(os, "fsync", lambda fd: flushed.append(os.fstat(fd).st_ino))
 
-    for now, fraction in ((100.0, 0.9), (101.1, 0.0)):
-        _publish(tmp_path / "portrait_status.txt", video, fraction=fraction)
-        sampler.sample_due(now=now, omni_paused=False)
+    with files_flushed_to_the_disk() as flushed:
+        for now, fraction in ((100.0, 0.9), (101.1, 0.0)):
+            _publish(tmp_path / "portrait_status.txt", video, fraction=fraction)
+            sampler.sample_due(now=now, omni_paused=False)
 
     assert set(flushed) == {(tmp_path / "watch_stats.json").stat().st_ino}
 
