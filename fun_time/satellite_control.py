@@ -24,10 +24,9 @@ class SatelliteStatus(ScriptedStatus):
 def read_satellite_status(status_file: Path, *,
                           fallback: SatelliteStatus | None = None) -> SatelliteStatus:
     try:
-        fields = read_status_values(Path(status_file))
-    except OSError:
+        return _satellite_status_from(read_status_values(Path(status_file)))
+    except (OSError, ValueError):
         return fallback or SatelliteStatus()
-    return _satellite_status_from(fields)
 
 
 def _satellite_status_from(fields: dict) -> SatelliteStatus:
@@ -42,8 +41,8 @@ def _satellite_status_from(fields: dict) -> SatelliteStatus:
 def published_satellite_status(status_file: Path) -> SatelliteStatus | None:
     try:
         fields = read_status_values(Path(status_file))
-    except OSError:
+        return _satellite_status_from(fields) if "speed" in fields else None
+    except (OSError, ValueError):
         return None
-    return _satellite_status_from(fields) if "speed" in fields else None
 
 

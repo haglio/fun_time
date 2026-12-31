@@ -22,7 +22,7 @@ _LAST_SESSIONS_STATE = (
     "portrait_loop = seed\nportrait_map_anchor = C:/v/a.mp4\nportrait_widen_video = \n"
     "portrait_nav_anchor = \nlocked3 = 0\nlandscape_filter = \nlandscape_f_mode = 0\n"
     "landscape_latest = 1\nlandscape_loop = \nlandscape_map_anchor = \n"
-    "landscape_widen_video = \nlandscape_nav_anchor = \n"
+    "landscape_widen_video = \nlandscape_nav_anchor = \n\n"
 )
 
 
@@ -44,7 +44,7 @@ class TestTheSharedStateFile:
     def test_what_the_browser_left_in_the_file_is_dropped_and_the_rest_loads(
             self, tmp_path: Path, left_by_the_browser):
         state_file = tmp_path / SHARED_STATE_FILENAME
-        state_file.write_text(f"[state]\n{left_by_the_browser}\nvolume = 40\n", encoding="utf-8")
+        state_file.write_text(f"[state]\n{left_by_the_browser}\nvolume = 40\n\n", encoding="utf-8")
 
         migrate_shared_state(state_file)
 

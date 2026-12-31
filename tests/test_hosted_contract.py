@@ -9,6 +9,7 @@ import pytest
 from shared_ui.message_shape import answering_what_he_said
 
 from fun_time.hosted_contract import (
+    ACTIONS_HEARD_AS_FILE,
     CONTRACT_FILE,
     HostedVocabulary,
     WhenSaid,
@@ -237,6 +238,12 @@ def test_the_action_names_a_session_was_told_are_read_back_from_its_state_folder
 
 
 def test_a_state_folder_no_session_has_told_of_action_names_names_none(tmp_path):
+    assert published_actions_heard_as(tmp_path) == {}
+
+
+def test_a_list_of_action_names_that_is_no_list_of_names_names_none(tmp_path):
+    (tmp_path / ACTIONS_HEARD_AS_FILE).write_text("null", encoding="utf-8")
+
     assert published_actions_heard_as(tmp_path) == {}
 
 

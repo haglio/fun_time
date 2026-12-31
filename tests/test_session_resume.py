@@ -69,7 +69,7 @@ class TestResumeSharedState:
     def test_an_app_saved_before_it_kept_its_funestras_settings_takes_their_last_reports(
             self, tmp_path: Path):
         state_file = tmp_path / "shared_bridge_state.ini"
-        state_file.write_text("[state]\nvolume = 40\n", encoding="utf-8")
+        state_file.write_text("[state]\nvolume = 40\n\n", encoding="utf-8")
 
         state = resume_shared_state(state_file, last_reported=FunestraReports(
             main=MainFunestraStatus(speed=1.5, read_at=1_700_000_000.0)))
@@ -79,7 +79,7 @@ class TestResumeSharedState:
     def test_an_app_saved_before_it_kept_the_mic_takes_the_flag_it_left_and_spends_it(
             self, tmp_path: Path):
         state_file = tmp_path / "shared_bridge_state.ini"
-        state_file.write_text("[state]\nvolume = 40\n", encoding="utf-8")
+        state_file.write_text("[state]\nvolume = 40\n\n", encoding="utf-8")
         (tmp_path / "mic_off.flag").write_text("1", encoding="utf-8")
 
         state = resume_shared_state(state_file)

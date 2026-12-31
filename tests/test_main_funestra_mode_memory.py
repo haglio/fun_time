@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from main_funestra.mode_memory import ModeMemory, RememberedMode
+from tests.crash_damage import Damage, every_damage
 
 INSIDE = RememberedMode(compilation="Vol6", video="C:/v/clip.mp4")
 
@@ -113,6 +114,15 @@ class TestWhenTheFileCannotBeRead:
         monkeypatch.setattr(Path, "read_text", refuse)
 
         assert ModeMemory(path).read() == RememberedMode()
+
+    @every_damage
+    def test_a_file_a_crash_damaged_never_stops_the_main_funestra_opening(
+            self, tmp_path, damage: Damage):
+        path = tmp_path / "main_player_mode.txt"
+        ModeMemory(path).write(INSIDE)
+        path.write_bytes(damage(path.read_bytes()))
+
+        assert ModeMemory(path).read().family == ""
 
 
 def test_a_remembered_column_loop_comes_back_with_its_full_video(tmp_path):

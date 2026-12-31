@@ -43,7 +43,7 @@ class ModeMemory:
             return {}
         try:
             text = self._path.read_text(encoding="utf-8")
-        except OSError:
+        except (OSError, ValueError):
             return {}
         return dict(
             line.split("=", 1) for line in text.splitlines() if "=" in line
