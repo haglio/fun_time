@@ -67,6 +67,10 @@ _.up_next
 _.keeps  # funestra's FlickFlip asks GalleryFlips whether it keeps a flick's flip
 _.is_flipped  # funestra's FlickFlip asks GalleryFlips whether a flick it keeps is flipped
 _.full_video_of  # main_funestra's clip jumps step from a cut to the full video the gallery links it to
+# funestra's Funestra asks these of fun_time_vr.surfaces.LatestFrame, its UsersFrames.
+_.get_ready
+_.has_ready
+fills_height
 
 # --- Read from outside vulture's scan ---
 settle  # MainListBuilds; test_vr_control_parity drains a dispatch before reading it
