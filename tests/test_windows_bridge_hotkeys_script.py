@@ -86,11 +86,15 @@ class TestTheSessionEndsButTheScriptStays:
 
         assert "EndingPhase" in guard
 
-    def test_ending_the_session_starts_watching_for_nothing_left_to_serve(self):
-        assert "SetTimer(WatchEnding" in function_source("EndTheSession")
+    def test_the_script_watches_for_fun_time_being_gone_from_the_moment_it_starts(self):
+        text = script_text()
+        setup = text[text.index("; --- Setup ---"):text.index('Log("Hotkey script started")')]
+
+        assert "SetTimer(ExitOnceFunTimeIsGone, " in setup
+        assert text.count("SetTimer(ExitOnceFunTimeIsGone") == 1
 
     def test_the_watch_waits_out_both_the_session_and_its_crossing(self):
-        body = function_source("WatchEnding")
+        body = function_source("ExitOnceFunTimeIsGone")
         before_exiting = body[:body.index("ExitApp")]
 
         assert "OrchestratorGone()" in before_exiting

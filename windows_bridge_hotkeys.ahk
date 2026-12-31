@@ -90,6 +90,7 @@ if (AhkBell) {
     SetTimer(ProcessAhkCommand, 50)
 }
 SetTimer(WatchStartup, 150)
+SetTimer(ExitOnceFunTimeIsGone, 500)
 
 ; Liveness beacon: a periodic line proving the hotkey script's message pump is
 ; still running. If it stops (then resumes after a gap), AHK froze — e.g. the
@@ -295,14 +296,12 @@ EndTheSession() {
     EndingPhase := true
     StartupSuspended := false
     ApplyHolds()
-    SetTimer(WatchEnding, 500)
 }
 
-; Over the closing screen its orchestrator is still running, and over a crossing
-; the transition screen's file is kept fresh; with neither, nothing is left to hear Esc for.
-WatchEnding() {
+; Over a crossing no orchestrator runs, but the transition screen's file is kept fresh.
+ExitOnceFunTimeIsGone() {
     if (OrchestratorGone() && !CrossingUnderWay()) {
-        Log("Nothing left to end or cross into; exiting")
+        Log("Fun Time is gone and nothing is crossing; exiting")
         ExitApp()
     }
 }

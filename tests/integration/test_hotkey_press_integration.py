@@ -17,6 +17,7 @@ from fun_time.config import load_config
 from fun_time.satellite_control import read_satellite_status
 from fun_time.voice_commands import CommandLine, parse_command_line
 from tests.ahk_script import THE_RESIDENT_ENTRYPOINT_NO_TEST_CAN_IMPORT, hotkeys_in_order
+from tests.child_reports import an_interpreter_asleep
 
 from .integration_support import ended_within, seen_within, the_machines_config_path
 from .lone_satellite import a_lone_satellite, library_videos_of
@@ -27,6 +28,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 WM_HOTKEY = 0x0312
+SCRIPT_UP = "Hotkey script started"
 SESSION_UP = "Session up; startup hold released"
 
 _user32 = load_dll("user32", use_last_error=True)
@@ -56,7 +58,8 @@ def _the_scripts_window(pid: int) -> int | None:
 
 
 class _TheHotkeyScript:
-    def __init__(self, tmp_path: Path, *, portrait_commands: Path | None = None) -> None:
+    def __init__(self, tmp_path: Path, *, portrait_commands: Path | None = None,
+                 orchestrator_pid: int | None = None, session_up: bool = True) -> None:
         state = tmp_path / "state"
         state.mkdir()
         self.commands = tmp_path / "dashboard_cmd.txt"
@@ -69,16 +72,20 @@ class _TheHotkeyScript:
             f"[runtime]\nwindows_bridge_log_file={self.log}\n\n"
             f"[portrait]\ncmd_file={self.portrait_commands}\n", encoding="utf-8")
         pids = tmp_path / "pids.txt"
-        pids.write_text("", encoding="utf-8")
+        if session_up:
+            pids.write_text("", encoding="utf-8")
         ahk_exe = str(load_config(the_machines_config_path()).paths.ahk_exe)
         self.process = subprocess.Popen(
             [ahk_exe, "/ErrorStdOut", str(THE_RESIDENT_ENTRYPOINT_NO_TEST_CAN_IMPORT),
-             str(manifest), str(pids), str(os.getpid())])
+             str(manifest), str(pids), str(orchestrator_pid or os.getpid())])
         self.window: int | None = None
 
+    def wait_until_logged(self, line: str) -> None:
+        assert seen_within(lambda: self.log.exists() and line in self.log.read_text(
+            encoding="utf-8", errors="replace"), seconds=30), f"the hotkey script never logged {line!r}"
+
     def wait_until_live(self) -> None:
-        assert seen_within(lambda: self.log.exists() and SESSION_UP in self.log.read_text(
-            encoding="utf-8", errors="replace"), seconds=30), "the hotkey script never went live"
+        self.wait_until_logged(SESSION_UP)
         self.window = seen_within(lambda: _the_scripts_window(self.process.pid), seconds=10)
         assert self.window, "the hotkey script's window never appeared"
 
@@ -103,6 +110,8 @@ class _TheHotkeyScript:
             mailbox.write(action + "\n")
 
     def close(self) -> None:
+        if self.process.poll() is not None:
+            return
         self.tell("exit")
         if not ended_within(self.process, 10):
             self.process.kill()
@@ -115,6 +124,27 @@ def hotkey_script(tmp_path):
     try:
         script.wait_until_live()
         yield script
+    finally:
+        script.close()
+
+
+@pytest.fixture
+def orchestrator():
+    with an_interpreter_asleep() as process:
+        yield process
+
+
+@pytest.mark.parametrize(("session_up", "reached"), [(False, SCRIPT_UP), (True, SESSION_UP)],
+                         ids=["while starting", "once open"])
+def test_the_keys_are_let_go_when_fun_time_dies(tmp_path, orchestrator, session_up, reached):
+    script = _TheHotkeyScript(tmp_path, orchestrator_pid=orchestrator.pid, session_up=session_up)
+    try:
+        script.wait_until_logged(reached)
+        assert script.process.poll() is None
+
+        orchestrator.kill()
+
+        assert ended_within(script.process, 10), "the hotkey script kept its keys after Fun Time died"
     finally:
         script.close()
 
