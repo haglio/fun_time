@@ -124,6 +124,11 @@ def test_fun_time_favorites_toggle_flow(shared_integration_session: FunTimeInteg
     shared_integration_session.wait_for_new_log("Favorites off: main")
 
 
+def _wait_for_kinos_video_to_be(held: bool, session: FunTimeIntegrationSession) -> None:
+    session.wait_until(lambda: session.read_main_funestra_status().paused == held,
+                       description=f"Kino's video to be {'held' if held else 'playing'}")
+
+
 def test_fun_time_genau_toggle_flow(shared_integration_session: FunTimeIntegrationSession):
     s = shared_integration_session
     s.write_dashboard_command("genau_activate")
@@ -133,18 +138,12 @@ def test_fun_time_genau_toggle_flow(shared_integration_session: FunTimeIntegrati
         lambda: s.config.genau.paused_file.read_text(encoding="utf-8") == "0",
         description="Genau paused file to flip off (active)",
     )
-    s.wait_until(
-        lambda: s.config.main_funestra.paused_file.read_text(encoding="utf-8") == "1",
-        description="the Main Funestra paused file to flip on (inactive)",
-    )
+    _wait_for_kinos_video_to_be(held=True, session=s)
 
     s.write_dashboard_command("main_kino_activate")
     s.wait_for_new_log("Switched to kino mode")
 
-    s.wait_until(
-        lambda: s.config.main_funestra.paused_file.read_text(encoding="utf-8") == "0",
-        description="the Main Funestra paused file to flip back off (active)",
-    )
+    _wait_for_kinos_video_to_be(held=False, session=s)
     assert s.config.genau.paused_file.read_text(encoding="utf-8") == "0"
 
 
@@ -255,14 +254,11 @@ def test_fun_time_mode_switch_keeps_the_one_main_funestra_window_up_and_topmost(
     )
     assert find_window_by_title("Genau") == 0, "Genau opened a window of its own"
 
-    for command, mode, held in (("genau_activate", "genau", "1"),
-                                ("main_kino_activate", "kino", "0")):
+    for command, mode, held in (("genau_activate", "genau", True),
+                                ("main_kino_activate", "kino", False)):
         s.write_dashboard_command(command)
         s.wait_for_new_log(f"Switched to {mode} mode")
-        s.wait_until(
-            lambda held=held: s.config.main_funestra.paused_file.read_text(encoding="utf-8") == held,
-            description=f"Kino's video to be {'held' if held == '1' else 'playing'} in {mode} mode",
-        )
+        _wait_for_kinos_video_to_be(held, s)
         assert _stays_up_and_topmost(main_funestra_hwnd, seconds=1.0), (
             f"the Main Funestra window left the screen switching to {mode} mode")
         assert find_window_by_title("Genau") == 0, "a second window took the main slot"
