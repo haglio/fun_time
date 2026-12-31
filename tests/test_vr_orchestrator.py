@@ -365,8 +365,11 @@ class TestWaitForSessionEnd:
         return wait_for_the_session_to_end(
             hotkeys, tmp_path, parts=parts or {}, ending_it={"funestras": funestra}, poll_s=0.0).by
 
-    def test_ahk_exit_ends_the_session(self, tmp_path):
-        assert self._ended_by(_FakeProc(exits_after_polls=2), _FakeProc(), tmp_path) == "ahk"
+    def test_the_hotkey_script_leaving_once_asked_ends_the_session(self, tmp_path):
+        leaving = _FakeProc(exits_after_polls=0)
+        mark_session_end(tmp_path, "the quit chord")
+
+        assert self._ended_by(leaving, _FakeProc(), tmp_path) == "ahk"
 
     def test_the_headset_is_one_of_what_ends_the_session(self):
         (wait,) = TestTheModeASessionComesBackIn._calls("run_vr_bridge", "wait_for_the_session_to_end")
