@@ -41,6 +41,7 @@ Sub Report()
 End Sub
 
 Sub Launch()
+  If SafetyModeIsOn() Then Exit Sub
   If Not fso.FileExists(interpreter) Then
     Refuse app & "'s virtual environment is missing:" & vbCrLf & interpreter
   End If
@@ -57,6 +58,10 @@ End Sub
 
 Function Command()
   Command = Quote(interpreter) & " " & arguments
+End Function
+
+Function SafetyModeIsOn()
+  SafetyModeIsOn = fso.FileExists(shell.Environment("Process").Item("USERPROFILE") & "\.haglio\safety_mode.json")
 End Function
 
 Function Quote(text)

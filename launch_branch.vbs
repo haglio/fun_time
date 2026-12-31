@@ -85,6 +85,7 @@ Sub Report()
 End Sub
 
 Sub Launch()
+  If SafetyModeIsOn() Then Exit Sub
   If Not fso.FileExists(interpreter) Then
     Refuse app & "'s virtual environment is missing:" & vbCrLf & interpreter
   End If
@@ -114,6 +115,10 @@ End Sub
 
 Function Command()
   Command = "cmd /c cd /d " & Quote(directory) & " && " & Quote(interpreter) & " " & arguments & " >> " & Quote(logPath) & " 2>&1 & type nul > " & Quote(exitedFlag) & " & type nul > " & Quote(fso.BuildPath(screenFolder, "ended"))
+End Function
+
+Function SafetyModeIsOn()
+  SafetyModeIsOn = fso.FileExists(shell.Environment("Process").Item("USERPROFILE") & "\.haglio\safety_mode.json")
 End Function
 
 Function Quote(text)
