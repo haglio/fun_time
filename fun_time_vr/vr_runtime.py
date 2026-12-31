@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 SOUND_DEVICES_BEFORE_NAME = "vr_sound_devices_before.json"
 
+SAID_WHY_ITSELF = 3
 APP_NAME = "Fun Time VR"
 
 STARTUP_TIMEOUT_S = 45.0
@@ -261,6 +262,14 @@ def ensure_ready(*, timeout_s: float = STARTUP_TIMEOUT_S, poll_s: float = POLL_S
 
 def only_the_user_can_bring_it_up(result: Probe) -> bool:
     return result.readiness in _EXPLANATIONS
+
+
+THE_HEADSETS_PART = "the headset's part of Fun Time"
+
+
+def headset_never_came_up_message(log_file: Path) -> str:
+    return (f"Fun Time stopped starting up: {THE_HEADSETS_PART} never came up.\n\n"
+            f"Its log says what happened:\n{log_file}")
 
 
 def explain(result: Probe) -> str:

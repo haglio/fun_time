@@ -122,6 +122,7 @@ from fun_time_vr.orchestrator import (
     resume_genau_shapes,
     validate_vr_config,
 )
+from fun_time_vr.vr_runtime import SAID_WHY_ITSELF
 from tests.hosted_shows import an_app_that_opens_each_slideshow_asked_of_it
 from tests.loading_screen_beats import heard_from_again_once_stale
 from tests.made_up_library import a_made_up_library_in_the_settings
@@ -1131,8 +1132,17 @@ class TestTheAudioCompanionInVr:
 
         assert calls["launch_audio_companion"] < calls["launch_vr_funestras"]
 
-    def test_it_is_killed_with_the_funestra(self):
-        assert "for child in launched.children.values():" in _the_session_as_one_source()
+    def test_it_is_killed_with_a_funestra_that_never_came_up(self, config):
+        config.paths.state_dir.mkdir(parents=True, exist_ok=True)
+        torn_down: list = []
+
+        with _launch_stand_ins(
+            orchestrator, torn_down, _wait_for_funestra=MagicMock(return_value=False),
+        ), patch.object(orchestrator.vr_runtime, "runtime_was_running", return_value=True), \
+             patch("fun_time_vr.orchestrator.subprocess.Popen"):
+            orchestrator.run_vr_bridge(config, SessionEnvironment())
+
+        assert torn_down == ["hotkeys", A_LAUNCHED_APP.pid, 101, 202, "runtime"]
 
 
 def _every_done_said(monkeypatch) -> list[str]:
@@ -1632,6 +1642,7 @@ def _launch_stand_ins(orchestrator, torn_down: list, *, startup=None, **override
         "_wait_for_funestra": MagicMock(return_value=True),
         "_wait_for_the_room": MagicMock(),
         "hud_publisher_for": MagicMock(return_value=None),
+        "show_fun_time_error": MagicMock(),
         "stop_hotkey_script": MagicMock(side_effect=lambda _proc, _file: torn_down.append("hotkeys")),
         "kill_recorded_child": MagicMock(side_effect=lambda child: torn_down.append(child.pid)),
         "_release_vr_runtime": MagicMock(side_effect=lambda *_a, **_k: torn_down.append("runtime")),
@@ -1808,6 +1819,42 @@ class TestOpeningAVrSession:
             orchestrator.run_vr_bridge(config, SessionEnvironment())
 
         assert heard == [True]
+
+    @staticmethod
+    def _said_when_the_headset_never_comes_up(config, *, returncode: int | None) -> list[str]:
+        config.paths.state_dir.mkdir(parents=True, exist_ok=True)
+        said: list[str] = []
+        with _launch_stand_ins(
+            orchestrator, [], _wait_for_funestra=MagicMock(return_value=False),
+            launch_vr_funestras=MagicMock(return_value=MagicMock(pid=202, returncode=returncode)),
+            show_fun_time_error=said.append,
+        ), patch.object(orchestrator.vr_runtime, "runtime_was_running", return_value=True), \
+             patch("fun_time_vr.orchestrator.subprocess.Popen"):
+            assert orchestrator.run_vr_bridge(config, SessionEnvironment()) == 1
+        return said
+
+    @pytest.mark.parametrize("returncode", [1, 3221225477, None])
+    def test_a_headset_program_that_crashes_or_hangs_at_the_start_is_said_with_its_log(
+            self, config, returncode):
+        [said] = self._said_when_the_headset_never_comes_up(config, returncode=returncode)
+
+        assert str(config.paths.state_dir / "vr_funestras.log") in said
+
+    def test_a_headset_program_that_said_why_itself_gets_no_second_window(self, config):
+        assert self._said_when_the_headset_never_comes_up(config, returncode=SAID_WHY_ITSELF) == []
+
+    @pytest.mark.parametrize(("returncode", "windows"), [(0, 0), (1, 1), (3221225477, 1)])
+    def test_a_headset_program_that_crashes_mid_session_is_said_and_one_closed_is_not(
+            self, config, returncode, windows):
+        said: list[str] = []
+        ended = MagicMock(pid=202, returncode=returncode)
+        ended.poll.return_value = None
+
+        _end_a_vr_session(orchestrator, config, ended_by=lambda *_a, **_k: "funestras",
+                          launch_vr_funestras=MagicMock(return_value=ended),
+                          show_fun_time_error=said.append)
+
+        assert len(said) == windows
 
     def test_the_waits_for_the_headset_and_its_room_keep_the_loading_screen_up(self, config):
         heard: list[bool] = []

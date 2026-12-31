@@ -381,6 +381,10 @@ class _Launch:
     def room_ready_file(self) -> Path:
         return scene_ready_file(self.state_dir)
 
+    @property
+    def headset_log(self) -> Path:
+        return self.state_dir / "vr_funestras.log"
+
 
 def _prepare_the_launch(config, env: SessionEnvironment, *, cancelable: bool,
                         open_origenerator: OffTheScreen) -> _Launch:
@@ -451,7 +455,9 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True,
             if joined:
                 _wait_for_the_room(launch.room_ready_file, launched.funestra, progress)
         if not joined:
-            return _end_a_launch_the_headset_never_joined(launch, launched, ahk_proc)
+            return _end_a_failed_launch(
+                launch, launched, ahk_proc, why=vr_runtime.headset_never_came_up_message(launch.headset_log),
+                already_said=launched.funestra.returncode == vr_runtime.SAID_WHY_ITSELF)
         hud_publisher = hud_publisher_for(launch.manifest, dashboard_enabled=True)
         if progress.cancelled:
             raise StartupCancelled()
@@ -478,11 +484,13 @@ def run_vr_bridge(config, env: SessionEnvironment, *, cancelable: bool = True,
 
 def _end_a_failed_launch(
     launch: _Launch, launched: _Launched, ahk_proc: subprocess.Popen, *, why: str,
+    already_said: bool = False,
 ) -> int:
     logger.error("%s Tearing down %d launched child(ren)", why, len(launched.children))
     _take_down_the_launch(launch, launched, ahk_proc)
     drop_transition_screen(launch.state_dir)
-    show_fun_time_error(why)
+    if not already_said:
+        show_fun_time_error(why)
     return 1
 
 
@@ -531,23 +539,11 @@ def _launch_the_children(launch: _Launch, config, launched: _Launched) -> None:
     launched.funestra = launch_vr_funestras(
         python_exe=manifest.executables.python_exe,
         manifest_path=launch.manifest_path,
-        log_file=state_dir / "vr_funestras.log",
+        log_file=launch.headset_log,
         sibling_checkouts=manifest.runtime.sibling_checkouts,
     )
     logger.info("headset launched (pid=%d)", launched.funestra.pid)
     launched.record("vr_funestras_pid", launched.funestra.pid)
-
-
-def _end_a_launch_the_headset_never_joined(
-    launch: _Launch, launched: _Launched, ahk_proc: subprocess.Popen,
-) -> int:
-    stop_hotkey_script(ahk_proc, launch.ahk_cmd_file)
-    with launch.progress.loading_screen_kept_up():
-        for child in launched.children.values():
-            kill_recorded_child(child)
-    _release_vr_runtime(launched.runtime_was_up, launch.state_dir)
-    launch.loading_screen.clear()
-    return 1
 
 
 def _no_windows_on_the_desktop() -> FunTimeWindows:
@@ -617,7 +613,7 @@ def _the_sessions_end(
         logger.info("headset exited with code %s -- ending the session", funestra.returncode)
         ahk_proc.terminate()
         ahk_proc.wait()
-        return 0, None
+        return (1, vr_runtime.THE_HEADSETS_PART) if funestra.returncode else (0, None)
     if ended.by == A_PART:
         logger.error("The session ended because %s closed itself", ended.closed)
         return 1, ended.closed
