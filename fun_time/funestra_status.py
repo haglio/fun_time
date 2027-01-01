@@ -9,7 +9,7 @@ from funestra import genau_status
 from funestra.genau_status import GenauStatus, genau_status_from
 from funestra.modes import read_mode
 from funestra.osr2_turns import ScriptedStatus, scripted_fields
-from funestra.status import ON_SCREEN, SHOWN_BY, FunestraStatus, parse_status
+from funestra.status import FunestraStatus, parse_status
 
 from main_funestra.nav_map import KinoNavMap
 from main_funestra.snippet_controller import SnippetState
@@ -31,8 +31,6 @@ class MainFunestraStatus(ScriptedStatus):
     nav_map: KinoNavMap = field(default_factory=KinoNavMap)
     loop: str = ""
     coming: str = ""
-    shown_by: str = ""
-    on_screen: str = ""
 
     @property
     def snippet_bounds(self) -> tuple[int, int] | None:
@@ -70,8 +68,6 @@ def _main_funestra_status_from(values: dict) -> MainFunestraStatus:
         nav_map=kinos_nav_map_from(values.get("nav_map", "")),
         loop=values.get("loop", "").strip(),
         coming=values.get("coming", "").strip(),
-        shown_by=values.get(SHOWN_BY, "").strip(),
-        on_screen=values.get(ON_SCREEN, "").strip(),
     )
 
 

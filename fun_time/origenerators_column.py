@@ -8,7 +8,7 @@ from funestra.his_command import tell_a_funestra
 from funestra.modes import MainMode
 from funestra.playlist import PlaylistItem, read_playlist
 
-from main_funestra.controls import ORIGENERATORS_COLUMN
+from main_funestra.controls import END_THE_LOOP, ORIGENERATORS_COLUMN
 
 from .bridge_records import BridgeConfig, Op, Result, Route, WindowOp
 from .command_value import Command
@@ -19,8 +19,6 @@ from .shared_state import BridgeState
 MAIN_NAV_MAP = "main_nav_map"
 MAIN_NAV_PLAY = "MAIN_NAV_PLAY"
 MAIN_NAV_HOLD = "MAIN_NAV_HOLD"
-
-END_THE_LOOP = "END_COMPILATION"
 
 
 def _take_the_map(command: Command, state: BridgeState, config: BridgeConfig,
@@ -57,7 +55,7 @@ def column_on_screen(state: BridgeState, config: BridgeConfig) -> ColumnOnScreen
     on_screen = _item_in(items, main.on_screen)
     if on_screen is None:
         return None
-    return ColumnOnScreen(on_screen, items, same_file_to_windows(main.video, main.on_screen))
+    return ColumnOnScreen(on_screen, items, main.shows_its_lists_item)
 
 
 def leave_kino_a_list_with_something_to_show(state: BridgeState, config: BridgeConfig) -> None:
@@ -67,9 +65,14 @@ def leave_kino_a_list_with_something_to_show(state: BridgeState, config: BridgeC
 
 
 def play_and_hold(item: PlaylistItem, config: BridgeConfig) -> list[WindowOp]:
-    for verb in (play_file(item), END_THE_LOOP, LOCK_ON):
+    tell_a_funestra(config.main_funestra.cmd_file, play_file(item))
+    return hold_what_the_list_plays(MainMode.GENAU if item.in_genau else MainMode.KINO, config)
+
+
+def hold_what_the_list_plays(mode: MainMode, config: BridgeConfig) -> list[WindowOp]:
+    for verb in (END_THE_LOOP, LOCK_ON):
         tell_a_funestra(config.main_funestra.cmd_file, verb)
-    return [WindowOp(op=Op.FOLLOW_THE_LOCK, key=MainMode.GENAU if item.in_genau else MainMode.KINO)]
+    return [WindowOp(op=Op.FOLLOW_THE_LOCK, key=mode)]
 
 
 def ask_origenerator_to(verb: str, path: str, config: BridgeConfig) -> None:

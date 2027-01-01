@@ -9,7 +9,6 @@ from fun_time.mode_plan import (
     MAIN_MODES,
     STARTUP_MAIN_MODE,
     build_mode_switch_plan,
-    show_verb,
 )
 
 
@@ -20,10 +19,6 @@ def test_a_session_is_built_in_kino_mode():
 def test_main_funestra_displays_in_kino_mode_alone():
     assert kino_shows("kino") is True
     assert kino_shows("genau") is False
-
-
-def test_the_verb_each_mode_says_to_the_main_funestra():
-    assert (show_verb("kino"), show_verb("genau")) == ("SHOW kino", "SHOW genau")
 
 
 def test_kino_to_genau_gives_genau_the_window():

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from funestra.funestra_verbs import SHOW
+from funestra.funestra_verbs import show
 from funestra.modes import MainMode
 
 MAIN_KINO_MODE = MainMode.KINO
@@ -18,10 +18,6 @@ class ModeSwitchPlan:
     is_transition: bool
     show_cmd: str | None
     log_message: str
-
-
-def show_verb(mode: MainMode) -> str:
-    return f"{SHOW} {mode}"
 
 
 def build_mode_switch_plan(
@@ -43,7 +39,7 @@ def build_mode_switch_plan(
     return ModeSwitchPlan(
         target_mode=target_mode,
         is_transition=True,
-        show_cmd=show_verb(target_mode),
+        show_cmd=show(target_mode),
         log_message=f"Switched to {target_mode} mode",
     )
 

@@ -119,6 +119,7 @@ def _play_clip_jump(controls: KinoControls, _value: str) -> bool:
 
 
 ORIGENERATORS_COLUMN = "ORIGENERATORS_COLUMN"
+END_THE_LOOP = "END_COMPILATION"
 
 
 def _take_origenerators_column(controls: KinoControls, column: str) -> bool:
@@ -151,7 +152,7 @@ CONTROLS: tuple[Control, ...] = (
         name="compilation",
         verbs=(
             Verb("PLAY_COMPILATION", _play_compilation),
-            Verb("END_COMPILATION", _end_compilation),
+            Verb(END_THE_LOOP, _end_compilation),
             Verb("PLAY_FAMILY", _play_family),
             Verb(ORIGENERATORS_COLUMN, _take_origenerators_column, takes_a_value=True),
             Verb("PLAY_FULL_VID", _play_full_vid),

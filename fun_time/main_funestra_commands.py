@@ -21,6 +21,7 @@ from funestra.hud_controls import why_it_cannot_step
 from funestra.hud_kinds import VIDEO
 from funestra.main_hud import kino_shows
 
+from main_funestra.controls import END_THE_LOOP
 from main_funestra.snippet_verbs import RECORD_DOWN, RECORD_TAP, RECORD_UP
 
 from .bridge_records import (
@@ -44,12 +45,12 @@ from .mode_plan import MAIN_GENAU_MODE
 from .modes import same_file_to_windows, scripted_item
 from .origenerator_trash import trash_file_line
 from .origenerators_column import (
-    END_THE_LOOP,
     MAIN_NAV_HOLD,
     MAIN_NAV_PLAY,
     ColumnOnScreen,
     ask_origenerator_to,
     column_on_screen,
+    hold_what_the_list_plays,
     play_and_hold,
 )
 from .osr2_commands import FUNSCRIPT_MOVES, skip_ahead_refused
@@ -73,7 +74,7 @@ MAIN_FUNESTRA_CMD_MAP = {
     "main_funestra_cycle_version": "CYCLE_VERSION",
     "main_funestra_cycle_version_back": "CYCLE_VERSION_BACK",
     "main_funestra_compilation": "PLAY_COMPILATION",
-    "main_funestra_end_compilation": "END_COMPILATION",
+    "main_funestra_end_compilation": END_THE_LOOP,
     "main_funestra_full_vid": "PLAY_FULL_VID",
     "main_funestra_clip_jump": "PLAY_CLIP_JUMP",
     **{f"main_funestra_{act}": verb for act, verb in FUNSCRIPT_MOVES.items()},
@@ -198,7 +199,7 @@ def _main_lock(verb: str, state: BridgeState, config: BridgeConfig,
         verb == TOGGLE_LOCK and not _locked_as_whatever_is_on_the_main_screen_reports(state, config))
     column = column_on_screen(state, config)
     if holds and column is not None and column.kinos_list_is_on_it:
-        tell_a_funestra(config.main_funestra.cmd_file, END_THE_LOOP)
+        return state, hold_what_the_list_plays(state.main_mode, config)
     tell_a_funestra(_cmd_file_of_whatever_is_on_the_main_screen(state, config), verb)
     if holds:
         return state, [WindowOp(op=Op.FOLLOW_THE_LOCK, key=state.main_mode)]
