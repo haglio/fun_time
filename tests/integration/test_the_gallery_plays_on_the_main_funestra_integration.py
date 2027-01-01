@@ -39,6 +39,10 @@ def _same_file(shown: str, video: Path) -> bool:
     return bool(shown) and Path(shown) == video
 
 
+def _shows(session: FunTimeIntegrationSession, mode: str) -> bool:
+    return session.read_main_funestra_status().shown_by == mode
+
+
 def test_a_video_the_gallery_hands_over_plays_on_the_main_funestra(
         session_with_videos_the_gallery_holds):
     session, handed_over = session_with_videos_the_gallery_holds
@@ -48,8 +52,8 @@ def test_a_video_the_gallery_hands_over_plays_on_the_main_funestra(
 
     session.write_dashboard_command(f"{PLAY_IN_KINO}|{video}")
 
-    session.wait_for_new_log("Switched to kino mode")
-    session.wait_until(lambda: _same_file(session.read_main_funestra_status().video, video),
+    session.wait_until(lambda: _shows(session, "kino")
+                       and _same_file(session.read_main_funestra_status().video, video),
                        description="the Main Funestra to play the video the gallery handed over")
 
 
@@ -60,7 +64,7 @@ def test_a_flick_the_gallery_hands_over_plays_in_genau(session_with_videos_the_g
 
     session.write_dashboard_command(f"{PLAY_IN_GENAU}|{flick}")
 
-    session.wait_for_new_log("Switched to genau mode")
     session.wait_until(
-        lambda: _same_file(published_status(read_genau_status, genau_status).flick, flick),
+        lambda: _shows(session, "genau")
+        and _same_file(published_status(read_genau_status, genau_status).flick, flick),
         description="Genau to play the flick the gallery handed over")
