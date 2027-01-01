@@ -328,8 +328,8 @@ def test_a_pause_during_the_flick_holds_it_and_the_loop_goes_on_after(main):
 
 def test_an_image_opened_from_the_gallery_while_genau_plays_its_own_flicks_plays(main):
     main.say("genau_activate")
-    assert main.up[0] == MainMode.GENAU
+    assert (main.up[0], main.state.main_mode) == (MainMode.GENAU, MainMode.GENAU)
 
     _the_image_opened_from_the_gallery(main)
 
-    assert not main.engine.paused
+    assert (main.engine.paused, main.state.main_mode) == (False, MainMode.KINO)
