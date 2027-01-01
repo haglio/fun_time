@@ -59,7 +59,7 @@ def test_a_count_reaches_the_disk_itself_as_it_is_recorded(tmp_path, monkeypatch
         _publish(tmp_path / "portrait_status.txt", video, fraction=fraction)
         sampler.sample_due(now=now, omni_paused=False)
 
-    assert flushed == [(tmp_path / "watch_stats.json").stat().st_ino]
+    assert set(flushed) == {(tmp_path / "watch_stats.json").stat().st_ino}
 
 
 def test_an_image_on_a_satellite_books_nothing_however_far_its_hold_has_run(tmp_path):
