@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
+from dataclasses import replace
 from itertools import groupby
 from pathlib import Path
 
@@ -48,11 +49,15 @@ class _SaysNothing:
 
 
 class SessionsMainFunestra:
-    def __init__(self, tmp_path: Path, *, main_list: list[Path], osr2_control: str = OSR2_DRIVING) -> None:
+    def __init__(self, tmp_path: Path, *, main_list: list[Path], osr2_control: str = OSR2_DRIVING,
+                 cannot_decode: Collection[Path] = ()) -> None:
         self.now = 100.0
+        self._cannot_decode = cannot_decode
         state_dir = tmp_path / "state"
         state_dir.mkdir()
-        self.config = made_up_bridge_config(state_dir)
+        made_up = made_up_bridge_config(state_dir)
+        self.config = replace(made_up, main_funestra=replace(
+            made_up.main_funestra, notice_file=state_dir / "main_player_notice.txt"))
         self.state = BridgeState(osr2_control=osr2_control)
         self._osr2 = arbiter_for(self.config, device_on=lambda: True)
         self.engine = FakeEngine(duration_ms=60_000.0)
@@ -92,9 +97,14 @@ class SessionsMainFunestra:
             outputs=GenauOutputs(notifier=FakeNotifier(), tcode_sink=FakeSink(),
                                  messages=_SaysNothing()),
             seams=EngineSeams(
-                decode=lambda _path, _shown_part=None: [np.zeros((8, 16, 3), dtype=np.uint8)] * 4,
+                decode=self._decode,
                 frame_rate=lambda _flick: 30.0, clock=self._clock,
                 start_thread=every_thread_now_but_the_ones_that_run_for_good, off_the_loop=AtOnce))
+
+    def _decode(self, flick: Path, _shown_part=None) -> list[np.ndarray]:
+        if flick in self._cannot_decode:
+            raise RuntimeError(f"made up: {flick.name} cannot be decoded")
+        return [np.zeros((8, 16, 3), dtype=np.uint8)] * 4
 
     @property
     def up(self) -> tuple[MainMode, Path]:

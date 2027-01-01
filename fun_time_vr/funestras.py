@@ -65,6 +65,7 @@ from main_funestra.contract import MainChannels
 from main_funestra.gallery_names import GalleryNames
 from main_funestra.kino import Kino
 from main_funestra.library_flicks import LibraryFlicks
+from main_funestra.whose_turn_warnings import say_whose_turn_warnings_on_the_dashboard
 from satellite.contract import SatelliteChannels
 
 from . import room
@@ -617,6 +618,7 @@ def _users(manifest: LaunchManifest, vr: VrSettings, stop: threading.Event, *, k
     if not vr.plays_genau:
         return users
     commands = manifest.commands
+    say_whose_turn_warnings_on_the_dashboard(Path(commands.main_funestra_notice_file))
     resumed = read_shared_state(shared_state_path(Path(commands.state_dir))) or BridgeState()
     users[MainMode.GENAU] = lambda _playback: Genau(
         LibraryFlicks(

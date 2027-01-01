@@ -112,6 +112,7 @@ class TestGenauRunsOnItToo:
             genau_paused_file=Path("C:/example/state/genau_paused.txt"),
             genau_status_file=Path("C:/example/state/genau_status.txt"),
             drive=Path("C:/example/state/genau_drive.txt"),
+            notice=None,
         )
 
         users = app._users(args, kino="kino", zoom=ZOOMS_NOTHING)
