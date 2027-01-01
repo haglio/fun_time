@@ -44,6 +44,7 @@ from .gallery_names import GalleryNames
 from .genau_verbs import geometries_from, shapes_from
 from .library_flicks import LibraryFlicks
 from .loading import LoadingCanceled, LoadingScreen
+from .whose_turn_warnings import say_whose_turn_warnings_on_the_dashboard
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +98,7 @@ def _users(args, *, kino, zoom: ZoomToFit | ZoomsNothing):
     genau = _genau(args, zoom)
     if genau is not None:
         users[MainMode.GENAU] = genau
+        say_whose_turn_warnings_on_the_dashboard(args.notice)
     return users
 
 
