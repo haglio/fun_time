@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+from funestra.modes import MainMode
 from funestra.osr2_visualizer import DriveHud
 
 from fun_time.fun_time_funestras import FunTimeFunestra
@@ -18,6 +20,15 @@ class TestTheRoomRecordsWhatEachFunestraReports:
             main=MainFunestraStatus(speed=1.5, read_at=PUBLISHED_AT)))
 
         assert state.main_speed == 1.5
+
+    @pytest.mark.parametrize(("was_up", "up_now"), [
+        (MainMode.KINO, MainMode.GENAU), (MainMode.GENAU, MainMode.KINO)])
+    def test_which_of_kino_and_genau_the_main_funestra_went_to_by_itself(self, was_up, up_now):
+        state = with_what_the_funestras_report(
+            BridgeState(main_mode=was_up, main_shown_by=was_up), FunestraReports(
+                main=MainFunestraStatus(shown_by=up_now, read_at=PUBLISHED_AT)))
+
+        assert state.main_mode is up_now
 
     def test_whether_the_main_funestra_holds_its_video_and_the_snippet_it_runs(self):
         state = with_what_the_funestras_report(BridgeState(), FunestraReports(
