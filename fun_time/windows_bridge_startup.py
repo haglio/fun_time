@@ -19,6 +19,7 @@ from app_support.subprocess_utils import hidden_subprocess_kwargs
 from app_support.win32 import process_started
 from funestra import broker
 from funestra.file_channel import append_command
+from funestra.funestra_verbs import show
 from funestra.his_command import tell_funscripts_on, tell_the_max_intensity
 from funestra.inclusion_pair import BOTH, Included
 from funestra.osr2_hold_asked import ask_as_the_app_starts
@@ -47,7 +48,6 @@ from .kinos_library import kinos_library_args
 from .live_priority import AHEAD_OF_BACKGROUND_WORK
 from .main_list import MainList
 from .manifest import CommandFiles, LaunchManifest
-from .mode_plan import show_verb
 from .modes import source_roots
 from .process_identity import NAMER
 from .process_sweep import processes_matching
@@ -203,7 +203,7 @@ def seed_startup_states(manifest: LaunchManifest, carried: BridgeState) -> None:
     genau_cmd_file = Path(commands.genau_cmd_file)
     main_funestra_cmd_file = Path(commands.main_funestra_cmd_file)
     _wipe_genaus_queue_down_to_a_lone_pause(genau_cmd_file)
-    append_command(main_funestra_cmd_file, show_verb(carried.main_mode))
+    append_command(main_funestra_cmd_file, show(carried.main_mode))
     for path in (commands.genau_paused_file, commands.audio_paused_file,
                  commands.main_funestra_paused_file):
         write_flag_file(path, True)

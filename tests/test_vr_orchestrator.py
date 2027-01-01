@@ -21,6 +21,7 @@ from app_support import library_layout, library_plays
 from app_support.origenerator_handoff import the_session_starting_in, this_process
 from app_support.startup_steps import STEP_LINE
 from app_support.testing import mutex_free
+from funestra.funestra_verbs import show
 from funestra.genau_settings import GenauSettings
 from funestra.modes import MainMode
 
@@ -49,7 +50,6 @@ from fun_time.manifest import (
     main_funestra_sources,
     write_manifest_data,
 )
-from fun_time.mode_plan import show_verb
 from fun_time.modes import VideoShapes, sources_spec
 from fun_time.origenerator_opening import OrigeneratorNeverCameUp
 from fun_time.overlay_progress import (
@@ -455,8 +455,8 @@ class TestTheModeASessionComesBackIn:
         queued = _queued_when_the_funestra_launches(
             config, SessionEnvironment(), startup={"open_the_main_list": the_list_answers_kino})
 
-        assert show_verb(MainMode.KINO) in queued["main"]
-        assert show_verb(MainMode.GENAU) not in queued["main"]
+        assert show(MainMode.KINO) in queued["main"]
+        assert show(MainMode.GENAU) not in queued["main"]
 
     def test_the_snippet_is_queued_once_the_stocked_list_says_which_video_opens(self):
         source = inspect.getsource(windows_bridge_startup.carry_the_last_session_in)

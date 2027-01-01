@@ -18,7 +18,6 @@ from funestra.satellite_hud import (
     next_up_waits_for,
     wearing_the_map_of,
 )
-from funestra.video_groups import same_file
 
 from .content import fill_height_name, genau_flick_noun
 from .fun_time_funestras import FunTimeFunestra
@@ -126,16 +125,8 @@ def main_hud_model(inputs: MainFunestraInputs) -> HudModel:
     around = inputs.origenerators_map
     if around is None:
         return model
-    return _with_the_column_next(wearing_the_map_of(
-        replace(around, active_loop=main_funestra.loop), model, main_funestra.on_screen), main_funestra)
-
-
-def _with_the_column_next(model: HudModel, main_funestra: MainFunestraStatus) -> HudModel:
-    if not model.active_loop:
-        return model
-    coming = next((cell for cell in (model.corner, *model.actions)
-                   if cell is not None and same_file(cell.path, main_funestra.coming)), None)
-    return model if coming is None else replace(model, next_up=coming, next_up_waits=False)
+    return wearing_the_map_of(replace(around, active_loop=main_funestra.loop), model,
+                              main_funestra.on_screen, coming=main_funestra.coming)
 
 
 FULL_VIDEO = "Full video"
